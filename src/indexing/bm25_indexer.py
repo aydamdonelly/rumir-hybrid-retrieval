@@ -6,7 +6,6 @@ Supports both default and custom analyzer versions.
 import logging
 from typing import List, Dict, Any, Optional
 from pathlib import Path
-import pandas as pd
 
 import lancedb
 import tantivy
@@ -204,15 +203,29 @@ class BM25Indexer:
             
         table = self.db.open_table(table_name)
         
-        # Get basic statistics
-        df = table.to_pandas()
+        # Get basic statistics without pandas
+        all_data = table.to_list()
+        
+        if not all_data:
+            return {
+                "table_name": table_name,
+                "num_chunks": 0,
+                "unique_documents": 0,
+                "avg_chunk_words": 0,
+                "total_words": 0,
+                "index_type": "BM25_Custom" if self.use_custom_analyzer else "BM25_Default"
+            }
+        
+        num_chunks = len(all_data)
+        doc_ids = set(row["doc_id"] for row in all_data)
+        word_counts = [row["num_words"] for row in all_data]
         
         return {
             "table_name": table_name,
-            "num_chunks": len(df),
-            "unique_documents": df["doc_id"].nunique(),
-            "avg_chunk_words": df["num_words"].mean(),
-            "total_words": df["num_words"].sum(),
+            "num_chunks": num_chunks,
+            "unique_documents": len(doc_ids),
+            "avg_chunk_words": sum(word_counts) / len(word_counts),
+            "total_words": sum(word_counts),
             "index_type": "BM25_Custom" if self.use_custom_analyzer else "BM25_Default"
         }
     

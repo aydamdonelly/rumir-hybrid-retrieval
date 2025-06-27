@@ -57,4 +57,22 @@ CACHE_CONFIG = {
     "cache_embeddings": True,
     "embedding_cache_dir": EMBEDDINGS_DIR,
     "force_recompute": False,  # Set to True to recompute all embeddings
-} 
+}
+
+# Indexing configuration
+INDEXING_CONFIG = {
+    # BM25/LanceDB settings
+    "bm25_index_dir": Path("/tmp/rumir_bm25_indices"),
+    "lancedb_uri": "/tmp/rumir_lancedb",
+    "use_tantivy": True,
+    "tokenizer_name": "en_stem",  # English stemming tokenizer
+    "writer_heap_size": 1024 * 1024 * 512,  # 512MB heap for indexing
+    
+    # FAISS settings (FlatL2 only - simple and fast)
+    "faiss_index_dir": RESULTS_DIR / "faiss_indices",
+    "faiss_use_gpu": True,  # Use GPU if available
+}
+
+# Ensure indexing directories exist
+for dir_path in [INDEXING_CONFIG["bm25_index_dir"], INDEXING_CONFIG["faiss_index_dir"]]:
+    dir_path.mkdir(parents=True, exist_ok=True) 

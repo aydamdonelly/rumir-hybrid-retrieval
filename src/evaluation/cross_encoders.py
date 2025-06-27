@@ -7,11 +7,16 @@ import logging
 import requests
 import time
 import torch
+import os
 from typing import List, Dict, Any, Optional, Tuple
 from transformers import AutoTokenizer, AutoModelForSequenceClassification
 import numpy as np
-from dotenv import load_dotenv
-import os
+
+try:
+    from dotenv import load_dotenv
+except ImportError:
+    def load_dotenv():
+        pass
 
 logger = logging.getLogger(__name__)
 
@@ -29,9 +34,17 @@ class NVIDIACrossEncoder:
             api_key: NVIDIA API key
             model_name: Model name for reranking
         """
-        load_dotenv("/data/user_data/adam/rumir/.env")
+        # Try to load from .env file if it exists
+        try:
+            load_dotenv()
+        except:
+            pass
 
-        self.api_key = os.environ.get("NVIDIA_API_KEY")
+        # Use provided API key, or fall back to environment variable
+        self.api_key = api_key or os.environ.get("NVIDIA_API_KEY")
+        if not self.api_key:
+            raise ValueError("NVIDIA API key is required but not provided")
+            
         self.model_name = model_name
         self.invoke_url = "https://ai.api.nvidia.com/v1/retrieval/nvidia/nv-rerankqa-mistral-4b-v3/reranking"
         

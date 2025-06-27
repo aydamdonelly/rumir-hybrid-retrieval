@@ -73,6 +73,28 @@ INDEXING_CONFIG = {
     "faiss_use_gpu": True,  # Use GPU if available
 }
 
+# Retrieval configuration
+RETRIEVAL_CONFIG = {
+    # General retrieval settings
+    "default_top_k": 10,
+    
+    # BM25 retrieval settings
+    "bm25_top_k": 10,
+    
+    # Semantic retrieval settings  
+    "semantic_top_k": 10,
+    
+    # Reciprocal Rank Fusion (RRF) settings
+    "rrf_bm25_top_k": 10,      # Top-k for BM25 in fusion
+    "rrf_semantic_top_k": 10,   # Top-k for semantic in fusion
+    "rrf_final_top_k": 10,      # Final top-k after fusion
+    "rrf_alpha": 60,            # RRF parameter (higher = more conservative)
+    
+    # Query processing
+    "normalize_scores": True,    # Normalize scores between 0-1
+    "return_metadata": True,     # Include chunk metadata in results
+}
+
 # Ensure indexing directories exist
 for dir_path in [INDEXING_CONFIG["bm25_index_dir"], INDEXING_CONFIG["faiss_index_dir"]]:
     dir_path.mkdir(parents=True, exist_ok=True) 

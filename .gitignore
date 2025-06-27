@@ -3,3 +3,5 @@ venv
 env
 rumir_venv
 datasets
+embeddings
+results

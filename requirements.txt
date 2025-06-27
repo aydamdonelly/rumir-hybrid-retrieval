@@ -1,6 +1,6 @@
 numpy==1.26.4
 pyarrow==20.0.0
-pylance==0.30.0
+pylance==0.18.2
 
 # BEIR and IR dependencies
 beir==2.0.0

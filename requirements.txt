@@ -1,7 +1,6 @@
 numpy==1.26.4
 pyarrow==20.0.0
 pylance==0.30.0
-tantivy==0.24.0
 
 # BEIR and IR dependencies
 beir==2.0.0
@@ -17,5 +16,7 @@ huggingface_hub==0.24.7
 pandas==2.2.3
 tqdm==4.67.1
 
-# Optional: for better performance
+# Indexing dependencies
 faiss-cpu==1.9.0
+lancedb==0.14.0
+tantivy==0.24.0

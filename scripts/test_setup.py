@@ -99,10 +99,17 @@ def test_embedding():
         print(f"   Embedding shape: {embeddings.shape}")
         print(f"   Embedding dimension: {embedder.get_embedding_dim()}")
         
-        return True
+        # Validate embedding shape
+        if embeddings.shape[0] == len(sample_texts) and embeddings.shape[1] > 0:
+            return True
+        else:
+            print(f"❌ Unexpected embedding shape: {embeddings.shape}")
+            return False
         
     except Exception as e:
         print(f"❌ Error in embedding: {e}")
+        import traceback
+        traceback.print_exc()
         return False
 
 

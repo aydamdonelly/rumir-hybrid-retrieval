@@ -17,6 +17,6 @@ pandas==1.5.3
 tqdm==4.67.1
 
 # Indexing dependencies
-faiss-cpu==1.9.0
+faiss-gpu==1.9.0  # Use faiss-cpu==1.9.0 if no GPU available
 lancedb==0.14.0
 tantivy==0.24.0

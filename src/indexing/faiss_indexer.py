@@ -38,9 +38,15 @@ class FAISSIndexer:
         self.index_dir.mkdir(parents=True, exist_ok=True)
         
         # Check GPU availability
-        self.gpu_available = faiss.get_num_gpus() > 0
-        if self.use_gpu and not self.gpu_available:
-            logger.warning("GPU requested but not available, falling back to CPU")
+        try:
+            self.gpu_available = faiss.get_num_gpus() > 0
+            if self.use_gpu and not self.gpu_available:
+                logger.warning("GPU requested but not available (no CUDA devices found), falling back to CPU")
+                logger.info("To use GPU: 1) Install CUDA, 2) Use faiss-gpu instead of faiss-cpu")
+                self.use_gpu = False
+        except Exception as e:
+            logger.warning(f"GPU detection failed ({e}), falling back to CPU")
+            self.gpu_available = False
             self.use_gpu = False
             
         logger.info(f"FAISSIndexer initialized: FlatL2")

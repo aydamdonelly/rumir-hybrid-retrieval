@@ -73,7 +73,8 @@ class BM25Indexer:
                 "start_word": chunk["start_word"],
                 "end_word": chunk["end_word"],
                 "original_title": chunk.get("original_title", ""),
-                "original_text": chunk.get("original_text", "")
+                "original_text": chunk.get("original_text", ""),
+                "vector": [0.0] * 10  # Dummy vector for LanceDB compatibility
             })
         
         # Create or replace table
@@ -147,8 +148,8 @@ class BM25Indexer:
             
         table = self.db.open_table(table_name)
         
-        # Build search query
-        search_query = table.search(query).limit(limit)
+        # Build FTS search query (not vector search)
+        search_query = table.search(query, query_type="fts").limit(limit)
         
         # Apply filters if provided
         if filters:
@@ -181,9 +182,9 @@ class BM25Indexer:
             
         table = self.db.open_table(table_name)
         
-        # Use phrase query syntax
+        # Use phrase query syntax with explicit FTS
         phrase_query = f'"{query}"'
-        results = table.search(phrase_query).limit(limit).to_list()
+        results = table.search(phrase_query, query_type="fts").limit(limit).to_list()
         
         logger.info(f"Phrase search returned {len(results)} results for: {query}")
         return results

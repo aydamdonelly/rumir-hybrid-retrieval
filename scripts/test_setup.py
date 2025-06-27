@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""
+Test Script for RUMIR Setup
+
+Simple test to validate the setup and components.
+"""
+
+import sys
+from pathlib import Path
+
+# Add src to path
+sys.path.append(str(Path(__file__).parent.parent / "src"))
+
+from src.config import ALL_DATASETS, EMBEDDING_CONFIG, CHUNKING_CONFIG
+from src.data import BEIRDataLoader, TextChunker
+from src.embeddings import GraniteEmbedder
+from src.utils import setup_logging
+
+
+def test_configuration():
+    """Test configuration loading."""
+    print("Testing configuration...")
+    print(f"Available datasets: {list(ALL_DATASETS.keys())}")
+    print(f"Embedding model: {EMBEDDING_CONFIG['model_name']}")
+    print(f"Chunking config: {CHUNKING_CONFIG}")
+    print("✅ Configuration loaded successfully")
+
+
+def test_data_loading():
+    """Test data loading with a small dataset."""
+    print("\nTesting data loading...")
+    
+    # Use scidocs as a small test dataset
+    test_dataset = "scidocs"
+    
+    if test_dataset not in ALL_DATASETS:
+        print(f"❌ Test dataset {test_dataset} not found")
+        return False
+    
+    try:
+        loader = BEIRDataLoader()
+        corpus, queries, qrels = loader.load_dataset(test_dataset)
+        
+        print(f"✅ Loaded {test_dataset}:")
+        print(f"   Documents: {len(corpus)}")
+        print(f"   Queries: {len(queries)}")
+        print(f"   Qrels: {len(qrels)}")
+        
+        return True
+        
+    except Exception as e:
+        print(f"❌ Error loading dataset: {e}")
+        return False
+
+
+def test_chunking():
+    """Test text chunking."""
+    print("\nTesting text chunking...")
+    
+    try:
+        chunker = TextChunker()
+        
+        # Test with sample text
+        sample_text = "This is a sample document for testing chunking functionality. " * 50
+        chunks = chunker.chunk_text(sample_text, doc_id="test_doc")
+        
+        print(f"✅ Chunking test:")
+        print(f"   Input length: {len(sample_text.split())} words")
+        print(f"   Generated chunks: {len(chunks)}")
+        print(f"   First chunk: {len(chunks[0]['text'].split())} words")
+        
+        return True
+        
+    except Exception as e:
+        print(f"❌ Error in chunking: {e}")
+        return False
+
+
+def test_embedding():
+    """Test embedding generation."""
+    print("\nTesting embedding generation...")
+    
+    try:
+        # Initialize embedder
+        embedder = GraniteEmbedder()
+        
+        # Test with small sample
+        sample_texts = [
+            "This is a test document.",
+            "Another test document for embedding.",
+        ]
+        
+        embeddings = embedder.embed_texts(sample_texts, show_progress=False)
+        
+        print(f"✅ Embedding test:")
+        print(f"   Model: {embedder.model_name}")
+        print(f"   Input texts: {len(sample_texts)}")
+        print(f"   Embedding shape: {embeddings.shape}")
+        print(f"   Embedding dimension: {embedder.get_embedding_dim()}")
+        
+        return True
+        
+    except Exception as e:
+        print(f"❌ Error in embedding: {e}")
+        return False
+
+
+def main():
+    """Run all tests."""
+    setup_logging("INFO")
+    
+    print("RUMIR Setup Test")
+    print("=" * 40)
+    
+    tests = [
+        test_configuration,
+        test_data_loading,
+        test_chunking,
+        test_embedding,
+    ]
+    
+    passed = 0
+    total = len(tests)
+    
+    for test in tests:
+        try:
+            if test():
+                passed += 1
+        except Exception as e:
+            print(f"❌ Test failed with exception: {e}")
+    
+    print("\n" + "=" * 40)
+    print(f"Test Results: {passed}/{total} passed")
+    
+    if passed == total:
+        print("🎉 All tests passed! Setup is working correctly.")
+    else:
+        print("⚠️ Some tests failed. Check the output above for details.")
+
+
+if __name__ == "__main__":
+    main() 

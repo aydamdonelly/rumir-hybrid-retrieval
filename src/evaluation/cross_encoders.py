@@ -10,6 +10,8 @@ import torch
 from typing import List, Dict, Any, Optional, Tuple
 from transformers import AutoTokenizer, AutoModelForSequenceClassification
 import numpy as np
+from dotenv import load_dotenv
+import os
 
 logger = logging.getLogger(__name__)
 
@@ -27,7 +29,9 @@ class NVIDIACrossEncoder:
             api_key: NVIDIA API key
             model_name: Model name for reranking
         """
-        self.api_key = api_key
+        load_dotenv("/data/user_data/adam/rumir/.env")
+
+        self.api_key = os.environ.get("NVIDIA_API_KEY")
         self.model_name = model_name
         self.invoke_url = "https://ai.api.nvidia.com/v1/retrieval/nvidia/nv-rerankqa-mistral-4b-v3/reranking"
         

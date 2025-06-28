@@ -385,8 +385,8 @@ class RUMIREvaluator:
                 # Create detailed entry
                 detailed_method = {
                     "method_name": clean_method_name,
-                    "metrics": {f"{metric}@{k}": f"{score:.4f}" for metric, score in metrics.items() 
-                               if any(f"@{k}" in metric for k in k_values)},
+                    "metrics": {metric: f"{score:.4f}" for metric, score in metrics.items() 
+                               if any(f"@{k_val}" in metric for k_val in k_values)},
                     "cross_encoder_stats": ce_stats,
                     "timing": {
                         "total_time": metrics.get("total_time", 0),

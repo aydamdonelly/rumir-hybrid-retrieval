@@ -29,13 +29,11 @@ def main():
                        choices=list(ALL_DATASETS.keys()),
                        help="Dataset to build indices for")
     parser.add_argument("--all-types", action="store_true",
-                       help="Build all index types (BM25 default, BM25 custom, FAISS)")
+                       help="Build all index types (BM25, FAISS)")
     parser.add_argument("--bm25-only", action="store_true",
-                       help="Build only BM25 indices")
+                       help="Build only BM25 index")
     parser.add_argument("--faiss-only", action="store_true",
                        help="Build only FAISS index")
-    parser.add_argument("--custom-analyzer", action="store_true",
-                       help="Include custom BM25 analyzer")
     parser.add_argument("--log-level", default="INFO",
                        choices=["DEBUG", "INFO", "WARNING", "ERROR"],
                        help="Logging level")
@@ -47,27 +45,22 @@ def main():
     
     # Determine what to build
     if args.all_types:
-        build_bm25_default = True
-        build_bm25_custom = True
+        build_bm25 = True
         build_faiss = True
     elif args.bm25_only:
-        build_bm25_default = True
-        build_bm25_custom = args.custom_analyzer
+        build_bm25 = True
         build_faiss = False
     elif args.faiss_only:
-        build_bm25_default = False
-        build_bm25_custom = False
+        build_bm25 = False
         build_faiss = True
     else:
-        # Default: build BM25 default and FAISS
-        build_bm25_default = True
-        build_bm25_custom = args.custom_analyzer
+        # Default: build both
+        build_bm25 = True
         build_faiss = True
     
     dataset_name = args.dataset
     print(f"Building indices for dataset: {dataset_name}")
-    print(f"BM25 Default: {build_bm25_default}")
-    print(f"BM25 Custom: {build_bm25_custom}")
+    print(f"BM25 (Enhanced): {build_bm25}")
     print(f"FAISS: {build_faiss}")
     
     # Check if processed data exists
@@ -106,39 +99,22 @@ def main():
     # Build indices
     results = {}
     
-    # Build BM25 indices
-    if build_bm25_default or build_bm25_custom:
-        print(f"\n🔍 Building BM25 indices...")
+    # Build BM25 index
+    if build_bm25:
+        print(f"\n🔍 Building BM25 index (enhanced analyzer)...")
         
-        if build_bm25_default:
-            try:
-                print("Building BM25 Default index...")
-                start_time = time.time()
-                
-                bm25_indexer = BM25Indexer(use_custom_analyzer=False)
-                table_name = bm25_indexer.build_index(chunks, dataset_name)
-                
-                elapsed = time.time() - start_time
-                print(f"✅ Built BM25 Default: {table_name} ({elapsed:.2f}s)")
-                results["bm25_default"] = table_name
-                
-            except Exception as e:
-                print(f"❌ Error building BM25 Default: {e}")
-        
-        if build_bm25_custom:
-            try:
-                print("Building BM25 Custom index...")
-                start_time = time.time()
-                
-                bm25_custom_indexer = BM25Indexer(use_custom_analyzer=True)
-                table_name = bm25_custom_indexer.build_index(chunks, dataset_name)
-                
-                elapsed = time.time() - start_time
-                print(f"✅ Built BM25 Custom: {table_name} ({elapsed:.2f}s)")
-                results["bm25_custom"] = table_name
-                
-            except Exception as e:
-                print(f"❌ Error building BM25 Custom: {e}")
+        try:
+            start_time = time.time()
+            
+            bm25_indexer = BM25Indexer()
+            table_name = bm25_indexer.build_index(chunks, dataset_name)
+            
+            elapsed = time.time() - start_time
+            print(f"✅ Built BM25 index: {table_name} ({elapsed:.2f}s)")
+            results["bm25"] = table_name
+            
+        except Exception as e:
+            print(f"❌ Error building BM25 index: {e}")
     
     # Build FAISS index
     if build_faiss:
@@ -174,22 +150,14 @@ def main():
     print(f"\n🧪 Testing indices...")
     test_query = "covid vaccine effectiveness"
     
-    # Test BM25 indices
-    if "bm25_default" in results:
+    # Test BM25 index
+    if "bm25" in results:
         try:
-            bm25_indexer = BM25Indexer(use_custom_analyzer=False)
-            bm25_results = bm25_indexer.search(test_query, results["bm25_default"], limit=3)
-            print(f"✅ BM25 Default test: {len(bm25_results)} results")
+            bm25_indexer = BM25Indexer()
+            bm25_results = bm25_indexer.search(test_query, results["bm25"], limit=3)
+            print(f"✅ BM25 test: {len(bm25_results)} results")
         except Exception as e:
-            print(f"❌ BM25 Default test failed: {e}")
-    
-    if "bm25_custom" in results:
-        try:
-            bm25_custom_indexer = BM25Indexer(use_custom_analyzer=True)
-            bm25_custom_results = bm25_custom_indexer.search(test_query, results["bm25_custom"], limit=3)
-            print(f"✅ BM25 Custom test: {len(bm25_custom_results)} results")
-        except Exception as e:
-            print(f"❌ BM25 Custom test failed: {e}")
+            print(f"❌ BM25 test failed: {e}")
     
     # Test FAISS index
     if "faiss" in results:

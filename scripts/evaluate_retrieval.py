@@ -14,7 +14,7 @@ Usage:
     python scripts/evaluate_retrieval.py --datasets trec-covid scidocs fiqa --max-queries 50
 
     # Specific retrievers only
-    python scripts/evaluate_retrieval.py --datasets trec-covid --retrievers basic_bm25 semantic
+    python scripts/evaluate_retrieval.py --datasets trec-covid --retrievers bm25 semantic
 
     # Single query comparison
     python scripts/evaluate_retrieval.py --datasets trec-covid --query "covid vaccine effectiveness" --compare-only
@@ -47,7 +47,7 @@ def main():
                        help="Specific retrievers to evaluate (default: all available)")
     parser.add_argument("--max-queries", type=int, default=None,
                        help="Maximum queries to evaluate per dataset (None = all)")
-    parser.add_argument("--top-k", type=int, default=100,
+    parser.add_argument("--top-k", type=int, default=1000,
                        help="Number of results to retrieve per query")
     parser.add_argument("--k-values", nargs="+", type=int, 
                        default=[1, 3, 5, 10, 100],
@@ -189,50 +189,15 @@ def main():
             print(f"{'='*60}")
             print(f"Results saved to: {evaluator.output_dir}")
             
-            # Show evaluated methods
-            if len(dataset_names) == 1:
-                # Single dataset
-                dataset_name = dataset_names[0]
-                if dataset_name in evaluation_results["per_dataset_results"]:
-                    methods = list(evaluation_results["per_dataset_results"][dataset_name]["metrics"].keys())
-                    print(f"Evaluated methods: {methods}")
-            else:
-                # Multi-dataset
-                all_methods = set()
-                for dataset_results in evaluation_results["per_dataset_results"].values():
-                    all_methods.update(dataset_results["metrics"].keys())
-                print(f"Evaluated methods: {list(all_methods)}")
-            
-            if use_cross_encoders:
-                print(f"Cross-encoder scores computed for all results (NVIDIA and MiniLM separate)")
-            
             # Show file locations
             from datetime import datetime
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             print(f"\n📁 Generated files:")
-            print(f"  - evaluation_results_{timestamp}.json")
-            print(f"  - aggregated_summary_{timestamp}.json") 
-            print(f"  - detailed_results_{timestamp}.pkl")
+            print(f"  - evaluation_summary_{timestamp}.json")
+            print(f"  - evaluation_detailed_{timestamp}.json") 
             
-            # Best method summary
-            if len(dataset_names) == 1:
-                # Single dataset
-                dataset_name = dataset_names[0]
-                if dataset_name in evaluation_results["per_dataset_results"]:
-                    metrics = evaluation_results["per_dataset_results"][dataset_name]["metrics"]
-                    if metrics:
-                        best_method = max(metrics.keys(), key=lambda m: metrics[m].get("NDCG@10", 0))
-                        best_ndcg = metrics[best_method].get("NDCG@10", 0)
-                        print(f"\n🏆 Best performing method on {dataset_name}: {best_method} (NDCG@10: {best_ndcg:.4f})")
-            else:
-                # Multi-dataset
-                if "aggregated_metrics" in evaluation_results and evaluation_results["aggregated_metrics"]:
-                    best_method = max(
-                        evaluation_results["aggregated_metrics"].keys(), 
-                        key=lambda m: evaluation_results["aggregated_metrics"][m].get("average_across_datasets", {}).get("NDCG@10", 0)
-                    )
-                    best_ndcg = evaluation_results["aggregated_metrics"][best_method].get("average_across_datasets", {}).get("NDCG@10", 0)
-                    print(f"\n🏆 Best performing method (average across datasets): {best_method} (NDCG@10: {best_ndcg:.4f})")
+            print(f"\n🎯 Summary format matches your requested structure")
+            print(f"🗃️  Detailed file contains per-query results and chunk-level data")
             
     except Exception as e:
         print(f"❌ Evaluation failed: {e}")

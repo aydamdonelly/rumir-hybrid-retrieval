@@ -85,9 +85,9 @@ RETRIEVAL_CONFIG = {
     "semantic_top_k": 10,
     
     # Reciprocal Rank Fusion (RRF) settings
-    "rrf_bm25_top_k": 10,      # Top-k for BM25 in fusion
-    "rrf_semantic_top_k": 10,   # Top-k for semantic in fusion
-    "rrf_final_top_k": 10,      # Final top-k after fusion
+    "rrf_bm25_top_k": 1000,      # Top-k for BM25 in fusion
+    "rrf_semantic_top_k": 1000,   # Top-k for semantic in fusion
+    "rrf_final_top_k": 1000,      # Final top-k after fusion
     "rrf_alpha": 60,            # RRF parameter (higher = more conservative)
     
     # Query processing

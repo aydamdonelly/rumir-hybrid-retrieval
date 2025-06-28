@@ -1,6 +1,6 @@
 """
 BM25 Retriever
-Handles both basic and enhanced BM25 search using LanceDB/Tantivy indices.
+Enhanced BM25 search using LanceDB/Tantivy with stemming and stopword removal.
 """
 
 import logging
@@ -15,33 +15,26 @@ logger = logging.getLogger(__name__)
 
 class BM25Retriever(BaseRetriever):
     """
-    BM25 retriever supporting both basic and enhanced text analysis.
+    BM25 retriever with enhanced text analysis (stemming and stopword removal).
     """
     
-    def __init__(self, 
-                 dataset_name: str,
-                 use_enhanced: bool = False,
-                 **kwargs):
+    def __init__(self, dataset_name: str, **kwargs):
         """
         Initialize BM25 retriever.
         
         Args:
             dataset_name: Name of the dataset
-            use_enhanced: Whether to use enhanced analyzer (stemming, stopwords)
             **kwargs: Additional configuration
         """
         super().__init__(dataset_name, **kwargs)
         
-        self.use_enhanced = use_enhanced
-        self.indexer = BM25Indexer(use_custom_analyzer=use_enhanced)
+        self.indexer = BM25Indexer()
         
         # Determine table name
         self.table_name = f"{dataset_name}_bm25"
-        if use_enhanced:
-            self.table_name += "_custom"
             
         logger.info(f"BM25Retriever initialized: {self.table_name}")
-        logger.info(f"Enhanced analysis: {use_enhanced}")
+        logger.info("Using enhanced analyzer with stemming and stopword removal")
         
         # Verify index exists
         if self.table_name not in self.indexer.list_tables():
@@ -134,7 +127,7 @@ class BM25Retriever(BaseRetriever):
                 "original_text": result.get("original_text", ""),
                 
                 # Retriever info
-                "retriever_type": "bm25_enhanced" if self.use_enhanced else "bm25_basic",
+                "retriever_type": "bm25",
                 "table_name": self.table_name
             }
             results.append(standardized)
@@ -156,35 +149,14 @@ class BM25Retriever(BaseRetriever):
         return {
             "retriever_type": "BM25",
             "dataset_name": self.dataset_name,
-            "use_enhanced": self.use_enhanced,
-            "analyzer_type": "enhanced" if self.use_enhanced else "basic",
+            "analyzer_type": "enhanced",
             "table_name": self.table_name,
             "table_info": table_info,
             "features": {
-                "stemming": self.use_enhanced,
-                "stopwords": self.use_enhanced,
-                "lowercasing": True,  # Always enabled in Tantivy
+                "stemming": True,
+                "stopwords": True,
+                "lowercasing": True,
                 "phrase_search": True,
                 "filters": True
             }
-        }
-
-
-class BasicBM25Retriever(BM25Retriever):
-    """
-    Basic BM25 retriever without text enhancements.
-    Convenience class for basic BM25 search.
-    """
-    
-    def __init__(self, dataset_name: str, **kwargs):
-        super().__init__(dataset_name, use_enhanced=False, **kwargs)
-
-
-class EnhancedBM25Retriever(BM25Retriever):
-    """
-    Enhanced BM25 retriever with stemming and stopword removal.
-    Convenience class for enhanced BM25 search.
-    """
-    
-    def __init__(self, dataset_name: str, **kwargs):
-        super().__init__(dataset_name, use_enhanced=True, **kwargs) 
+        } 

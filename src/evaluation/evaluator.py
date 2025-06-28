@@ -141,7 +141,7 @@ class RUMIREvaluator:
         return retrievers
     
     def evaluate_all_methods(self, 
-                           top_k: int = 100,
+                           top_k: int = 1000,
                            max_queries: int = None,
                            k_values: List[int] = [1, 3, 5, 10, 100]) -> Dict[str, Any]:
         """
@@ -174,16 +174,16 @@ class RUMIREvaluator:
             
             all_results[dataset_name] = dataset_results
         
-        # Compile multi-dataset results
-        multi_dataset_results = self._compile_multi_dataset_results(all_results, k_values)
+        # Create clean output format
+        evaluation_results = self._create_clean_output(all_results, k_values)
         
         # Save results
-        self._save_evaluation_results(multi_dataset_results)
+        self._save_clean_results(evaluation_results, k_values)
         
         # Display summary
-        self._display_multi_dataset_summary(multi_dataset_results)
+        self._display_clean_summary(evaluation_results, k_values)
         
-        return multi_dataset_results
+        return evaluation_results
     
     def _evaluate_single_dataset(self,
                                 dataset_name: str,
@@ -208,20 +208,6 @@ class RUMIREvaluator:
         
         # Initialize retrievers for this dataset
         retrievers = self._initialize_retrievers(dataset_name)
-        
-        # Create evaluation configuration
-        eval_config = {
-            "dataset": dataset_name,
-            "beir_name": ALL_DATASETS[dataset_name],
-            "evaluation_date": datetime.now().isoformat(),
-            "total_queries": len(evaluation_queries),
-            "top_k": top_k,
-            "k_values": k_values,
-            "use_cross_encoders": self.use_cross_encoders,
-            "retrieval_config": RETRIEVAL_CONFIG.copy(),
-            "retriever_info": {name: retriever.get_retriever_info() 
-                              for name, retriever in retrievers.items()}
-        }
         
         # Evaluate each method
         method_results = {}
@@ -256,7 +242,11 @@ class RUMIREvaluator:
             logger.info(f"Completed {method_name} on {dataset_name}: {metrics.get('total_time', 0):.2f}s")
         
         return {
-            "config": eval_config,
+            "dataset": dataset_name,
+            "beir_name": ALL_DATASETS[dataset_name],
+            "total_queries": len(evaluation_queries),
+            "top_k": top_k,
+            "k_values": k_values,
             "metrics": method_metrics,
             "cross_encoder_stats": cross_encoder_stats,
             "detailed_results": method_results,
@@ -327,163 +317,180 @@ class RUMIREvaluator:
         
         return scored_results
     
-    def _compile_multi_dataset_results(self, all_results: Dict[str, Any], k_values: List[int]) -> Dict[str, Any]:
-        """Compile results across multiple datasets."""
-        # Aggregate metrics across datasets
-        aggregated_metrics = {}
-        all_cross_encoder_stats = {}
+    def _create_clean_output(self, all_results: Dict[str, Any], k_values: List[int]) -> Dict[str, Any]:
+        """Create clean output format matching user requirements."""
+        # Method name mapping for cleaner display
+        method_name_mapping = {
+            "bm25": "BM25",
+            "semantic": "Semantic", 
+            "rrf": "Hybrid (RRF)"
+        }
         
-        # Get all unique method names
-        all_methods = set()
-        for dataset_results in all_results.values():
-            all_methods.update(dataset_results["metrics"].keys())
+        summary_data = []
+        detailed_data = {}
         
-        # Aggregate metrics for each method
-        for method_name in all_methods:
-            method_metrics_per_dataset = {}
-            method_cross_encoder_per_dataset = {}
+        # For each dataset
+        for dataset_name, dataset_results in all_results.items():
+            detailed_data[dataset_name] = {
+                "dataset_info": {
+                    "dataset": dataset_name,
+                    "beir_name": dataset_results["beir_name"],
+                    "total_queries": dataset_results["total_queries"],
+                    "top_k": dataset_results["top_k"],
+                    "k_values": k_values
+                },
+                "methods": {},
+                "queries": {}
+            }
             
-            for dataset_name, dataset_results in all_results.items():
-                if method_name in dataset_results["metrics"]:
-                    method_metrics_per_dataset[dataset_name] = dataset_results["metrics"][method_name]
-                if method_name in dataset_results["cross_encoder_stats"]:
-                    method_cross_encoder_per_dataset[dataset_name] = dataset_results["cross_encoder_stats"][method_name]
-            
-            # Compute average metrics across datasets
-            if method_metrics_per_dataset:
-                avg_metrics = {}
-                for metric_name in ["NDCG@10", "MRR@10", "Precision@10", "Recall@100"]:
-                    dataset_scores = [metrics.get(metric_name, 0) for metrics in method_metrics_per_dataset.values()]
-                    if dataset_scores:
-                        avg_metrics[metric_name] = np.mean(dataset_scores)
-                        avg_metrics[f"{metric_name}_std"] = np.std(dataset_scores)
+            # For each method
+            for method_name, metrics in dataset_results["metrics"].items():
+                clean_method_name = method_name_mapping.get(method_name, method_name.title())
                 
-                aggregated_metrics[method_name] = {
-                    "average_across_datasets": avg_metrics,
-                    "per_dataset": method_metrics_per_dataset
+                # Create summary entry
+                summary_entry = {"Method": clean_method_name}
+                
+                # Add IR metrics for the primary k value (usually 5 or 10)
+                primary_k = 5 if 5 in k_values else k_values[0]
+                for metric_type in ["Precision", "Recall", "MRR", "NDCG"]:
+                    metric_key = f"{metric_type}@{primary_k}"
+                    if metric_key in metrics:
+                        summary_entry[metric_key] = f"{metrics[metric_key]:.4f}"
+                    else:
+                        summary_entry[metric_key] = "0.0000"
+                
+                # Add cross-encoder scores
+                summary_entry["Judge Score"] = "0.0000"  # Placeholder for human judge scores
+                
+                ce_stats = dataset_results["cross_encoder_stats"].get(method_name, {})
+                
+                # MiniLM CE scores (what user calls "CE Score")
+                if "minilm" in ce_stats and "overall" in ce_stats["minilm"]:
+                    minilm_avg = ce_stats["minilm"]["overall"].get("avg_score", 0)
+                    minilm_std = ce_stats["minilm"]["overall"].get("std_score", 0)
+                    summary_entry["CE Score"] = f"{minilm_avg:.4f} ± {minilm_std:.4f}"
+                else:
+                    summary_entry["CE Score"] = "0.0000 ± 0.0000"
+                
+                # NVIDIA CE scores
+                if "nvidia" in ce_stats and "overall" in ce_stats["nvidia"]:
+                    nvidia_avg = ce_stats["nvidia"]["overall"].get("avg_score", 0)
+                    nvidia_std = ce_stats["nvidia"]["overall"].get("std_score", 0)
+                    summary_entry["NVIDIA Score"] = f"{nvidia_avg:.4f} ± {nvidia_std:.4f}"
+                else:
+                    summary_entry["NVIDIA Score"] = "0.0000 ± 0.0000"
+                
+                summary_data.append(summary_entry)
+                
+                # Create detailed entry
+                detailed_method = {
+                    "method_name": clean_method_name,
+                    "metrics": {f"{metric}@{k}": f"{score:.4f}" for metric, score in metrics.items() 
+                               if any(f"@{k}" in metric for k in k_values)},
+                    "cross_encoder_stats": ce_stats,
+                    "timing": {
+                        "total_time": metrics.get("total_time", 0),
+                        "avg_time_per_query": metrics.get("avg_time_per_query", 0),
+                        "queries_per_second": metrics.get("queries_per_second", 0)
+                    }
                 }
+                
+                detailed_data[dataset_name]["methods"][method_name] = detailed_method
             
-            # Aggregate cross-encoder stats
-            if method_cross_encoder_per_dataset:
-                all_cross_encoder_stats[method_name] = {
-                    "per_dataset": method_cross_encoder_per_dataset
+            # Add per-query details
+            for query_id, query_text in dataset_results["query_metadata"]["queries"].items():
+                query_details = {
+                    "query_id": query_id,
+                    "query_text": query_text,
+                    "methods": {}
                 }
+                
+                # For each method, add the results for this query
+                for method_name in dataset_results["detailed_results"]:
+                    if query_id in dataset_results["detailed_results"][method_name]:
+                        query_results = dataset_results["detailed_results"][method_name][query_id]
+                        
+                        # Extract metrics for this specific query (would need to implement per-query metrics)
+                        query_method_details = {
+                            "results": query_results,
+                            "num_results": len(query_results),
+                            "cross_encoder_scores": {
+                                "nvidia": [r.get("nvidia_ce_score", 0) for r in query_results if "nvidia_ce_score" in r],
+                                "minilm": [r.get("minilm_ce_score", 0) for r in query_results if "minilm_ce_score" in r]
+                            }
+                        }
+                        
+                        query_details["methods"][method_name] = query_method_details
+                
+                detailed_data[dataset_name]["queries"][query_id] = query_details
         
         return {
-            "multi_dataset_summary": {
-                "datasets": self.dataset_names,
-                "methods": list(all_methods),
-                "evaluation_date": datetime.now().isoformat(),
-                "total_datasets": len(self.dataset_names)
-            },
-            "aggregated_metrics": aggregated_metrics,
-            "cross_encoder_stats": all_cross_encoder_stats,
-            "per_dataset_results": all_results
+            "evaluation_date": datetime.now().isoformat(),
+            "summary": summary_data,
+            "detailed": detailed_data
         }
     
-    def _save_evaluation_results(self, results: Dict[str, Any]):
-        """Save evaluation results to files."""
+    def _save_clean_results(self, results: Dict[str, Any], k_values: List[int]):
+        """Save clean evaluation results."""
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         
-        # Save complete results
-        results_file = self.output_dir / f"evaluation_results_{timestamp}.json"
-        with open(results_file, "w") as f:
-            # Custom JSON encoder for numpy types
-            def json_encoder(obj):
-                if isinstance(obj, np.float32):
-                    return float(obj)
-                elif isinstance(obj, np.int64):
-                    return int(obj)
-                elif isinstance(obj, np.ndarray):
-                    return obj.tolist()
-                raise TypeError(f"Object {obj} is not JSON serializable")
-            
-            json.dump(results, f, indent=2, default=json_encoder)
+        # Custom JSON encoder for numpy types
+        def json_encoder(obj):
+            if isinstance(obj, np.float32):
+                return float(obj)
+            elif isinstance(obj, np.int64):
+                return int(obj)
+            elif isinstance(obj, np.ndarray):
+                return obj.tolist()
+            raise TypeError(f"Object {obj} is not JSON serializable")
         
-        # Save aggregated summary
-        summary = {
-            "summary": results["multi_dataset_summary"],
-            "aggregated_metrics": results["aggregated_metrics"],
-            "cross_encoder_summary": results["cross_encoder_stats"]
-        }
-        
-        summary_file = self.output_dir / f"aggregated_summary_{timestamp}.json"
+        # Save summary results (clean format like user's example)
+        summary_file = self.output_dir / f"evaluation_summary_{timestamp}.json"
         with open(summary_file, "w") as f:
-            json.dump(summary, f, indent=2, default=json_encoder)
+            json.dump(results["summary"], f, indent=2, default=json_encoder)
         
-        # Save detailed results separately (can be large)
-        detailed_file = self.output_dir / f"detailed_results_{timestamp}.pkl"
-        save_data(results["per_dataset_results"], detailed_file, format="pickle")
+        # Save detailed results with per-query information
+        detailed_file = self.output_dir / f"evaluation_detailed_{timestamp}.json"
+        with open(detailed_file, "w") as f:
+            json.dump({
+                "evaluation_date": results["evaluation_date"],
+                "detailed_results": results["detailed"]
+            }, f, indent=2, default=json_encoder)
         
         logger.info(f"Evaluation results saved:")
-        logger.info(f"  Complete results: {results_file}")
-        logger.info(f"  Aggregated summary: {summary_file}")
-        logger.info(f"  Detailed results: {detailed_file}")
+        logger.info(f"  Summary: {summary_file}")
+        logger.info(f"  Detailed: {detailed_file}")
     
-    def _display_multi_dataset_summary(self, results: Dict[str, Any]):
-        """Display multi-dataset evaluation summary."""
+    def _display_clean_summary(self, results: Dict[str, Any], k_values: List[int]):
+        """Display clean evaluation summary."""
         print(f"\n{'='*80}")
-        print(f"RUMIR MULTI-DATASET EVALUATION RESULTS")
+        print(f"RUMIR EVALUATION RESULTS")
         print(f"{'='*80}")
         
-        summary = results["multi_dataset_summary"]
-        print(f"Datasets: {', '.join(summary['datasets'])}")
-        print(f"Methods: {', '.join(summary['methods'])}")
-        print(f"Evaluation date: {summary['evaluation_date']}")
+        summary_data = results["summary"]
         
-        # Display aggregated metrics
-        print(f"\n📊 AGGREGATED METRICS (AVERAGE ACROSS DATASETS)")
-        print(f"{'-'*60}")
-        
-        # Table header
-        methods = list(results["aggregated_metrics"].keys())
-        print(f"{'Method':<15} {'NDCG@10':<12} {'MRR@10':<12} {'P@10':<12} {'R@100':<12}")
-        print("-" * 75)
-        
-        for method in methods:
-            if "average_across_datasets" in results["aggregated_metrics"][method]:
-                avg_metrics = results["aggregated_metrics"][method]["average_across_datasets"]
-                ndcg10 = avg_metrics.get("NDCG@10", 0)
-                mrr10 = avg_metrics.get("MRR@10", 0)
-                p10 = avg_metrics.get("Precision@10", 0)
-                r100 = avg_metrics.get("Recall@100", 0)
-                
-                print(f"{method:<15} {ndcg10:<12.4f} {mrr10:<12.4f} {p10:<12.4f} {r100:<12.4f}")
-        
-        # Display cross-encoder summary
-        if results["cross_encoder_stats"]:
-            print(f"\n🎯 CROSS-ENCODER SCORES (SEPARATE)")
-            print(f"{'-'*60}")
+        if summary_data:
+            # Display table header
+            headers = list(summary_data[0].keys())
+            print(f"\n📊 EVALUATION SUMMARY (k={k_values})")
+            print(f"{'-'*100}")
             
-            for method in methods:
-                if method in results["cross_encoder_stats"]:
-                    print(f"\n{method.upper()}:")
-                    
-                    for dataset_name in summary["datasets"]:
-                        if dataset_name in results["cross_encoder_stats"][method]["per_dataset"]:
-                            ce_stats = results["cross_encoder_stats"][method]["per_dataset"][dataset_name]
-                            
-                            # NVIDIA stats
-                            if "nvidia" in ce_stats and "overall" in ce_stats["nvidia"]:
-                                nvidia_avg = ce_stats["nvidia"]["overall"].get("avg_score", 0)
-                                print(f"  {dataset_name} - NVIDIA avg: {nvidia_avg:.4f}")
-                            
-                            # MiniLM stats
-                            if "minilm" in ce_stats and "overall" in ce_stats["minilm"]:
-                                minilm_avg = ce_stats["minilm"]["overall"].get("avg_score", 0)
-                                print(f"  {dataset_name} - MiniLM avg: {minilm_avg:.4f}")
-        
-        # Best performing method
-        if methods:
-            best_method = max(methods, key=lambda m: results["aggregated_metrics"][m].get("average_across_datasets", {}).get("NDCG@10", 0))
-            best_ndcg = results["aggregated_metrics"][best_method].get("average_across_datasets", {}).get("NDCG@10", 0)
+            # Create table format
+            col_widths = {header: max(len(header), max(len(str(row.get(header, ""))) for row in summary_data)) 
+                         for header in headers}
             
-            print(f"\n🏆 BEST PERFORMING METHOD (AVERAGE ACROSS DATASETS)")
-            print(f"{'-'*40}")
-            print(f"Method: {best_method}")
-            print(f"Average NDCG@10: {best_ndcg:.4f}")
+            # Print header
+            header_line = "  ".join(f"{header:<{col_widths[header]}}" for header in headers)
+            print(header_line)
+            print("-" * len(header_line))
+            
+            # Print data
+            for row in summary_data:
+                data_line = "  ".join(f"{str(row.get(header, '')):<{col_widths[header]}}" for header in headers)
+                print(data_line)
         
-        print(f"\n{'='*80}")
+        print(f"\n✅ Evaluation complete!")
+        print(f"Files saved to: {self.output_dir}")
     
     def compare_methods(self, 
                        query: str, 

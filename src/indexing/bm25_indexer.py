@@ -1,6 +1,6 @@
 """
 BM25 Indexer using LanceDB with Tantivy Full-Text Search
-Supports both default and custom analyzer versions.
+Uses enhanced analyzer with stemming and stopword removal.
 """
 
 import logging
@@ -18,27 +18,23 @@ logger = logging.getLogger(__name__)
 class BM25Indexer:
     """
     BM25 indexer using LanceDB with Tantivy FTS backend.
-    Supports both default and custom text analyzers.
+    Uses enhanced analyzer with stemming and stopword removal.
     """
     
-    def __init__(self, 
-                 db_uri: str = None,
-                 use_custom_analyzer: bool = False):
+    def __init__(self, db_uri: str = None):
         """
         Initialize BM25 indexer.
         
         Args:
             db_uri: LanceDB URI (defaults to config)
-            use_custom_analyzer: Whether to use custom analyzer with stopwords/stemming
         """
         self.db_uri = db_uri or INDEXING_CONFIG["lancedb_uri"]
-        self.use_custom_analyzer = use_custom_analyzer
         
         # Connect to LanceDB
         self.db = lancedb.connect(self.db_uri)
         
         logger.info(f"BM25Indexer initialized: {self.db_uri}")
-        logger.info(f"Custom analyzer: {self.use_custom_analyzer}")
+        logger.info("Using enhanced analyzer with stemming and stopword removal")
     
     def build_index(self, 
                    chunks: List[Dict[str, Any]], 
@@ -56,8 +52,6 @@ class BM25Indexer:
             Table name in LanceDB
         """
         table_name = f"{dataset_name}_bm25"
-        if self.use_custom_analyzer:
-            table_name += "_custom"
             
         logger.info(f"Building BM25 index: {table_name}")
         
@@ -83,28 +77,14 @@ class BM25Indexer:
             
         table = self.db.create_table(table_name, data=data)
         
-        # Create FTS index
-        if self.use_custom_analyzer:
-            self._create_custom_fts_index(table)
-        else:
-            self._create_default_fts_index(table)
+        # Create enhanced FTS index
+        self._create_enhanced_fts_index(table)
             
         logger.info(f"Built BM25 index: {table_name} with {len(chunks)} chunks")
         return table_name
     
-    def _create_default_fts_index(self, table):
-        """Create FTS index with default Tantivy settings."""
-        table.create_fts_index(
-            ["text", "original_title"],
-            use_tantivy=INDEXING_CONFIG["use_tantivy"],
-            tokenizer_name=INDEXING_CONFIG["tokenizer_name"],
-            writer_heap_size=INDEXING_CONFIG["writer_heap_size"],
-            replace=True
-        )
-        logger.info("Created default FTS index")
-    
-    def _create_custom_fts_index(self, table):
-        """Create FTS index with custom analyzer (stopwords, stemming)."""
+    def _create_enhanced_fts_index(self, table):
+        """Create FTS index with enhanced analyzer (stopwords, stemming)."""
         # Create custom analyzer
         custom_analyzer = (
             tantivy.TextAnalyzerBuilder(tokenizer=tantivy.Tokenizer.simple())
@@ -124,7 +104,7 @@ class BM25Indexer:
             writer_heap_size=INDEXING_CONFIG["writer_heap_size"],
             replace=True
         )
-        logger.info("Created custom FTS index with stemming")
+        logger.info("Created enhanced FTS index with stemming and stopword removal")
     
     def search(self, 
               query: str, 
@@ -214,7 +194,7 @@ class BM25Indexer:
                 "unique_documents": 0,
                 "avg_chunk_words": 0,
                 "total_words": 0,
-                "index_type": "BM25_Custom" if self.use_custom_analyzer else "BM25_Default"
+                "index_type": "BM25_Enhanced"
             }
         
         num_chunks = len(all_data)
@@ -227,7 +207,7 @@ class BM25Indexer:
             "unique_documents": len(doc_ids),
             "avg_chunk_words": sum(word_counts) / len(word_counts),
             "total_words": sum(word_counts),
-            "index_type": "BM25_Custom" if self.use_custom_analyzer else "BM25_Default"
+            "index_type": "BM25_Enhanced"
         }
     
     def list_tables(self) -> List[str]:

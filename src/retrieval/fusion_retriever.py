@@ -22,7 +22,6 @@ class RRFRetriever(BaseRetriever):
     
     def __init__(self, 
                  dataset_name: str,
-                 use_enhanced_bm25: bool = True,
                  rrf_alpha: int = None,
                  **kwargs):
         """
@@ -30,27 +29,18 @@ class RRFRetriever(BaseRetriever):
         
         Args:
             dataset_name: Name of the dataset
-            use_enhanced_bm25: Whether to use enhanced BM25 (with stemming/stopwords)
             rrf_alpha: RRF parameter (default from config)
             **kwargs: Additional configuration
         """
         super().__init__(dataset_name, **kwargs)
         
-        self.use_enhanced_bm25 = use_enhanced_bm25
         self.rrf_alpha = rrf_alpha or RETRIEVAL_CONFIG["rrf_alpha"]
         
         # Initialize component retrievers
-        self.bm25_retriever = BM25Retriever(
-            dataset_name=dataset_name,
-            use_enhanced=use_enhanced_bm25
-        )
-        
-        self.semantic_retriever = SemanticRetriever(
-            dataset_name=dataset_name
-        )
+        self.bm25_retriever = BM25Retriever(dataset_name=dataset_name)
+        self.semantic_retriever = SemanticRetriever(dataset_name=dataset_name)
         
         logger.info(f"RRFRetriever initialized for: {dataset_name}")
-        logger.info(f"Enhanced BM25: {use_enhanced_bm25}")
         logger.info(f"RRF alpha: {self.rrf_alpha}")
     
     def search(self, 
@@ -283,8 +273,7 @@ class RRFRetriever(BaseRetriever):
                 }
             },
             "rrf_config": {
-                "alpha": self.rrf_alpha,
-                "enhanced_bm25": self.use_enhanced_bm25
+                "alpha": self.rrf_alpha
             }
         }
     
@@ -299,7 +288,6 @@ class RRFRetriever(BaseRetriever):
             "retriever_type": "RRF",
             "dataset_name": self.dataset_name,
             "rrf_alpha": self.rrf_alpha,
-            "enhanced_bm25": self.use_enhanced_bm25,
             "components": {
                 "bm25": self.bm25_retriever.get_retriever_info(),
                 "semantic": self.semantic_retriever.get_retriever_info()

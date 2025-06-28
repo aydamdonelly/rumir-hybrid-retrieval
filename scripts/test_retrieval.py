@@ -2,11 +2,10 @@
 """
 Retrieval Test Script for RUMIR Project
 
-Tests and demonstrates all 4 retrieval methods:
-1. Basic BM25 (no enhancements)
-2. Enhanced BM25 (stemming + stopwords)  
-3. Semantic (IBM Granite + FlatL2)
-4. RRF (Reciprocal Rank Fusion)
+Tests and demonstrates all 3 retrieval methods:
+1. BM25 (enhanced with stemming + stopwords)
+2. Semantic (IBM Granite + FlatL2)
+3. RRF (Reciprocal Rank Fusion)
 
 Usage:
     python scripts/test_retrieval.py --dataset trec-covid --query "covid vaccine effectiveness"
@@ -24,8 +23,7 @@ sys.path.insert(0, str(project_root))
 
 from src.config import ALL_DATASETS, RETRIEVAL_CONFIG
 from src.retrieval import (
-    BasicBM25Retriever, 
-    EnhancedBM25Retriever, 
+    BM25Retriever, 
     SemanticRetriever, 
     RRFRetriever
 )
@@ -69,7 +67,7 @@ def test_retriever(retriever, retriever_name: str, query: str, top_k: int = 5):
 
 
 def compare_methods(dataset_name: str, query: str, top_k: int = 10):
-    """Compare all 4 retrieval methods side by side."""
+    """Compare all 3 retrieval methods side by side."""
     print(f"\n{'='*80}")
     print(f"🏆 RETRIEVAL METHOD COMPARISON")
     print(f"{'='*80}")
@@ -79,8 +77,7 @@ def compare_methods(dataset_name: str, query: str, top_k: int = 10):
     
     # Initialize all retrievers
     retrievers = {
-        "Basic BM25": BasicBM25Retriever(dataset_name),
-        "Enhanced BM25": EnhancedBM25Retriever(dataset_name),
+        "BM25": BM25Retriever(dataset_name),
         "Semantic": SemanticRetriever(dataset_name),
         "RRF Fusion": RRFRetriever(dataset_name)
     }
@@ -117,17 +114,11 @@ def compare_methods(dataset_name: str, query: str, top_k: int = 10):
     
     # Analyze overlap
     print(f"\n🔄 Result Overlap Analysis:")
-    if all_results["Basic BM25"] and all_results["Enhanced BM25"]:
-        basic_chunks = set(r["chunk_id"] for r in all_results["Basic BM25"])
-        enhanced_chunks = set(r["chunk_id"] for r in all_results["Enhanced BM25"])
-        overlap = basic_chunks & enhanced_chunks
-        print(f"BM25 Basic ∩ Enhanced: {len(overlap)}/{len(basic_chunks | enhanced_chunks)} chunks")
-    
-    if all_results["Enhanced BM25"] and all_results["Semantic"]:
-        bm25_chunks = set(r["chunk_id"] for r in all_results["Enhanced BM25"])
+    if all_results["BM25"] and all_results["Semantic"]:
+        bm25_chunks = set(r["chunk_id"] for r in all_results["BM25"])
         semantic_chunks = set(r["chunk_id"] for r in all_results["Semantic"])
         overlap = bm25_chunks & semantic_chunks
-        print(f"BM25 Enhanced ∩ Semantic: {len(overlap)}/{len(bm25_chunks | semantic_chunks)} chunks")
+        print(f"BM25 ∩ Semantic: {len(overlap)}/{len(bm25_chunks | semantic_chunks)} chunks")
     
     # Show top result from each method
     print(f"\n🥇 Top Result from Each Method:")
@@ -176,7 +167,6 @@ def analyze_rrf(dataset_name: str, query: str):
         print(f"\n⚙️  RRF Configuration:")
         config = analysis["rrf_config"]
         print(f"  Alpha parameter: {config['alpha']}")
-        print(f"  Enhanced BM25: {config['enhanced_bm25']}")
         
     except Exception as e:
         print(f"❌ RRF analysis failed: {e}")
@@ -197,7 +187,7 @@ def main():
                        help="Compare all methods side by side")
     parser.add_argument("--analyze-rrf", action="store_true",
                        help="Analyze RRF fusion behavior")
-    parser.add_argument("--method", choices=["basic-bm25", "enhanced-bm25", "semantic", "rrf"],
+    parser.add_argument("--method", choices=["bm25", "semantic", "rrf"],
                        help="Test specific retrieval method")
     parser.add_argument("--log-level", default="INFO",
                        choices=["DEBUG", "INFO", "WARNING", "ERROR"],
@@ -225,12 +215,9 @@ def main():
             
         elif args.method:
             # Test specific method
-            if args.method == "basic-bm25":
-                retriever = BasicBM25Retriever(dataset_name)
-                test_retriever(retriever, "Basic BM25", query, top_k)
-            elif args.method == "enhanced-bm25":
-                retriever = EnhancedBM25Retriever(dataset_name)
-                test_retriever(retriever, "Enhanced BM25", query, top_k)
+            if args.method == "bm25":
+                retriever = BM25Retriever(dataset_name)
+                test_retriever(retriever, "BM25 (Enhanced)", query, top_k)
             elif args.method == "semantic":
                 retriever = SemanticRetriever(dataset_name)
                 test_retriever(retriever, "Semantic", query, top_k)
@@ -241,8 +228,7 @@ def main():
         else:
             # Default: test all methods individually
             retrievers = [
-                (BasicBM25Retriever(dataset_name), "Basic BM25"),
-                (EnhancedBM25Retriever(dataset_name), "Enhanced BM25"),
+                (BM25Retriever(dataset_name), "BM25 (Enhanced)"),
                 (SemanticRetriever(dataset_name), "Semantic"),
                 (RRFRetriever(dataset_name), "RRF Fusion")
             ]

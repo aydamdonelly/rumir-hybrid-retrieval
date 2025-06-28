@@ -171,24 +171,16 @@ def register_retriever(name: str,
 # Register default retrievers
 def register_default_retrievers():
     """Register the default retrieval methods."""
-    from .bm25_retriever import BasicBM25Retriever, EnhancedBM25Retriever
+    from .bm25_retriever import BM25Retriever
     from .semantic_retriever import SemanticRetriever
     from .fusion_retriever import RRFRetriever
     
     retriever_registry.register(
-        name="basic_bm25",
-        retriever_class=BasicBM25Retriever,
-        description="Basic BM25 without text enhancements",
+        name="bm25",
+        retriever_class=BM25Retriever,
+        description="BM25 with enhanced analyzer (stemming + stopword removal)",
         category="lexical",
-        dependencies=["bm25_default_index"]
-    )
-    
-    retriever_registry.register(
-        name="enhanced_bm25", 
-        retriever_class=EnhancedBM25Retriever,
-        description="Enhanced BM25 with stemming and stopword removal",
-        category="lexical",
-        dependencies=["bm25_custom_index"]
+        dependencies=["bm25_index"]
     )
     
     retriever_registry.register(
@@ -207,7 +199,7 @@ def register_default_retrievers():
         dependencies=["bm25_index", "faiss_index", "embeddings"]
     )
     
-    logger.info("Registered default retrievers: basic_bm25, enhanced_bm25, semantic, rrf")
+    logger.info("Registered default retrievers: bm25, semantic, rrf")
 
 
 # Initialize default retrievers

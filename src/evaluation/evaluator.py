@@ -350,8 +350,8 @@ class RUMIREvaluator:
                 # Create summary entry
                 summary_entry = {"Method": clean_method_name}
                 
-                # Add IR metrics for the primary k value (usually 5 or 10)
-                primary_k = 5 if 5 in k_values else k_values[0]
+                # Add IR metrics for the primary k value (use first k value specified by user)
+                primary_k = k_values[0]  # Use the first k value the user specified
                 for metric_type in ["Precision", "Recall", "MRR", "NDCG"]:
                     metric_key = f"{metric_type}@{primary_k}"
                     if metric_key in metrics:

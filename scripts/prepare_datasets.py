@@ -90,10 +90,14 @@ def main():
             print("Step 1: Loading BEIR dataset...")
             corpus, queries, qrels = loader.load_dataset(dataset_name)
             
-            # 2. Chunk documents
-            print("Step 2: Chunking documents...")
+            # 2. Process documents (chunk only when necessary)
+            print("Step 2: Processing documents (chunking only when necessary for >512 tokens)...")
             chunks = chunker.chunk_corpus(corpus)
             chunk_stats = chunker.get_chunk_stats(chunks)
+            
+            print(f"Chunking statistics:")
+            print(f"  - Documents requiring chunking: {chunk_stats.get('chunked_vs_total', 'N/A')}")
+            print(f"  - Chunking rate: {chunk_stats.get('chunking_rate', 0):.1f}%")
             
             # Print statistics
             print_dataset_stats(dataset_name, corpus, queries, qrels, chunks)

@@ -1,6 +1,7 @@
 """
 Information Retrieval Metrics
 Implements standard IR evaluation metrics: MRR, NDCG, Precision, Recall
+Supports dual recall calculation for chunked documents.
 """
 
 import logging
@@ -14,8 +15,38 @@ logger = logging.getLogger(__name__)
 class IRMetrics:
     """
     Information Retrieval metrics implementation.
-    Compatible with BEIR evaluation format.
+    Compatible with BEIR evaluation format with enhanced chunking support.
     """
+    
+    @staticmethod
+    def _get_document_id(chunk_or_doc_id: str) -> str:
+        """
+        Extract document ID from chunk ID or return as-is if it's already a document ID.
+        
+        Args:
+            chunk_or_doc_id: Chunk ID (e.g., "doc_123_chunk_0") or document ID (e.g., "doc_123")
+            
+        Returns:
+            Document ID
+        """
+        if "_chunk_" in chunk_or_doc_id:
+            return chunk_or_doc_id.split("_chunk_")[0]
+        return chunk_or_doc_id
+    
+    @staticmethod
+    def _is_chunked_result(result: Dict[str, Any]) -> bool:
+        """
+        Check if a result comes from a chunked document.
+        
+        Args:
+            result: Search result dictionary
+            
+        Returns:
+            True if result is from a chunked document
+        """
+        return (result.get("is_chunked", False) or 
+                "_chunk_" in result.get("chunk_id", "") or
+                result.get("total_chunks", 1) > 1)
     
     @staticmethod
     def compute_mrr(qrels: Dict[str, Dict[str, int]], 
@@ -43,7 +74,8 @@ class IRMetrics:
             for k in k_values:
                 rr = 0.0
                 for rank, result in enumerate(query_results[:k], 1):
-                    doc_id = result.get("doc_id", "")
+                    # Extract document ID from chunk ID if necessary
+                    doc_id = IRMetrics._get_document_id(result.get("doc_id", ""))
                     if doc_id in relevant_docs:
                         rr = 1.0 / rank
                         break
@@ -83,7 +115,8 @@ class IRMetrics:
                 # Compute DCG@k
                 dcg = 0.0
                 for rank, result in enumerate(query_results[:k], 1):
-                    doc_id = result.get("doc_id", "")
+                    # Extract document ID from chunk ID if necessary
+                    doc_id = IRMetrics._get_document_id(result.get("doc_id", ""))
                     relevance = relevance_scores.get(doc_id, 0)
                     if relevance > 0:
                         dcg += relevance / np.log2(rank + 1)
@@ -133,10 +166,14 @@ class IRMetrics:
                 if k == 0:
                     continue
                     
-                retrieved_docs = [result.get("doc_id", "") for result in query_results[:k]]
-                relevant_retrieved = len([doc for doc in retrieved_docs if doc in relevant_docs])
+                # Count unique relevant documents found
+                found_docs = set()
+                for result in query_results[:k]:
+                    doc_id = IRMetrics._get_document_id(result.get("doc_id", ""))
+                    if doc_id in relevant_docs:
+                        found_docs.add(doc_id)
                 
-                precision = relevant_retrieved / k
+                precision = len(found_docs) / k
                 precision_scores[f"Precision@{k}"].append(precision)
         
         # Compute mean across queries
@@ -151,7 +188,9 @@ class IRMetrics:
                       results: Dict[str, List[Dict[str, Any]]],
                       k_values: List[int] = [1, 3, 5, 10, 100]) -> Dict[str, float]:
         """
-        Compute Recall@k.
+        Compute Recall@k with dual calculation for chunked documents.
+        
+        Returns both document-level recall and chunk-level recall when applicable.
         
         Args:
             qrels: Ground truth relevance judgments
@@ -159,9 +198,11 @@ class IRMetrics:
             k_values: List of k values to compute Recall@k
             
         Returns:
-            Dictionary of Recall@k scores
+            Dictionary of Recall@k scores (includes both doc-level and chunk-level if applicable)
         """
         recall_scores = {f"Recall@{k}": [] for k in k_values}
+        recall_scores_doc = {f"Recall_Doc@{k}": [] for k in k_values}  # Document-level recall
+        recall_scores_chunk = {f"Recall_Chunk@{k}": [] for k in k_values}  # Chunk-level recall
         
         for query_id, query_results in results.items():
             if query_id not in qrels:
@@ -172,17 +213,68 @@ class IRMetrics:
             
             if total_relevant == 0:
                 continue
-                
+            
+            # Check if any results are from chunked documents
+            has_chunked_results = any(IRMetrics._is_chunked_result(result) for result in query_results)
+            
             for k in k_values:
-                retrieved_docs = [result.get("doc_id", "") for result in query_results[:k]]
-                relevant_retrieved = len([doc for doc in retrieved_docs if doc in relevant_docs])
+                # Standard recall (document-level for backward compatibility)
+                found_docs = set()
+                for result in query_results[:k]:
+                    doc_id = IRMetrics._get_document_id(result.get("doc_id", ""))
+                    if doc_id in relevant_docs:
+                        found_docs.add(doc_id)
                 
-                recall = relevant_retrieved / total_relevant
-                recall_scores[f"Recall@{k}"].append(recall)
+                doc_recall = len(found_docs) / total_relevant
+                recall_scores[f"Recall@{k}"].append(doc_recall)
+                recall_scores_doc[f"Recall_Doc@{k}"].append(doc_recall)
+                
+                if has_chunked_results:
+                    # Chunk-level recall: for each relevant document, we need ALL its chunks to be found
+                    chunk_recall_per_doc = []
+                    
+                    for relevant_doc in relevant_docs:
+                        # Find all chunks for this document in the results
+                        doc_chunks_in_results = []
+                        doc_total_chunks = None
+                        
+                        for result in query_results[:k]:
+                            result_doc_id = IRMetrics._get_document_id(result.get("doc_id", ""))
+                            if result_doc_id == relevant_doc:
+                                doc_chunks_in_results.append(result)
+                                if IRMetrics._is_chunked_result(result):
+                                    doc_total_chunks = result.get("total_chunks", 1)
+                        
+                        if doc_total_chunks is not None and doc_total_chunks > 1:
+                            # Document was chunked, check if all chunks are found
+                            unique_chunks = set(r.get("chunk_id", "") for r in doc_chunks_in_results)
+                            chunk_recall_for_doc = len(unique_chunks) / doc_total_chunks
+                        else:
+                            # Document was not chunked, standard recall applies
+                            chunk_recall_for_doc = 1.0 if doc_chunks_in_results else 0.0
+                            
+                        chunk_recall_per_doc.append(chunk_recall_for_doc)
+                    
+                    # Average chunk recall across all relevant documents
+                    chunk_recall = np.mean(chunk_recall_per_doc) if chunk_recall_per_doc else 0.0
+                    recall_scores_chunk[f"Recall_Chunk@{k}"].append(chunk_recall)
+                else:
+                    # No chunked results, chunk recall = document recall
+                    recall_scores_chunk[f"Recall_Chunk@{k}"].append(doc_recall)
         
         # Compute mean across queries
         final_scores = {}
+        
+        # Standard recall (document-level)
         for metric, scores in recall_scores.items():
+            final_scores[metric] = np.mean(scores) if scores else 0.0
+        
+        # Document-level recall (explicit)
+        for metric, scores in recall_scores_doc.items():
+            final_scores[metric] = np.mean(scores) if scores else 0.0
+            
+        # Chunk-level recall (when chunking is involved)
+        for metric, scores in recall_scores_chunk.items():
             final_scores[metric] = np.mean(scores) if scores else 0.0
             
         return final_scores
@@ -192,7 +284,7 @@ class IRMetrics:
                            results: Dict[str, List[Dict[str, Any]]],
                            k_values: List[int] = [1, 3, 5, 10, 100]) -> Dict[str, float]:
         """
-        Compute all IR metrics at once.
+        Compute all IR metrics at once, including dual recall for chunked documents.
         
         Args:
             qrels: Ground truth relevance judgments
@@ -234,17 +326,74 @@ class IRMetrics:
         # Group by metric type
         metric_groups = defaultdict(list)
         for metric_name, score in metrics.items():
-            metric_type = metric_name.split("@")[0]
+            if "_Doc@" in metric_name:
+                metric_type = "Recall_Doc"
+            elif "_Chunk@" in metric_name:
+                metric_type = "Recall_Chunk"
+            else:
+                metric_type = metric_name.split("@")[0]
             metric_groups[metric_type].append((metric_name, score))
         
         # Sort and display
-        for metric_type in ["MRR", "NDCG", "Precision", "Recall"]:
+        for metric_type in ["MRR", "NDCG", "Precision", "Recall", "Recall_Doc", "Recall_Chunk"]:
             if metric_type in metric_groups:
-                metric_line = f"{metric_type:>9}: "
+                metric_line = f"{metric_type:>12}: "
                 metric_scores = sorted(metric_groups[metric_type], 
                                      key=lambda x: int(x[0].split("@")[1]))
                 score_strs = [f"{score:.{decimal_places}f}" for _, score in metric_scores]
                 metric_line += " ".join(f"{score:>8s}" for score in score_strs)
                 lines.append(metric_line)
         
-        return "\n".join(lines) 
+        return "\n".join(lines)
+    
+    @staticmethod
+    def analyze_chunking_impact(qrels: Dict[str, Dict[str, int]], 
+                               results: Dict[str, List[Dict[str, Any]]],
+                               k_values: List[int] = [10]) -> Dict[str, Any]:
+        """
+        Analyze the impact of chunking on evaluation metrics.
+        
+        Args:
+            qrels: Ground truth relevance judgments
+            results: Search results
+            k_values: K values to analyze
+            
+        Returns:
+            Analysis of chunking impact
+        """
+        analysis = {
+            "queries_analyzed": 0,
+            "queries_with_chunked_results": 0,
+            "chunking_statistics": {},
+            "recall_comparison": {}
+        }
+        
+        for query_id, query_results in results.items():
+            if query_id not in qrels:
+                continue
+                
+            analysis["queries_analyzed"] += 1
+            
+            # Check if this query has chunked results
+            chunked_results = [r for r in query_results if IRMetrics._is_chunked_result(r)]
+            if chunked_results:
+                analysis["queries_with_chunked_results"] += 1
+        
+        # Compute recall metrics for comparison
+        recall_metrics = IRMetrics.compute_recall(qrels, results, k_values)
+        
+        for k in k_values:
+            doc_recall = recall_metrics.get(f"Recall_Doc@{k}", 0)
+            chunk_recall = recall_metrics.get(f"Recall_Chunk@{k}", 0)
+            
+            analysis["recall_comparison"][f"k={k}"] = {
+                "document_level_recall": doc_recall,
+                "chunk_level_recall": chunk_recall,
+                "difference": doc_recall - chunk_recall
+            }
+        
+        analysis["chunking_rate"] = (analysis["queries_with_chunked_results"] / 
+                                   analysis["queries_analyzed"] * 100 
+                                   if analysis["queries_analyzed"] > 0 else 0)
+        
+        return analysis 

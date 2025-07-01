@@ -62,6 +62,7 @@ def main():
     print(f"Building indices for dataset: {dataset_name}")
     print(f"BM25 (Enhanced): {build_bm25}")
     print(f"FAISS: {build_faiss}")
+    print(f"Note: Using conditional chunking (only when >512 tokens)")
     
     # Check if processed data exists
     dataset_dir = RESULTS_DIR / dataset_name

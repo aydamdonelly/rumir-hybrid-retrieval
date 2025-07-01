@@ -358,6 +358,14 @@ class RUMIREvaluator:
                     else:
                         summary_entry[metric_key] = "0.0000"
                 
+                # Add dual recall metrics if available
+                recall_doc_key = f"Recall_Doc@{primary_k}"
+                recall_chunk_key = f"Recall_Chunk@{primary_k}"
+                if recall_doc_key in metrics:
+                    summary_entry[recall_doc_key] = f"{metrics[recall_doc_key]:.4f}"
+                if recall_chunk_key in metrics:
+                    summary_entry[recall_chunk_key] = f"{metrics[recall_chunk_key]:.4f}"
+                
                 # Add cross-encoder scores
                 summary_entry["Judge Score"] = "0.0000"  # Placeholder for human judge scores
                 

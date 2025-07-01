@@ -1,1 +1,1 @@
-from .embedder import GraniteEmbedder 
+from .granite_embedder import GraniteEmbedder 

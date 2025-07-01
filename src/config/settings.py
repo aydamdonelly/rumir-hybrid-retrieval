@@ -16,7 +16,7 @@ RESULTS_DIR = PROJECT_ROOT / "results"
 for dir_path in [DATASETS_DIR, EMBEDDINGS_DIR, RESULTS_DIR]:
     dir_path.mkdir(exist_ok=True)
 
-# Dataset configurations
+# All available BEIR datasets (comprehensive list)
 DATASETS = {
     # Out-of-domain (OOD) datasets
     "ood": {
@@ -24,24 +24,38 @@ DATASETS = {
         "trec-covid": "trec-covid", 
         "fiqa": "fiqa",
         "quora": "quora",
-        "scidocs": "scidocs"
+        "scidocs": "scidocs",
+        "webis-touche2020": "webis-touche2020",
+        "cqadupstack": "cqadupstack",
+        "climate-fever": "climate-fever",
+        "scifact": "scifact",
+        "arguana": "arguana",
+        "nfcorpus": "nfcorpus",
+        "robust04": "robust04",
+        "signal1m": "signal1m",
+        "trec-news": "trec-news",
+        "bioasq": "bioasq"
     },
     # In-domain (ID) datasets
     "id": {
         "nq": "nq",
         "hotpotqa": "hotpotqa", 
-        "fever": "fever"
+        "fever": "fever",
+        "dbpedia-entity": "dbpedia-entity"
     }
 }
 
 # All datasets flattened
 ALL_DATASETS = {**DATASETS["ood"], **DATASETS["id"]}
 
-# Chunking parameters
+# Chunking parameters - only chunk when sequence length > 512
 CHUNKING_CONFIG = {
-    "chunk_size": 256,      # words per chunk
-    "overlap": 50,          # word overlap between chunks
-    "min_chunk_size": 50,   # minimum words in a chunk
+    "max_sequence_length": 512,    # Maximum sequence length for embeddings
+    "chunk_size": 400,             # words per chunk (conservative to stay under 512 tokens)
+    "overlap": 50,                 # word overlap between chunks
+    "min_chunk_size": 50,          # minimum words in a chunk
+    "only_when_necessary": True,   # Only chunk when text exceeds max_sequence_length
+    "estimate_tokens_per_word": 1.3  # Rough estimate for token counting
 }
 
 # Embedding model configuration

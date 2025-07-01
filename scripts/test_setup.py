@@ -61,14 +61,18 @@ def test_chunking():
     try:
         chunker = TextChunker()
         
-        # Test with sample text
-        sample_text = "This is a sample document for testing chunking functionality. " * 50
-        chunks = chunker.chunk_text(sample_text, doc_id="test_doc")
+        # Test with short text (should not be chunked)
+        short_text = "This is a short document for testing."
+        short_chunks = chunker.chunk_text(short_text, doc_id="test_doc_short")
+        
+        # Test with long text (should be chunked)
+        long_text = "This is a sample document for testing chunking functionality. " * 100
+        long_chunks = chunker.chunk_text(long_text, doc_id="test_doc_long")
         
         print(f"✅ Chunking test:")
-        print(f"   Input length: {len(sample_text.split())} words")
-        print(f"   Generated chunks: {len(chunks)}")
-        print(f"   First chunk: {len(chunks[0]['text'].split())} words")
+        print(f"   Short text ({len(short_text.split())} words): {len(short_chunks)} chunks, chunked={short_chunks[0].get('is_chunked', False)}")
+        print(f"   Long text ({len(long_text.split())} words): {len(long_chunks)} chunks, chunked={long_chunks[0].get('is_chunked', False)}")
+        print(f"   Conditional chunking working: {len(short_chunks) == 1 and not short_chunks[0].get('is_chunked', False)}")
         
         return True
         

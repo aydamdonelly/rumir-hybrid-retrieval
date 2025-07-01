@@ -1,0 +1,949 @@
+/data/user_data/adam/rumir/rumir_venv/lib/python3.10/site-packages/transformers/utils/hub.py:127: FutureWarning: Using `TRANSFORMERS_CACHE` is deprecated and will be removed in v5 of Transformers. Use `HF_HOME` instead.
+  warnings.warn(
+🔍 RUMIR COMPREHENSIVE EVALUATION
+============================================================
+Datasets: msmarco
+Retrievers: All available
+Max queries per dataset: 500
+Top-k retrieval: 1000
+K values for metrics: [10, 20, 1000]
+Cross-encoders: True
+  - NVIDIA API: ✗
+  - MiniLM local: ✓
+============================================================
+2025-06-30 07:23:02,077 - src.evaluation.evaluator - INFO - Loading dataset: msmarco
+2025-06-30 07:23:10,131 - src.evaluation.evaluator - INFO - Loaded msmarco: 8841823 docs, 43 queries, 43 qrels
+2025-06-30 07:23:10,178 - src.evaluation.cross_encoders - INFO - Loading MiniLM Cross-Encoder: cross-encoder/ms-marco-MiniLM-L12-v2
+2025-06-30 07:23:10,178 - src.evaluation.cross_encoders - INFO - Device: cuda
+2025-06-30 07:23:11,888 - src.evaluation.cross_encoders - INFO - MiniLM Cross-Encoder loaded successfully
+2025-06-30 07:23:11,888 - src.evaluation.cross_encoders - INFO - CrossEncoderEvaluator initialized: NVIDIA=False, MiniLM=True
+2025-06-30 07:23:11,888 - src.evaluation.evaluator - INFO - RUMIREvaluator initialized
+2025-06-30 07:23:11,888 - src.evaluation.evaluator - INFO - Datasets: ['msmarco']
+2025-06-30 07:23:11,889 - src.evaluation.evaluator - INFO - Retrievers: ['bm25', 'semantic', 'rrf']
+2025-06-30 07:23:11,889 - src.evaluation.evaluator - INFO - Output directory: /data/user_data/adam/rumir/results/evaluations/msmarco
+2025-06-30 07:23:11,889 - src.evaluation.evaluator - INFO - Cross-encoders enabled: True
+
+📊 COMPREHENSIVE EVALUATION MODE
+
+🚀 Starting full evaluation...
+2025-06-30 07:23:11,889 - src.evaluation.evaluator - INFO - Starting comprehensive multi-dataset evaluation...
+2025-06-30 07:23:11,889 - src.evaluation.evaluator - INFO - 
+================================================================================
+2025-06-30 07:23:11,889 - src.evaluation.evaluator - INFO - EVALUATING DATASET: MSMARCO
+2025-06-30 07:23:11,889 - src.evaluation.evaluator - INFO - ================================================================================
+2025-06-30 07:23:11,889 - src.indexing.bm25_indexer - INFO - BM25Indexer initialized: /tmp/rumir_lancedb
+2025-06-30 07:23:11,889 - src.indexing.bm25_indexer - INFO - Using enhanced analyzer with stemming and stopword removal
+2025-06-30 07:23:11,892 - src.indexing.bm25_indexer - INFO - BM25Indexer initialized: /tmp/rumir_lancedb
+2025-06-30 07:23:11,892 - src.indexing.bm25_indexer - INFO - Using enhanced analyzer with stemming and stopword removal
+2025-06-30 07:23:11,892 - src.retrieval.bm25_retriever - INFO - BM25Retriever initialized: msmarco_bm25
+2025-06-30 07:23:11,892 - src.retrieval.bm25_retriever - INFO - Using enhanced analyzer with stemming and stopword removal
+2025-06-30 07:23:11,892 - src.evaluation.evaluator - INFO - Initialized bm25 for msmarco
+2025-06-30 07:23:11,893 - src.indexing.faiss_indexer - WARNING - GPU requested but not available (no CUDA devices found), falling back to CPU
+2025-06-30 07:23:11,893 - src.indexing.faiss_indexer - INFO - To use GPU: 1) Install CUDA, 2) Use faiss-gpu instead of faiss-cpu
+2025-06-30 07:23:11,893 - src.indexing.faiss_indexer - INFO - FAISSIndexer initialized: FlatL2
+2025-06-30 07:23:11,893 - src.indexing.faiss_indexer - INFO - Index directory: /data/user_data/adam/rumir/results/faiss_indices
+2025-06-30 07:23:11,893 - src.indexing.faiss_indexer - INFO - GPU acceleration: False (available: False)
+2025-06-30 07:23:11,898 - src.indexing.faiss_indexer - WARNING - GPU requested but not available (no CUDA devices found), falling back to CPU
+2025-06-30 07:23:11,898 - src.indexing.faiss_indexer - INFO - To use GPU: 1) Install CUDA, 2) Use faiss-gpu instead of faiss-cpu
+2025-06-30 07:23:11,898 - src.indexing.faiss_indexer - INFO - FAISSIndexer initialized: FlatL2
+2025-06-30 07:23:11,898 - src.indexing.faiss_indexer - INFO - Index directory: /data/user_data/adam/rumir/results/faiss_indices
+2025-06-30 07:23:11,898 - src.indexing.faiss_indexer - INFO - GPU acceleration: False (available: False)
+2025-06-30 07:23:11,899 - src.embeddings.embedder - INFO - Loading embedding model: ibm-granite/granite-embedding-30m-english
+2025-06-30 07:23:11,899 - sentence_transformers.SentenceTransformer - INFO - Load pretrained SentenceTransformer: ibm-granite/granite-embedding-30m-english
+2025-06-30 07:23:14,365 - src.embeddings.embedder - INFO - GraniteEmbedder initialized: ibm-granite/granite-embedding-30m-english on cuda
+2025-06-30 07:23:14,365 - src.embeddings.embedder - INFO - Model max sequence length: 512
+2025-06-30 07:23:14,365 - src.retrieval.semantic_retriever - INFO - SemanticRetriever initialized for: msmarco
+2025-06-30 07:23:14,365 - src.retrieval.semantic_retriever - INFO - Embedding model: ibm-granite/granite-embedding-30m-english
+2025-06-30 07:23:14,365 - src.retrieval.semantic_retriever - INFO - Embedding dimension: 384
+2025-06-30 07:23:14,365 - src.evaluation.evaluator - INFO - Initialized semantic for msmarco
+2025-06-30 07:23:14,365 - src.indexing.bm25_indexer - INFO - BM25Indexer initialized: /tmp/rumir_lancedb
+2025-06-30 07:23:14,365 - src.indexing.bm25_indexer - INFO - Using enhanced analyzer with stemming and stopword removal
+2025-06-30 07:23:14,366 - src.indexing.faiss_indexer - WARNING - GPU requested but not available (no CUDA devices found), falling back to CPU
+2025-06-30 07:23:14,366 - src.indexing.faiss_indexer - INFO - To use GPU: 1) Install CUDA, 2) Use faiss-gpu instead of faiss-cpu
+2025-06-30 07:23:14,366 - src.indexing.faiss_indexer - INFO - FAISSIndexer initialized: FlatL2
+2025-06-30 07:23:14,366 - src.indexing.faiss_indexer - INFO - Index directory: /data/user_data/adam/rumir/results/faiss_indices
+2025-06-30 07:23:14,367 - src.indexing.faiss_indexer - INFO - GPU acceleration: False (available: False)
+2025-06-30 07:23:14,367 - src.indexing.bm25_indexer - INFO - BM25Indexer initialized: /tmp/rumir_lancedb
+2025-06-30 07:23:14,367 - src.indexing.bm25_indexer - INFO - Using enhanced analyzer with stemming and stopword removal
+2025-06-30 07:23:14,367 - src.retrieval.bm25_retriever - INFO - BM25Retriever initialized: msmarco_bm25
+2025-06-30 07:23:14,367 - src.retrieval.bm25_retriever - INFO - Using enhanced analyzer with stemming and stopword removal
+2025-06-30 07:23:14,367 - src.indexing.faiss_indexer - WARNING - GPU requested but not available (no CUDA devices found), falling back to CPU
+2025-06-30 07:23:14,368 - src.indexing.faiss_indexer - INFO - To use GPU: 1) Install CUDA, 2) Use faiss-gpu instead of faiss-cpu
+2025-06-30 07:23:14,368 - src.indexing.faiss_indexer - INFO - FAISSIndexer initialized: FlatL2
+2025-06-30 07:23:14,368 - src.indexing.faiss_indexer - INFO - Index directory: /data/user_data/adam/rumir/results/faiss_indices
+2025-06-30 07:23:14,368 - src.indexing.faiss_indexer - INFO - GPU acceleration: False (available: False)
+2025-06-30 07:23:14,368 - src.embeddings.embedder - INFO - Loading embedding model: ibm-granite/granite-embedding-30m-english
+2025-06-30 07:23:14,368 - sentence_transformers.SentenceTransformer - INFO - Load pretrained SentenceTransformer: ibm-granite/granite-embedding-30m-english
+2025-06-30 07:23:16,568 - src.embeddings.embedder - INFO - GraniteEmbedder initialized: ibm-granite/granite-embedding-30m-english on cuda
+2025-06-30 07:23:16,578 - src.embeddings.embedder - INFO - Model max sequence length: 512
+2025-06-30 07:23:16,579 - src.retrieval.semantic_retriever - INFO - SemanticRetriever initialized for: msmarco
+2025-06-30 07:23:16,579 - src.retrieval.semantic_retriever - INFO - Embedding model: ibm-granite/granite-embedding-30m-english
+2025-06-30 07:23:16,579 - src.retrieval.semantic_retriever - INFO - Embedding dimension: 384
+2025-06-30 07:23:16,579 - src.retrieval.fusion_retriever - INFO - RRFRetriever initialized for: msmarco
+2025-06-30 07:23:16,579 - src.retrieval.fusion_retriever - INFO - RRF alpha: 60
+2025-06-30 07:23:16,579 - src.evaluation.evaluator - INFO - Initialized rrf for msmarco
+2025-06-30 07:23:16,579 - src.evaluation.evaluator - INFO - Evaluating bm25 on msmarco...
+2025-06-30 07:23:16,820 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: anthropological definition of environment
+2025-06-30 07:23:16,822 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'anthropological definition of environment'
+2025-06-30 07:23:16,993 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: axon terminals or synaptic knob definition
+2025-06-30 07:23:16,995 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'axon terminals or synaptic knob definition'
+2025-06-30 07:23:17,223 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: causes of left ventricular hypertrophy
+2025-06-30 07:23:17,225 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'causes of left ventricular hypertrophy'
+2025-06-30 07:23:17,434 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: causes of military suicide
+2025-06-30 07:23:17,436 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'causes of military suicide'
+2025-06-30 07:23:17,659 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: cost of interior concrete flooring
+2025-06-30 07:23:17,661 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'cost of interior concrete flooring'
+2025-06-30 07:23:17,800 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: definition declaratory judgment
+2025-06-30 07:23:17,802 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'definition declaratory judgment'
+2025-06-30 07:23:18,089 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: definition of a sigmet
+2025-06-30 07:23:18,091 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'definition of a sigmet'
+2025-06-30 07:23:18,382 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: difference between a mcdouble and a double cheeseburger
+2025-06-30 07:23:18,384 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'difference between a mcdouble and a double cheeseburger'
+2025-06-30 07:23:18,594 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: difference between rn and bsn
+2025-06-30 07:23:18,596 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'difference between rn and bsn'
+2025-06-30 07:23:18,706 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: do goldfish grow
+2025-06-30 07:23:18,708 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'do goldfish grow'
+2025-06-30 07:23:18,829 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: does legionella pneumophila cause pneumonia
+2025-06-30 07:23:18,831 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'does legionella pneumophila cause pneumonia'
+2025-06-30 07:23:19,085 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: example of monotonic function
+2025-06-30 07:23:19,087 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'example of monotonic function'
+2025-06-30 07:23:19,241 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: exons definition biology
+2025-06-30 07:23:19,244 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'exons definition biology'
+2025-06-30 07:23:19,413 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: how are some sharks warm blooded
+2025-06-30 07:23:19,415 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'how are some sharks warm blooded'
+2025-06-30 07:23:19,677 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: how long is life cycle of flea
+2025-06-30 07:23:19,680 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'how long is life cycle of flea'
+2025-06-30 07:23:19,998 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: how to find the midsegment of a trapezoid
+2025-06-30 07:23:20,000 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'how to find the midsegment of a trapezoid'
+2025-06-30 07:23:20,246 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: is cdg airport in main paris
+2025-06-30 07:23:20,248 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'is cdg airport in main paris'
+2025-06-30 07:23:20,410 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: lps laws definition
+2025-06-30 07:23:20,412 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'lps laws definition'
+2025-06-30 07:23:20,416 - src.retrieval.bm25_retriever - ERROR - BM25 search failed for query 'medicare's definition of mechanical ventilation': Syntax Error: medicare's definition of mechanical ventilation
+2025-06-30 07:23:21,489 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: right pelvic pain causes
+2025-06-30 07:23:21,491 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'right pelvic pain causes'
+2025-06-30 07:23:21,642 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: rsa definition key
+2025-06-30 07:23:21,644 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'rsa definition key'
+2025-06-30 07:23:21,848 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: types of dysarthria from cerebral palsy
+2025-06-30 07:23:21,851 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'types of dysarthria from cerebral palsy'
+2025-06-30 07:23:22,150 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: what are the social determinants of health
+2025-06-30 07:23:22,152 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'what are the social determinants of health'
+2025-06-30 07:23:22,458 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: what is the most popular food in switzerland
+2025-06-30 07:23:22,460 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'what is the most popular food in switzerland'
+2025-06-30 07:23:22,729 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: what is theraderm used for
+2025-06-30 07:23:22,732 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'what is theraderm used for'
+2025-06-30 07:23:22,989 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: what types of food can you cook sous vide
+2025-06-30 07:23:22,992 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'what types of food can you cook sous vide'
+2025-06-30 07:23:23,237 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: when was the salvation army founded
+2025-06-30 07:23:23,240 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'when was the salvation army founded'
+2025-06-30 07:23:23,455 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: who is robert gray
+2025-06-30 07:23:23,458 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'who is robert gray'
+2025-06-30 07:23:23,716 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: why did the us volunterilay enter ww1
+2025-06-30 07:23:23,719 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'why did the us volunterilay enter ww1'
+2025-06-30 07:23:24,004 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: who formed the commonwealth of independent states
+2025-06-30 07:23:24,008 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'who formed the commonwealth of independent states'
+2025-06-30 07:23:24,138 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: define visceral?
+2025-06-30 07:23:24,142 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'define visceral?'
+2025-06-30 07:23:24,339 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: what is wifi vs bluetooth
+2025-06-30 07:23:24,342 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'what is wifi vs bluetooth'
+2025-06-30 07:23:24,643 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: what is the daily life of thai people
+2025-06-30 07:23:24,645 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'what is the daily life of thai people'
+2025-06-30 07:23:24,905 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: what is physical description of spruce
+2025-06-30 07:23:24,907 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'what is physical description of spruce'
+2025-06-30 07:23:25,167 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: what is famvir prescribed for
+2025-06-30 07:23:25,169 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'what is famvir prescribed for'
+2025-06-30 07:23:25,421 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: what is durable medical equipment consist of
+2025-06-30 07:23:25,424 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'what is durable medical equipment consist of'
+2025-06-30 07:23:25,633 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: what is an aml surveillance analyst
+2025-06-30 07:23:25,635 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'what is an aml surveillance analyst'
+2025-06-30 07:23:25,867 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: what is a active margin
+2025-06-30 07:23:25,869 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'what is a active margin'
+2025-06-30 07:23:26,031 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: what can contour plowing reduce
+2025-06-30 07:23:26,034 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'what can contour plowing reduce'
+2025-06-30 07:23:26,324 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: what are the three percenters?
+2025-06-30 07:23:26,326 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'what are the three percenters?'
+2025-06-30 07:23:26,601 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: tracheids are part of _____.
+2025-06-30 07:23:26,604 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'tracheids are part of _____.'
+2025-06-30 07:23:26,871 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: hydrogen is a liquid below what temperature
+2025-06-30 07:23:26,874 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'hydrogen is a liquid below what temperature'
+2025-06-30 07:23:27,146 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: how is the weather in jamaica
+2025-06-30 07:23:27,149 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'how is the weather in jamaica'
+2025-06-30 07:23:27,149 - src.evaluation.evaluator - INFO - Adding cross-encoder scores for bm25...
+2025-06-30 07:23:41,904 - src.evaluation.evaluator - INFO - Cross-encoder scoring progress: 10/43
+2025-06-30 07:23:54,681 - src.evaluation.evaluator - INFO - Cross-encoder scoring progress: 20/43
+2025-06-30 07:24:08,635 - src.evaluation.evaluator - INFO - Cross-encoder scoring progress: 30/43
+2025-06-30 07:24:22,577 - src.evaluation.evaluator - INFO - Cross-encoder scoring progress: 40/43
+2025-06-30 07:24:28,512 - src.evaluation.evaluator - INFO - Completed bm25 on msmarco: 10.57s
+2025-06-30 07:24:28,524 - src.evaluation.evaluator - INFO - Evaluating semantic on msmarco...
+2025-06-30 07:24:28,525 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:24:28,537 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:24:47,441 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:24:48,364 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:24:50,311 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'anthropological definition of environment'
+2025-06-30 07:24:50,311 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:24:50,318 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:25:09,774 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:25:10,821 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:25:13,189 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'axon terminals or synaptic knob definition'
+2025-06-30 07:25:13,189 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:25:13,198 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:25:32,237 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:25:33,289 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:25:35,336 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'causes of left ventricular hypertrophy'
+2025-06-30 07:25:35,337 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:25:35,345 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:25:54,192 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:25:55,259 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:25:56,906 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'causes of military suicide'
+2025-06-30 07:25:56,907 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:25:56,915 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:26:15,614 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:26:16,618 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:26:18,229 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'cost of interior concrete flooring'
+2025-06-30 07:26:18,229 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:26:18,237 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:26:36,442 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:26:37,511 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:26:38,933 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'definition declaratory judgment'
+2025-06-30 07:26:38,934 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:26:38,941 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:26:57,258 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:26:58,230 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:26:59,819 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'definition of a sigmet'
+2025-06-30 07:26:59,821 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:26:59,829 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:27:17,421 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:27:18,368 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:27:20,634 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'difference between a mcdouble and a double cheeseburger'
+2025-06-30 07:27:20,634 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:27:20,641 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:27:49,551 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:27:50,490 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:27:52,230 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'difference between rn and bsn'
+2025-06-30 07:27:52,230 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:27:52,238 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:28:20,384 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:28:21,417 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:28:23,815 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'do goldfish grow'
+2025-06-30 07:28:23,815 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:28:23,823 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:28:45,615 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:28:47,135 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:28:49,682 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'does legionella pneumophila cause pneumonia'
+2025-06-30 07:28:49,683 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:28:49,691 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:29:21,533 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:29:22,509 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:29:24,901 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'example of monotonic function'
+2025-06-30 07:29:24,901 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:29:24,909 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:29:43,908 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:29:44,905 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:29:47,141 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'exons definition biology'
+2025-06-30 07:29:47,142 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:29:47,150 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:30:05,470 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:30:06,458 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:30:08,030 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'how are some sharks warm blooded'
+2025-06-30 07:30:08,031 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:30:08,040 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:30:25,854 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:30:26,815 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:30:28,307 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'how long is life cycle of flea'
+2025-06-30 07:30:28,308 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:30:28,316 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:30:46,042 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:30:46,986 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:30:48,675 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'how to find the midsegment of a trapezoid'
+2025-06-30 07:30:48,675 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:30:48,683 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:31:07,322 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:31:08,270 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:31:10,544 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'is cdg airport in main paris'
+2025-06-30 07:31:10,544 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:31:10,552 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:31:28,634 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:31:29,629 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:31:31,918 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'lps laws definition'
+2025-06-30 07:31:31,918 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:31:31,926 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:31:49,315 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:31:50,291 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:31:52,496 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'medicare's definition of mechanical ventilation'
+2025-06-30 07:31:52,496 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:31:52,504 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:32:09,799 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:32:10,814 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:32:13,079 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'right pelvic pain causes'
+2025-06-30 07:32:13,080 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:32:13,087 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:32:31,529 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:32:32,468 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:32:33,980 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'rsa definition key'
+2025-06-30 07:32:33,980 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:32:33,988 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:32:51,819 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:32:52,737 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:32:54,287 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'types of dysarthria from cerebral palsy'
+2025-06-30 07:32:54,287 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:32:54,295 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:33:12,484 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:33:13,445 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:33:15,787 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'what are the social determinants of health'
+2025-06-30 07:33:15,789 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:33:15,797 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:33:33,978 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:33:34,942 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:33:36,402 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'what is the most popular food in switzerland'
+2025-06-30 07:33:36,402 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:33:36,412 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:33:54,034 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:33:55,019 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:33:56,618 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'what is theraderm used for'
+2025-06-30 07:33:56,619 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:33:56,628 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:34:20,357 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:34:21,334 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:34:23,684 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'what types of food can you cook sous vide'
+2025-06-30 07:34:23,684 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:34:23,694 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:34:45,442 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:34:46,407 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:34:47,973 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'when was the salvation army founded'
+2025-06-30 07:34:47,973 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:34:47,982 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:35:16,899 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:35:17,877 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:35:20,208 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'who is robert gray'
+2025-06-30 07:35:20,209 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:35:20,221 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:35:48,251 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:35:49,164 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:35:50,613 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'why did the us volunterilay enter ww1'
+2025-06-30 07:35:50,614 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:35:50,623 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:36:19,016 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:36:19,976 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:36:21,452 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'who formed the commonwealth of independent states'
+2025-06-30 07:36:21,452 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:36:21,462 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:36:38,879 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:36:39,826 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:36:41,257 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'define visceral?'
+2025-06-30 07:36:41,258 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:36:41,267 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:36:58,929 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:36:59,827 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:37:01,410 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'what is wifi vs bluetooth'
+2025-06-30 07:37:01,410 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:37:01,419 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:37:19,560 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:37:20,543 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:37:22,999 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'what is the daily life of thai people'
+2025-06-30 07:37:22,999 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:37:23,008 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:37:40,895 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:37:41,956 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:37:43,462 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'what is physical description of spruce'
+2025-06-30 07:37:43,462 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:37:43,470 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:38:01,566 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:38:02,571 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:38:04,033 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'what is famvir prescribed for'
+2025-06-30 07:38:04,033 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:38:04,045 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:38:21,691 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:38:22,677 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:38:24,122 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'what is durable medical equipment consist of'
+2025-06-30 07:38:24,122 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:38:24,134 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:38:41,978 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:38:42,946 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:38:44,552 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'what is an aml surveillance analyst'
+2025-06-30 07:38:44,552 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:38:44,562 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:39:02,435 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:39:03,485 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:39:05,897 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'what is a active margin'
+2025-06-30 07:39:05,897 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:39:05,911 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:39:23,900 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:39:24,948 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:39:27,384 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'what can contour plowing reduce'
+2025-06-30 07:39:27,385 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:39:27,397 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:39:44,793 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:39:45,697 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:39:47,601 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'what are the three percenters?'
+2025-06-30 07:39:47,601 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:39:47,612 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:40:04,988 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:40:05,937 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:40:07,356 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'tracheids are part of _____.'
+2025-06-30 07:40:07,357 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:40:07,368 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:40:24,891 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:40:25,816 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:40:27,549 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'hydrogen is a liquid below what temperature'
+2025-06-30 07:40:27,550 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:40:27,563 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:40:45,298 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:40:46,230 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:40:48,612 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'how is the weather in jamaica'
+2025-06-30 07:40:48,612 - src.evaluation.evaluator - INFO - Adding cross-encoder scores for semantic...
+2025-06-30 07:41:06,059 - src.evaluation.evaluator - INFO - Cross-encoder scoring progress: 10/43
+2025-06-30 07:41:25,158 - src.evaluation.evaluator - INFO - Cross-encoder scoring progress: 20/43
+2025-06-30 07:41:43,529 - src.evaluation.evaluator - INFO - Cross-encoder scoring progress: 30/43
+2025-06-30 07:42:01,701 - src.evaluation.evaluator - INFO - Cross-encoder scoring progress: 40/43
+2025-06-30 07:42:09,898 - src.evaluation.evaluator - INFO - Completed semantic on msmarco: 980.09s
+2025-06-30 07:42:09,898 - src.evaluation.evaluator - INFO - Evaluating rrf on msmarco...
+2025-06-30 07:42:09,898 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:42:10,141 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: anthropological definition of environment
+2025-06-30 07:42:10,144 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'anthropological definition of environment'
+2025-06-30 07:42:10,144 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:42:10,155 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:42:39,298 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:42:40,288 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:42:42,425 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'anthropological definition of environment'
+2025-06-30 07:42:42,431 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'anthropological definition of environment'
+2025-06-30 07:42:42,431 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 591
+2025-06-30 07:42:42,431 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 566
+2025-06-30 07:42:42,431 - src.retrieval.fusion_retriever - INFO -   Both contributed: 157
+2025-06-30 07:42:42,432 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:42:42,617 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: axon terminals or synaptic knob definition
+2025-06-30 07:42:42,620 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'axon terminals or synaptic knob definition'
+2025-06-30 07:42:42,621 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:42:42,633 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:43:09,297 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:43:10,249 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:43:11,753 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'axon terminals or synaptic knob definition'
+2025-06-30 07:43:11,759 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'axon terminals or synaptic knob definition'
+2025-06-30 07:43:11,759 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 698
+2025-06-30 07:43:11,759 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 723
+2025-06-30 07:43:11,759 - src.retrieval.fusion_retriever - INFO -   Both contributed: 421
+2025-06-30 07:43:11,761 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:43:11,995 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: causes of left ventricular hypertrophy
+2025-06-30 07:43:12,000 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'causes of left ventricular hypertrophy'
+2025-06-30 07:43:12,000 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:43:12,012 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:43:29,950 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:43:30,924 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:43:33,308 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'causes of left ventricular hypertrophy'
+2025-06-30 07:43:33,315 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'causes of left ventricular hypertrophy'
+2025-06-30 07:43:33,315 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 603
+2025-06-30 07:43:33,315 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 613
+2025-06-30 07:43:33,315 - src.retrieval.fusion_retriever - INFO -   Both contributed: 216
+2025-06-30 07:43:33,317 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:43:33,528 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: causes of military suicide
+2025-06-30 07:43:33,531 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'causes of military suicide'
+2025-06-30 07:43:33,532 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:43:33,545 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:43:51,875 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:43:52,850 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:43:55,299 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'causes of military suicide'
+2025-06-30 07:43:55,305 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'causes of military suicide'
+2025-06-30 07:43:55,305 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 694
+2025-06-30 07:43:55,305 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 707
+2025-06-30 07:43:55,306 - src.retrieval.fusion_retriever - INFO -   Both contributed: 401
+2025-06-30 07:43:55,307 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:43:55,527 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: cost of interior concrete flooring
+2025-06-30 07:43:55,530 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'cost of interior concrete flooring'
+2025-06-30 07:43:55,530 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:43:55,543 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:44:13,475 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:44:14,450 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:44:15,989 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'cost of interior concrete flooring'
+2025-06-30 07:44:15,995 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'cost of interior concrete flooring'
+2025-06-30 07:44:15,995 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 589
+2025-06-30 07:44:15,995 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 602
+2025-06-30 07:44:15,996 - src.retrieval.fusion_retriever - INFO -   Both contributed: 191
+2025-06-30 07:44:15,997 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:44:16,141 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: definition declaratory judgment
+2025-06-30 07:44:16,145 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'definition declaratory judgment'
+2025-06-30 07:44:16,145 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:44:16,154 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:44:33,940 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:44:34,870 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:44:37,216 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'definition declaratory judgment'
+2025-06-30 07:44:37,222 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'definition declaratory judgment'
+2025-06-30 07:44:37,223 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 569
+2025-06-30 07:44:37,223 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 572
+2025-06-30 07:44:37,223 - src.retrieval.fusion_retriever - INFO -   Both contributed: 141
+2025-06-30 07:44:37,224 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:44:37,492 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: definition of a sigmet
+2025-06-30 07:44:37,497 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'definition of a sigmet'
+2025-06-30 07:44:37,497 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:44:37,509 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:44:55,004 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:44:55,916 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:44:58,112 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'definition of a sigmet'
+2025-06-30 07:44:58,118 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'definition of a sigmet'
+2025-06-30 07:44:58,118 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 512
+2025-06-30 07:44:58,118 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 515
+2025-06-30 07:44:58,118 - src.retrieval.fusion_retriever - INFO -   Both contributed: 27
+2025-06-30 07:44:58,119 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:44:58,403 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: difference between a mcdouble and a double cheeseburger
+2025-06-30 07:44:58,406 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'difference between a mcdouble and a double cheeseburger'
+2025-06-30 07:44:58,407 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:44:58,414 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:45:16,406 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:45:17,332 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:45:19,703 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'difference between a mcdouble and a double cheeseburger'
+2025-06-30 07:45:19,709 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'difference between a mcdouble and a double cheeseburger'
+2025-06-30 07:45:19,709 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 599
+2025-06-30 07:45:19,710 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 611
+2025-06-30 07:45:19,710 - src.retrieval.fusion_retriever - INFO -   Both contributed: 210
+2025-06-30 07:45:19,711 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:45:19,941 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: difference between rn and bsn
+2025-06-30 07:45:19,945 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'difference between rn and bsn'
+2025-06-30 07:45:19,946 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:45:19,958 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:45:37,738 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:45:38,718 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:45:41,171 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'difference between rn and bsn'
+2025-06-30 07:45:41,178 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'difference between rn and bsn'
+2025-06-30 07:45:41,178 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 745
+2025-06-30 07:45:41,178 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 751
+2025-06-30 07:45:41,178 - src.retrieval.fusion_retriever - INFO -   Both contributed: 496
+2025-06-30 07:45:41,179 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:45:41,294 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: do goldfish grow
+2025-06-30 07:45:41,297 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'do goldfish grow'
+2025-06-30 07:45:41,297 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:45:41,308 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:45:59,166 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:46:00,082 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:46:01,711 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'do goldfish grow'
+2025-06-30 07:46:01,716 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'do goldfish grow'
+2025-06-30 07:46:01,716 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 825
+2025-06-30 07:46:01,716 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 852
+2025-06-30 07:46:01,717 - src.retrieval.fusion_retriever - INFO -   Both contributed: 677
+2025-06-30 07:46:01,718 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:46:01,853 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: does legionella pneumophila cause pneumonia
+2025-06-30 07:46:01,856 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'does legionella pneumophila cause pneumonia'
+2025-06-30 07:46:01,856 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:46:01,868 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:46:19,952 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:46:20,948 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:46:23,400 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'does legionella pneumophila cause pneumonia'
+2025-06-30 07:46:23,406 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'does legionella pneumophila cause pneumonia'
+2025-06-30 07:46:23,406 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 765
+2025-06-30 07:46:23,406 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 781
+2025-06-30 07:46:23,406 - src.retrieval.fusion_retriever - INFO -   Both contributed: 546
+2025-06-30 07:46:23,407 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:46:23,666 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: example of monotonic function
+2025-06-30 07:46:23,669 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'example of monotonic function'
+2025-06-30 07:46:23,670 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:46:23,677 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:46:41,490 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:46:42,406 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:46:43,917 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'example of monotonic function'
+2025-06-30 07:46:44,666 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'example of monotonic function'
+2025-06-30 07:46:44,667 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 573
+2025-06-30 07:46:44,667 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 578
+2025-06-30 07:46:44,667 - src.retrieval.fusion_retriever - INFO -   Both contributed: 151
+2025-06-30 07:46:44,669 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:46:44,818 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: exons definition biology
+2025-06-30 07:46:44,821 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'exons definition biology'
+2025-06-30 07:46:44,821 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:46:44,832 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:47:02,740 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:47:03,656 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:47:05,148 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'exons definition biology'
+2025-06-30 07:47:05,157 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'exons definition biology'
+2025-06-30 07:47:05,157 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 591
+2025-06-30 07:47:05,157 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 582
+2025-06-30 07:47:05,157 - src.retrieval.fusion_retriever - INFO -   Both contributed: 173
+2025-06-30 07:47:05,158 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:47:05,342 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: how are some sharks warm blooded
+2025-06-30 07:47:05,346 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'how are some sharks warm blooded'
+2025-06-30 07:47:05,346 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:47:05,356 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:47:23,245 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:47:24,224 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:47:26,662 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'how are some sharks warm blooded'
+2025-06-30 07:47:26,668 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'how are some sharks warm blooded'
+2025-06-30 07:47:26,669 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 676
+2025-06-30 07:47:26,669 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 701
+2025-06-30 07:47:26,669 - src.retrieval.fusion_retriever - INFO -   Both contributed: 377
+2025-06-30 07:47:26,671 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:47:26,934 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: how long is life cycle of flea
+2025-06-30 07:47:26,938 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'how long is life cycle of flea'
+2025-06-30 07:47:26,938 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:47:26,950 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:47:44,734 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:47:45,715 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:47:47,301 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'how long is life cycle of flea'
+2025-06-30 07:47:47,307 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'how long is life cycle of flea'
+2025-06-30 07:47:47,307 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 629
+2025-06-30 07:47:47,307 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 636
+2025-06-30 07:47:47,307 - src.retrieval.fusion_retriever - INFO -   Both contributed: 265
+2025-06-30 07:47:47,309 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:47:47,617 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: how to find the midsegment of a trapezoid
+2025-06-30 07:47:47,621 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'how to find the midsegment of a trapezoid'
+2025-06-30 07:47:47,621 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:47:47,633 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:48:13,750 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:48:14,784 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:48:17,230 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'how to find the midsegment of a trapezoid'
+2025-06-30 07:48:17,237 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'how to find the midsegment of a trapezoid'
+2025-06-30 07:48:17,237 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 676
+2025-06-30 07:48:17,237 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 718
+2025-06-30 07:48:17,237 - src.retrieval.fusion_retriever - INFO -   Both contributed: 394
+2025-06-30 07:48:17,238 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:48:17,467 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: is cdg airport in main paris
+2025-06-30 07:48:17,470 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'is cdg airport in main paris'
+2025-06-30 07:48:17,471 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:48:17,483 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:48:37,652 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:48:38,641 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:48:41,046 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'is cdg airport in main paris'
+2025-06-30 07:48:41,053 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'is cdg airport in main paris'
+2025-06-30 07:48:41,053 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 649
+2025-06-30 07:48:41,053 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 660
+2025-06-30 07:48:41,055 - src.retrieval.fusion_retriever - INFO -   Both contributed: 309
+2025-06-30 07:48:41,056 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:48:41,231 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: lps laws definition
+2025-06-30 07:48:41,235 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'lps laws definition'
+2025-06-30 07:48:41,236 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:48:41,256 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:49:08,690 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:49:09,630 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:49:11,537 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'lps laws definition'
+2025-06-30 07:49:11,544 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'lps laws definition'
+2025-06-30 07:49:11,544 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 555
+2025-06-30 07:49:11,544 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 550
+2025-06-30 07:49:11,544 - src.retrieval.fusion_retriever - INFO -   Both contributed: 105
+2025-06-30 07:49:11,546 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:49:11,551 - src.retrieval.bm25_retriever - ERROR - BM25 search failed for query 'medicare's definition of mechanical ventilation': Syntax Error: medicare's definition of mechanical ventilation
+2025-06-30 07:49:11,552 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:49:11,565 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:49:44,700 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:49:45,671 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:49:48,747 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'medicare's definition of mechanical ventilation'
+2025-06-30 07:49:48,751 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'medicare's definition of mechanical ventilation'
+2025-06-30 07:49:48,751 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 0
+2025-06-30 07:49:48,751 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 1000
+2025-06-30 07:49:48,751 - src.retrieval.fusion_retriever - INFO -   Both contributed: 0
+2025-06-30 07:49:48,752 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:49:48,906 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: right pelvic pain causes
+2025-06-30 07:49:48,909 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'right pelvic pain causes'
+2025-06-30 07:49:48,909 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:49:48,928 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:50:09,755 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:50:10,722 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:50:13,036 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'right pelvic pain causes'
+2025-06-30 07:50:13,043 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'right pelvic pain causes'
+2025-06-30 07:50:13,043 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 670
+2025-06-30 07:50:13,043 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 653
+2025-06-30 07:50:13,043 - src.retrieval.fusion_retriever - INFO -   Both contributed: 323
+2025-06-30 07:50:13,046 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:50:13,183 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: rsa definition key
+2025-06-30 07:50:13,186 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'rsa definition key'
+2025-06-30 07:50:13,186 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:50:13,198 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:50:31,099 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:50:32,065 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:50:33,738 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'rsa definition key'
+2025-06-30 07:50:33,747 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'rsa definition key'
+2025-06-30 07:50:33,747 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 553
+2025-06-30 07:50:33,747 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 577
+2025-06-30 07:50:33,747 - src.retrieval.fusion_retriever - INFO -   Both contributed: 130
+2025-06-30 07:50:33,748 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:50:33,962 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: types of dysarthria from cerebral palsy
+2025-06-30 07:50:33,965 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'types of dysarthria from cerebral palsy'
+2025-06-30 07:50:33,965 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:50:33,977 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:50:51,640 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:50:52,599 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:50:54,931 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'types of dysarthria from cerebral palsy'
+2025-06-30 07:50:54,937 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'types of dysarthria from cerebral palsy'
+2025-06-30 07:50:54,937 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 739
+2025-06-30 07:50:54,937 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 719
+2025-06-30 07:50:54,937 - src.retrieval.fusion_retriever - INFO -   Both contributed: 458
+2025-06-30 07:50:54,938 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:50:55,216 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: what are the social determinants of health
+2025-06-30 07:50:55,220 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'what are the social determinants of health'
+2025-06-30 07:50:55,220 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:50:55,228 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:51:12,552 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:51:13,512 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:51:15,676 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'what are the social determinants of health'
+2025-06-30 07:51:15,682 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'what are the social determinants of health'
+2025-06-30 07:51:15,682 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 622
+2025-06-30 07:51:15,682 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 603
+2025-06-30 07:51:15,684 - src.retrieval.fusion_retriever - INFO -   Both contributed: 225
+2025-06-30 07:51:15,686 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:51:15,978 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: what is the most popular food in switzerland
+2025-06-30 07:51:15,981 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'what is the most popular food in switzerland'
+2025-06-30 07:51:15,981 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:51:15,991 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:51:33,930 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:51:34,941 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:51:36,451 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'what is the most popular food in switzerland'
+2025-06-30 07:51:36,456 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'what is the most popular food in switzerland'
+2025-06-30 07:51:36,457 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 582
+2025-06-30 07:51:36,457 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 599
+2025-06-30 07:51:36,457 - src.retrieval.fusion_retriever - INFO -   Both contributed: 181
+2025-06-30 07:51:36,458 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:51:36,700 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: what is theraderm used for
+2025-06-30 07:51:36,704 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'what is theraderm used for'
+2025-06-30 07:51:36,704 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:51:36,717 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:51:54,366 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:51:56,387 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:51:59,198 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'what is theraderm used for'
+2025-06-30 07:51:59,206 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'what is theraderm used for'
+2025-06-30 07:51:59,206 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 503
+2025-06-30 07:51:59,206 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 502
+2025-06-30 07:51:59,206 - src.retrieval.fusion_retriever - INFO -   Both contributed: 5
+2025-06-30 07:51:59,209 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:51:59,494 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: what types of food can you cook sous vide
+2025-06-30 07:51:59,498 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'what types of food can you cook sous vide'
+2025-06-30 07:51:59,498 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:51:59,506 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:52:18,053 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:52:19,022 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:52:21,768 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'what types of food can you cook sous vide'
+2025-06-30 07:52:21,774 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'what types of food can you cook sous vide'
+2025-06-30 07:52:21,775 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 609
+2025-06-30 07:52:21,777 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 623
+2025-06-30 07:52:21,777 - src.retrieval.fusion_retriever - INFO -   Both contributed: 232
+2025-06-30 07:52:21,779 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:52:22,021 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: when was the salvation army founded
+2025-06-30 07:52:22,024 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'when was the salvation army founded'
+2025-06-30 07:52:22,025 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:52:22,036 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:52:40,615 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:52:41,558 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:52:44,029 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'when was the salvation army founded'
+2025-06-30 07:52:44,036 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'when was the salvation army founded'
+2025-06-30 07:52:44,036 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 658
+2025-06-30 07:52:44,036 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 665
+2025-06-30 07:52:44,036 - src.retrieval.fusion_retriever - INFO -   Both contributed: 323
+2025-06-30 07:52:44,038 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:52:44,267 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: who is robert gray
+2025-06-30 07:52:44,270 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'who is robert gray'
+2025-06-30 07:52:44,271 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:52:44,281 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:53:02,210 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:53:03,219 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:53:05,747 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'who is robert gray'
+2025-06-30 07:53:05,754 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'who is robert gray'
+2025-06-30 07:53:05,754 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 585
+2025-06-30 07:53:05,754 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 564
+2025-06-30 07:53:05,754 - src.retrieval.fusion_retriever - INFO -   Both contributed: 149
+2025-06-30 07:53:05,755 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:53:06,014 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: why did the us volunterilay enter ww1
+2025-06-30 07:53:06,018 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'why did the us volunterilay enter ww1'
+2025-06-30 07:53:06,018 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:53:06,030 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:53:24,149 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:53:25,124 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:53:26,713 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'why did the us volunterilay enter ww1'
+2025-06-30 07:53:27,302 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'why did the us volunterilay enter ww1'
+2025-06-30 07:53:27,305 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 530
+2025-06-30 07:53:27,305 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 540
+2025-06-30 07:53:27,305 - src.retrieval.fusion_retriever - INFO -   Both contributed: 70
+2025-06-30 07:53:27,307 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:53:27,576 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: who formed the commonwealth of independent states
+2025-06-30 07:53:27,580 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'who formed the commonwealth of independent states'
+2025-06-30 07:53:27,580 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:53:27,590 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:53:45,419 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:53:46,397 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:53:48,887 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'who formed the commonwealth of independent states'
+2025-06-30 07:53:48,893 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'who formed the commonwealth of independent states'
+2025-06-30 07:53:48,894 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 584
+2025-06-30 07:53:48,894 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 588
+2025-06-30 07:53:48,894 - src.retrieval.fusion_retriever - INFO -   Both contributed: 172
+2025-06-30 07:53:48,895 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:53:49,023 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: define visceral?
+2025-06-30 07:53:49,026 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'define visceral?'
+2025-06-30 07:53:49,026 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:53:49,039 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:54:06,742 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:54:07,653 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:54:09,276 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'define visceral?'
+2025-06-30 07:54:09,282 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'define visceral?'
+2025-06-30 07:54:09,282 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 596
+2025-06-30 07:54:09,282 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 616
+2025-06-30 07:54:09,282 - src.retrieval.fusion_retriever - INFO -   Both contributed: 212
+2025-06-30 07:54:09,283 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:54:09,472 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: what is wifi vs bluetooth
+2025-06-30 07:54:09,475 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'what is wifi vs bluetooth'
+2025-06-30 07:54:09,475 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:54:09,487 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:54:27,453 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:54:28,474 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:54:29,970 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'what is wifi vs bluetooth'
+2025-06-30 07:54:29,977 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'what is wifi vs bluetooth'
+2025-06-30 07:54:29,979 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 611
+2025-06-30 07:54:29,979 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 605
+2025-06-30 07:54:29,979 - src.retrieval.fusion_retriever - INFO -   Both contributed: 216
+2025-06-30 07:54:29,980 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:54:30,295 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: what is the daily life of thai people
+2025-06-30 07:54:30,300 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'what is the daily life of thai people'
+2025-06-30 07:54:30,300 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:54:30,321 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:54:52,884 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:54:53,881 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:54:56,432 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'what is the daily life of thai people'
+2025-06-30 07:54:56,438 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'what is the daily life of thai people'
+2025-06-30 07:54:56,438 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 592
+2025-06-30 07:54:56,439 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 613
+2025-06-30 07:54:56,439 - src.retrieval.fusion_retriever - INFO -   Both contributed: 205
+2025-06-30 07:54:56,440 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:54:56,691 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: what is physical description of spruce
+2025-06-30 07:54:56,695 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'what is physical description of spruce'
+2025-06-30 07:54:56,695 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:54:56,707 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:55:20,780 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:55:21,740 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:55:23,753 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'what is physical description of spruce'
+2025-06-30 07:55:23,759 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'what is physical description of spruce'
+2025-06-30 07:55:23,759 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 638
+2025-06-30 07:55:23,759 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 616
+2025-06-30 07:55:23,759 - src.retrieval.fusion_retriever - INFO -   Both contributed: 254
+2025-06-30 07:55:23,761 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:55:24,038 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: what is famvir prescribed for
+2025-06-30 07:55:24,041 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'what is famvir prescribed for'
+2025-06-30 07:55:24,042 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:55:24,059 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:55:55,372 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:55:56,325 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:55:58,658 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'what is famvir prescribed for'
+2025-06-30 07:55:58,666 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'what is famvir prescribed for'
+2025-06-30 07:55:58,666 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 517
+2025-06-30 07:55:58,667 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 524
+2025-06-30 07:55:58,667 - src.retrieval.fusion_retriever - INFO -   Both contributed: 41
+2025-06-30 07:55:58,668 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:55:58,948 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: what is durable medical equipment consist of
+2025-06-30 07:55:58,951 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'what is durable medical equipment consist of'
+2025-06-30 07:55:58,951 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:55:58,962 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:56:30,244 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:56:31,285 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:56:33,816 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'what is durable medical equipment consist of'
+2025-06-30 07:56:33,823 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'what is durable medical equipment consist of'
+2025-06-30 07:56:33,823 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 699
+2025-06-30 07:56:33,823 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 691
+2025-06-30 07:56:33,824 - src.retrieval.fusion_retriever - INFO -   Both contributed: 390
+2025-06-30 07:56:33,825 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:56:34,042 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: what is an aml surveillance analyst
+2025-06-30 07:56:34,046 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'what is an aml surveillance analyst'
+2025-06-30 07:56:34,046 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:56:34,060 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:56:59,237 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:57:00,152 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:57:01,814 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'what is an aml surveillance analyst'
+2025-06-30 07:57:01,820 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'what is an aml surveillance analyst'
+2025-06-30 07:57:01,820 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 612
+2025-06-30 07:57:01,821 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 593
+2025-06-30 07:57:01,821 - src.retrieval.fusion_retriever - INFO -   Both contributed: 205
+2025-06-30 07:57:01,822 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:57:02,074 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: what is a active margin
+2025-06-30 07:57:02,078 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'what is a active margin'
+2025-06-30 07:57:02,078 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:57:02,090 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:57:19,582 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:57:20,509 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:57:22,116 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'what is a active margin'
+2025-06-30 07:57:22,125 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'what is a active margin'
+2025-06-30 07:57:22,125 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 671
+2025-06-30 07:57:22,125 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 662
+2025-06-30 07:57:22,125 - src.retrieval.fusion_retriever - INFO -   Both contributed: 333
+2025-06-30 07:57:22,126 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:57:22,281 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: what can contour plowing reduce
+2025-06-30 07:57:22,284 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'what can contour plowing reduce'
+2025-06-30 07:57:22,284 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:57:22,296 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:57:40,641 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:57:41,695 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:57:44,101 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'what can contour plowing reduce'
+2025-06-30 07:57:44,108 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'what can contour plowing reduce'
+2025-06-30 07:57:44,108 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 616
+2025-06-30 07:57:44,108 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 617
+2025-06-30 07:57:44,108 - src.retrieval.fusion_retriever - INFO -   Both contributed: 233
+2025-06-30 07:57:44,109 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:57:44,408 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: what are the three percenters?
+2025-06-30 07:57:44,411 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'what are the three percenters?'
+2025-06-30 07:57:44,412 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:57:44,424 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:58:02,209 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:58:03,203 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:58:05,656 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'what are the three percenters?'
+2025-06-30 07:58:05,663 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'what are the three percenters?'
+2025-06-30 07:58:05,663 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 508
+2025-06-30 07:58:05,664 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 507
+2025-06-30 07:58:05,664 - src.retrieval.fusion_retriever - INFO -   Both contributed: 15
+2025-06-30 07:58:05,665 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:58:05,945 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: tracheids are part of _____.
+2025-06-30 07:58:05,949 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'tracheids are part of _____.'
+2025-06-30 07:58:05,949 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:58:05,958 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:58:23,620 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:58:24,584 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:58:26,325 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'tracheids are part of _____.'
+2025-06-30 07:58:26,333 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'tracheids are part of _____.'
+2025-06-30 07:58:26,333 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 504
+2025-06-30 07:58:26,333 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 514
+2025-06-30 07:58:26,333 - src.retrieval.fusion_retriever - INFO -   Both contributed: 18
+2025-06-30 07:58:26,334 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:58:26,586 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: hydrogen is a liquid below what temperature
+2025-06-30 07:58:26,589 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'hydrogen is a liquid below what temperature'
+2025-06-30 07:58:26,590 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:58:26,598 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:58:44,393 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:58:45,368 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:58:47,746 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'hydrogen is a liquid below what temperature'
+2025-06-30 07:58:47,752 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'hydrogen is a liquid below what temperature'
+2025-06-30 07:58:47,752 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 593
+2025-06-30 07:58:47,752 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 607
+2025-06-30 07:58:47,752 - src.retrieval.fusion_retriever - INFO -   Both contributed: 200
+2025-06-30 07:58:47,754 - src.retrieval.fusion_retriever - INFO - RRF: Searching with BM25 (top-1000) and Semantic (top-1000)
+2025-06-30 07:58:48,012 - src.indexing.bm25_indexer - INFO - BM25 search returned 1000 results for: how is the weather in jamaica
+2025-06-30 07:58:48,016 - src.retrieval.bm25_retriever - INFO - BM25 search returned 1000 results for: 'how is the weather in jamaica'
+2025-06-30 07:58:48,016 - src.embeddings.embedder - INFO - Generating embeddings for 1 texts...
+2025-06-30 07:58:48,028 - src.embeddings.embedder - INFO - Generated embeddings: shape (1, 384)
+2025-06-30 07:59:05,738 - src.indexing.faiss_indexer - INFO - Loaded FAISS index: msmarco_FlatL2 with 8841846 vectors
+2025-06-30 07:59:06,729 - src.indexing.faiss_indexer - INFO - FAISS search returned 1000 results per query for 1 queries
+2025-06-30 07:59:08,280 - src.retrieval.semantic_retriever - INFO - Semantic search returned 1000 results for: 'how is the weather in jamaica'
+2025-06-30 07:59:08,286 - src.retrieval.fusion_retriever - INFO - RRF search returned 1000 results for: 'how is the weather in jamaica'
+2025-06-30 07:59:08,286 - src.retrieval.fusion_retriever - INFO -   BM25 contributed: 640
+2025-06-30 07:59:08,286 - src.retrieval.fusion_retriever - INFO -   Semantic contributed: 625
+2025-06-30 07:59:08,286 - src.retrieval.fusion_retriever - INFO -   Both contributed: 265
+2025-06-30 07:59:08,288 - src.evaluation.evaluator - INFO - Adding cross-encoder scores for rrf...
+2025-06-30 07:59:25,436 - src.evaluation.evaluator - INFO - Cross-encoder scoring progress: 10/43
+2025-06-30 07:59:44,564 - src.evaluation.evaluator - INFO - Cross-encoder scoring progress: 20/43
+2025-06-30 08:00:03,151 - src.evaluation.evaluator - INFO - Cross-encoder scoring progress: 30/43
+2025-06-30 08:00:22,186 - src.evaluation.evaluator - INFO - Cross-encoder scoring progress: 40/43
+2025-06-30 08:00:30,195 - src.evaluation.evaluator - INFO - Completed rrf on msmarco: 1018.39s
+2025-06-30 08:00:35,702 - src.evaluation.evaluator - INFO - Evaluation results saved:
+2025-06-30 08:00:35,702 - src.evaluation.evaluator - INFO -   Summary: /data/user_data/adam/rumir/results/evaluations/msmarco/evaluation_summary_20250630_080030.json
+2025-06-30 08:00:35,704 - src.evaluation.evaluator - INFO -   Detailed: /data/user_data/adam/rumir/results/evaluations/msmarco/evaluation_detailed_20250630_080030.json
+
+================================================================================
+RUMIR EVALUATION RESULTS
+================================================================================
+
+📊 EVALUATION SUMMARY (k=[10, 20, 1000])
+----------------------------------------------------------------------------------------------------
+Method        Precision@10  Recall@10  MRR@10  NDCG@10  Judge Score  CE Score          NVIDIA Score   
+------------------------------------------------------------------------------------------------------
+BM25          0.9605        0.0530     0.9767  0.4743   0.0000       -5.4624 ± 4.9997  0.0000 ± 0.0000
+Semantic      0.8256        0.0457     0.9109  0.5972   0.0000       -4.6813 ± 4.9231  0.0000 ± 0.0000
+Hybrid (RRF)  0.9372        0.0515     0.9884  0.6183   0.0000       -4.4982 ± 4.9898  0.0000 ± 0.0000
+
+✅ Evaluation complete!
+Files saved to: /data/user_data/adam/rumir/results/evaluations/msmarco
+
+✅ EVALUATION COMPLETE
+============================================================
+Results saved to: /data/user_data/adam/rumir/results/evaluations/msmarco
+
+📁 Generated files:
+  - evaluation_summary_20250630_080035.json
+  - evaluation_detailed_20250630_080035.json
+
+🎯 Summary format matches your requested structure
+🗃️  Detailed file contains per-query results and chunk-level data

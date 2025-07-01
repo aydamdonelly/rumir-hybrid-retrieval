@@ -14,7 +14,6 @@ import numpy as np
 
 from .metrics import IRMetrics
 from .cross_encoders import CrossEncoderEvaluator
-from ..retrieval import retriever_registry
 from ..config import RESULTS_DIR, RETRIEVAL_CONFIG, ALL_DATASETS
 from ..utils import save_data, load_data
 
@@ -57,6 +56,9 @@ class RUMIREvaluator:
         else:
             self.output_dir = output_dir or (RESULTS_DIR / "evaluations" / "multi_dataset")
         self.output_dir.mkdir(parents=True, exist_ok=True)
+        
+        # Import here to avoid circular import
+        from ..retrieval import retriever_registry
         
         # Determine which retrievers to use
         available_retrievers = list(retriever_registry._retrievers.keys())
@@ -115,6 +117,9 @@ class RUMIREvaluator:
     
     def _initialize_retrievers(self, dataset_name: str) -> Dict[str, Any]:
         """Initialize retrievers for a specific dataset."""
+        # Import here to avoid circular import
+        from ..retrieval import retriever_registry
+        
         retrievers = {}
         
         for retriever_name in self.retriever_names:

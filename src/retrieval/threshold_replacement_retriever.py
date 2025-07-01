@@ -11,7 +11,6 @@ from .base import BaseRetriever
 from .bm25_retriever import BM25Retriever
 from .semantic_retriever import SemanticRetriever
 from ..config import RETRIEVAL_CONFIG
-from ..evaluation.cross_encoders import CrossEncoderEvaluator
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +24,7 @@ class ThresholdReplacementRetriever(BaseRetriever):
     def __init__(self, 
                  dataset_name: str,
                  percentile: int = None,
-                 cross_encoder_evaluator: CrossEncoderEvaluator = None,
+                 cross_encoder_evaluator = None,
                  ce_model: str = None,
                  nvidia_api_key: str = None,
                  **kwargs):
@@ -51,6 +50,9 @@ class ThresholdReplacementRetriever(BaseRetriever):
         
         # Initialize cross-encoder evaluator if not provided
         if cross_encoder_evaluator is None:
+            # Import here to avoid circular import
+            from ..evaluation.cross_encoders import CrossEncoderEvaluator
+            
             use_nvidia = self.ce_model == "nvidia" and nvidia_api_key is not None
             use_minilm = self.ce_model == "minilm"
             

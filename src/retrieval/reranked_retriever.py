@@ -9,7 +9,6 @@ import numpy as np
 
 from .base import BaseRetriever
 from ..config import RETRIEVAL_CONFIG
-from ..evaluation.cross_encoders import CrossEncoderEvaluator
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +20,7 @@ class RerankedRetriever(BaseRetriever):
     
     def __init__(self, 
                  base_retriever: BaseRetriever,
-                 cross_encoder_evaluator: CrossEncoderEvaluator = None,
+                 cross_encoder_evaluator = None,
                  ce_model: str = None,
                  nvidia_api_key: str = None,
                  **kwargs):
@@ -48,6 +47,9 @@ class RerankedRetriever(BaseRetriever):
         
         # Initialize cross-encoder evaluator if not provided
         if cross_encoder_evaluator is None:
+            # Import here to avoid circular import
+            from ..evaluation.cross_encoders import CrossEncoderEvaluator
+            
             use_nvidia = self.ce_model == "nvidia" and nvidia_api_key is not None
             use_minilm = self.ce_model == "minilm"
             

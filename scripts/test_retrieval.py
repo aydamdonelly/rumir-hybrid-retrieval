@@ -67,7 +67,7 @@ def test_retriever(retriever, retriever_name: str, query: str, top_k: int = 5):
 
 
 def compare_methods(dataset_name: str, query: str, top_k: int = 10):
-    """Compare all 3 retrieval methods side by side."""
+    """Compare retrieval methods side by side."""
     print(f"\n{'='*80}")
     print(f"🏆 RETRIEVAL METHOD COMPARISON")
     print(f"{'='*80}")
@@ -75,12 +75,17 @@ def compare_methods(dataset_name: str, query: str, top_k: int = 10):
     print(f"Query: '{query}'")
     print(f"Top-k: {top_k}")
     
-    # Initialize all retrievers
+    # Initialize core retrievers
     retrievers = {
         "BM25": BM25Retriever(dataset_name),
         "Semantic": SemanticRetriever(dataset_name),
         "RRF Fusion": RRFRetriever(dataset_name)
     }
+    
+    # Add weighted fusion variants
+    from src.retrieval import WeightedFusionRetriever
+    retrievers["Weighted Fusion (0.5/0.5)"] = WeightedFusionRetriever(dataset_name, config_name="balanced")
+    retrievers["Weighted Fusion (0.7/0.3)"] = WeightedFusionRetriever(dataset_name, config_name="bm25_heavy")
     
     # Get results from all methods
     all_results = {}

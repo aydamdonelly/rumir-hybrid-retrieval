@@ -12,7 +12,14 @@ A comprehensive information retrieval research framework implementing multiple r
 ### Comprehensive Retrieval Methods
 - **BM25 Enhanced**: LanceDB/Tantivy with stemming and stopword removal
 - **Semantic Search**: IBM Granite embeddings with FAISS FlatL2 indexing  
-- **Hybrid Fusion**: Reciprocal Rank Fusion (RRF) combining BM25 and semantic search
+- **Reciprocal Rank Fusion (RRF)**: Classic fusion combining BM25 and semantic search
+- **Weighted Fusion**: Score combination with configurable weights and normalization:
+  - Balanced (0.5/0.5) with robust normalization
+  - BM25-heavy (0.7/0.3) with robust normalization
+  - Semantic-heavy (0.3/0.7) with robust normalization
+  - Multiple normalization methods available: robust min-max, z-score, rank-based, softmax, etc.
+- **Threshold Replacement**: Cross-encoder guided replacement of weak semantic results with strong BM25 results based on percentile thresholds (50th, 75th, 90th)
+- **Cross-Encoder Reranking**: Any base method can be reranked using cross-encoder scores
 
 ### Advanced Evaluation Metrics
 - **Dual Recall Calculation**: 
@@ -138,6 +145,37 @@ Evaluation generates:
 
 ## 🔧 Configuration
 
+### Score Normalization
+
+The weighted fusion retriever now supports multiple normalization methods to address the min-max penalty problem:
+
+```python
+# Robust normalization (default) - uses percentiles instead of min/max
+retriever = WeightedFusionRetriever(
+    dataset_name="trec-covid",
+    normalization_method="robust",
+    lower_percentile=10,
+    upper_percentile=90
+)
+
+# Z-score normalization - preserves relative distances
+retriever = WeightedFusionRetriever(
+    dataset_name="trec-covid", 
+    normalization_method="z_score",
+    clip_range=(-2.5, 2.5)
+)
+
+# Rank-based normalization - only order matters
+retriever = WeightedFusionRetriever(
+    dataset_name="trec-covid",
+    normalization_method="rank"
+)
+```
+
+Available methods: `min_max`, `robust`, `z_score`, `rank`, `quantile`, `softmax`, `sigmoid`, `reciprocal`
+
+See `NORMALIZATION_GUIDE.md` for detailed information about each method.
+
 ### Chunking Behavior
 
 ```python
@@ -175,6 +213,9 @@ python scripts/test_retrieval.py --dataset trec-covid --all-methods
 
 # Test evaluation system
 python scripts/test_evaluation.py
+
+# Test different normalization methods
+python scripts/test_normalization.py --dataset trec-covid --query "covid vaccine effectiveness"
 ```
 
 ## 📈 Research Insights

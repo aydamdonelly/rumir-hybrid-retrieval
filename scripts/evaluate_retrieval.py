@@ -6,15 +6,37 @@ Evaluates retrieval methods with standard IR metrics and cross-encoder scoring.
 Supports multi-dataset evaluation and modular retriever system.
 Generates research-quality evaluation reports with detailed analysis.
 
+Available Retrievers:
+    Core Methods:
+    - bm25: Enhanced BM25 with stemming and stopword removal
+    - semantic: Dense retrieval with IBM Granite embeddings
+    - rrf: Reciprocal Rank Fusion
+    
+    Weighted Fusion Variants:
+    - weighted_fusion_balanced: 0.5/0.5 weights
+    - weighted_fusion_bm25_heavy: 0.7/0.3 weights (favors BM25)
+    - weighted_fusion_semantic_heavy: 0.3/0.7 weights (favors semantic)
+    
+    Cross-Encoder Methods (requires --use-cross-encoders):
+    - threshold_replacement_p50: Replace weak semantic with strong BM25 at 50th percentile
+    - threshold_replacement_p75: Replace weak semantic with strong BM25 at 75th percentile  
+    - threshold_replacement_p90: Replace weak semantic with strong BM25 at 90th percentile
+    - bm25_reranked: BM25 results reranked by cross-encoder
+    - semantic_reranked: Semantic results reranked by cross-encoder
+    - rrf_reranked: RRF results reranked by cross-encoder
+
 Usage:
-    # Single dataset evaluation
+    # Single dataset evaluation with all methods
     python scripts/evaluate_retrieval.py --datasets trec-covid --max-queries 100
 
     # Multi-dataset evaluation
     python scripts/evaluate_retrieval.py --datasets trec-covid scidocs fiqa --max-queries 50
 
     # Specific retrievers only
-    python scripts/evaluate_retrieval.py --datasets trec-covid --retrievers bm25 semantic
+    python scripts/evaluate_retrieval.py --datasets trec-covid --retrievers bm25 semantic weighted_fusion_balanced
+
+    # Cross-encoder methods (automatically adds reranked variants)
+    python scripts/evaluate_retrieval.py --datasets trec-covid --max-queries 50
 
     # Single query comparison
     python scripts/evaluate_retrieval.py --datasets trec-covid --query "covid vaccine effectiveness" --compare-only

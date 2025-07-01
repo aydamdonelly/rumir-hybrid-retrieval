@@ -174,6 +174,9 @@ def register_default_retrievers():
     from .bm25_retriever import BM25Retriever
     from .semantic_retriever import SemanticRetriever
     from .fusion_retriever import RRFRetriever
+    from .weighted_fusion_retriever import WeightedFusionRetriever
+    from .threshold_replacement_retriever import ThresholdReplacementRetriever
+    from .reranked_retriever import RerankedRetriever
     
     retriever_registry.register(
         name="bm25",
@@ -199,7 +202,96 @@ def register_default_retrievers():
         dependencies=["bm25_index", "faiss_index", "embeddings"]
     )
     
-    logger.info("Registered default retrievers: bm25, semantic, rrf")
+    # Register weighted fusion variants with default robust normalization
+    retriever_registry.register(
+        name="weighted_fusion_balanced",
+        retriever_class=lambda dataset_name, **kwargs: WeightedFusionRetriever(
+            dataset_name, config_name="balanced", normalization_method="robust", 
+            lower_percentile=10, upper_percentile=90, **kwargs
+        ),
+        description="Weighted fusion (0.5/0.5) with robust normalization",
+        category="hybrid",
+        dependencies=["bm25_index", "faiss_index", "embeddings"]
+    )
+    
+    retriever_registry.register(
+        name="weighted_fusion_bm25_heavy",
+        retriever_class=lambda dataset_name, **kwargs: WeightedFusionRetriever(
+            dataset_name, config_name="bm25_heavy", normalization_method="robust",
+            lower_percentile=10, upper_percentile=90, **kwargs
+        ),
+        description="Weighted fusion favoring BM25 (0.7/0.3) with robust normalization",
+        category="hybrid",
+        dependencies=["bm25_index", "faiss_index", "embeddings"]
+    )
+    
+    retriever_registry.register(
+        name="weighted_fusion_semantic_heavy",
+        retriever_class=lambda dataset_name, **kwargs: WeightedFusionRetriever(
+            dataset_name, config_name="semantic_heavy", normalization_method="robust",
+            lower_percentile=10, upper_percentile=90, **kwargs
+        ),
+        description="Weighted fusion favoring semantic (0.3/0.7) with robust normalization",
+        category="hybrid",
+        dependencies=["bm25_index", "faiss_index", "embeddings"]
+    )
+    
+    # Register additional normalization variants
+    retriever_registry.register(
+        name="weighted_fusion_zscore",
+        retriever_class=lambda dataset_name, **kwargs: WeightedFusionRetriever(
+            dataset_name, config_name="balanced", normalization_method="z_score",
+            clip_range=(-2.5, 2.5), **kwargs
+        ),
+        description="Weighted fusion (0.5/0.5) with z-score normalization",
+        category="hybrid",
+        dependencies=["bm25_index", "faiss_index", "embeddings"]
+    )
+    
+    retriever_registry.register(
+        name="weighted_fusion_rank",
+        retriever_class=lambda dataset_name, **kwargs: WeightedFusionRetriever(
+            dataset_name, config_name="balanced", normalization_method="rank", **kwargs
+        ),
+        description="Weighted fusion (0.5/0.5) with rank-based normalization",
+        category="hybrid",
+        dependencies=["bm25_index", "faiss_index", "embeddings"]
+    )
+    
+    # Register threshold replacement variants (will be initialized with CE evaluator during eval)
+    retriever_registry.register(
+        name="threshold_replacement_p50",
+        retriever_class=lambda dataset_name, **kwargs: ThresholdReplacementRetriever(
+            dataset_name, percentile=50, **kwargs
+        ),
+        description="Threshold replacement at 50th percentile CE score",
+        category="hybrid",
+        dependencies=["bm25_index", "faiss_index", "embeddings", "cross_encoder"]
+    )
+    
+    retriever_registry.register(
+        name="threshold_replacement_p75",
+        retriever_class=lambda dataset_name, **kwargs: ThresholdReplacementRetriever(
+            dataset_name, percentile=75, **kwargs
+        ),
+        description="Threshold replacement at 75th percentile CE score",
+        category="hybrid",
+        dependencies=["bm25_index", "faiss_index", "embeddings", "cross_encoder"]
+    )
+    
+    retriever_registry.register(
+        name="threshold_replacement_p90",
+        retriever_class=lambda dataset_name, **kwargs: ThresholdReplacementRetriever(
+            dataset_name, percentile=90, **kwargs
+        ),
+        description="Threshold replacement at 90th percentile CE score",
+        category="hybrid",
+        dependencies=["bm25_index", "faiss_index", "embeddings", "cross_encoder"]
+    )
+    
+    # Note: Reranked variants will be registered dynamically based on cross-encoder availability
+    
+    logger.info("Registered default retrievers with new hybrid methods")
 
 
 # Initialize default retrievers

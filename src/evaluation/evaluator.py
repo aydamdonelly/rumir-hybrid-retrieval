@@ -121,19 +121,51 @@ class RUMIREvaluator:
             try:
                 # Check dependencies
                 dependencies = retriever_registry.check_dependencies(retriever_name, dataset_name)
+                
+                # Special handling for cross_encoder dependency
+                if "cross_encoder" in dependencies:
+                    dependencies["cross_encoder"] = self.use_cross_encoders
+                
                 missing_deps = [dep for dep, available in dependencies.items() if not available]
                 
                 if missing_deps:
                     logger.warning(f"Skipping {retriever_name} for {dataset_name}: missing dependencies {missing_deps}")
                     continue
                 
-                retriever = retriever_registry.get_retriever(retriever_name, dataset_name)
+                # Get retriever with special handling for cross-encoder methods
+                if "threshold_replacement" in retriever_name and self.cross_encoder_evaluator:
+                    retriever = retriever_registry.get_retriever(
+                        retriever_name, dataset_name, 
+                        cross_encoder_evaluator=self.cross_encoder_evaluator
+                    )
+                else:
+                    retriever = retriever_registry.get_retriever(retriever_name, dataset_name)
+                
                 retrievers[retriever_name] = retriever
                 logger.info(f"Initialized {retriever_name} for {dataset_name}")
                 
             except Exception as e:
                 logger.error(f"Failed to initialize {retriever_name} for {dataset_name}: {e}")
                 continue
+        
+        # Add reranked variants if cross-encoders are enabled
+        if self.use_cross_encoders and self.cross_encoder_evaluator:
+            base_retrievers_to_rerank = ["bm25", "semantic", "rrf"]
+            
+            for base_name in base_retrievers_to_rerank:
+                if base_name in retrievers:
+                    reranked_name = f"{base_name}_reranked"
+                    if reranked_name not in retrievers:  # Don't double-add
+                        try:
+                            from ..retrieval.reranked_retriever import RerankedRetriever
+                            reranked = RerankedRetriever(
+                                base_retriever=retrievers[base_name],
+                                cross_encoder_evaluator=self.cross_encoder_evaluator
+                            )
+                            retrievers[reranked_name] = reranked
+                            logger.info(f"Added reranked variant: {reranked_name}")
+                        except Exception as e:
+                            logger.error(f"Failed to create reranked variant {reranked_name}: {e}")
         
         if not retrievers:
             raise RuntimeError(f"No retrievers could be initialized for {dataset_name}")

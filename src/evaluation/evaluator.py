@@ -339,8 +339,7 @@ class RUMIREvaluator:
                     "top_k": dataset_results["top_k"],
                     "k_values": k_values
                 },
-                "methods": {},
-                "queries": {}
+                "methods": {}
             }
             
             # For each method
@@ -397,32 +396,7 @@ class RUMIREvaluator:
                 
                 detailed_data[dataset_name]["methods"][method_name] = detailed_method
             
-            # Add per-query details
-            for query_id, query_text in dataset_results["query_metadata"]["queries"].items():
-                query_details = {
-                    "query_id": query_id,
-                    "query_text": query_text,
-                    "methods": {}
-                }
-                
-                # For each method, add the results for this query
-                for method_name in dataset_results["detailed_results"]:
-                    if query_id in dataset_results["detailed_results"][method_name]:
-                        query_results = dataset_results["detailed_results"][method_name][query_id]
-                        
-                        # Extract metrics for this specific query (would need to implement per-query metrics)
-                        query_method_details = {
-                            "results": query_results,
-                            "num_results": len(query_results),
-                            "cross_encoder_scores": {
-                                "nvidia": [r.get("nvidia_ce_score", 0) for r in query_results if "nvidia_ce_score" in r],
-                                "minilm": [r.get("minilm_ce_score", 0) for r in query_results if "minilm_ce_score" in r]
-                            }
-                        }
-                        
-                        query_details["methods"][method_name] = query_method_details
-                
-                detailed_data[dataset_name]["queries"][query_id] = query_details
+            # Skip per-query details to reduce file size - only keep metrics @ k values
         
         return {
             "evaluation_date": datetime.now().isoformat(),

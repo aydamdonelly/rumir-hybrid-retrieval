@@ -18,12 +18,15 @@ Available Retrievers:
     - weighted_fusion_semantic_heavy: 0.3/0.7 weights (favors semantic) with min-max normalization
     
     Cross-Encoder Methods (requires --use-cross-encoders):
-    - threshold_replacement_p50: Replace weak semantic with strong BM25 at 50th percentile
-    - threshold_replacement_p75: Replace weak semantic with strong BM25 at 75th percentile  
-    - threshold_replacement_p90: Replace weak semantic with strong BM25 at 90th percentile
     - bm25_reranked: BM25 results reranked by cross-encoder
     - semantic_reranked: Semantic results reranked by cross-encoder
     - rrf_reranked: RRF results reranked by cross-encoder
+    
+    Advanced Fusion Methods (requires --use-cross-encoders):
+    - rrf_after_reranking: CE rerank both BM25 and semantic, then apply RRF (100/100)
+    - rrf_after_reranking_bm25_heavy: CE rerank both, then RRF (1000 BM25 / 100 Semantic)
+    - rrf_after_reranking_semantic_heavy: CE rerank both, then RRF (100 BM25 / 1000 Semantic)
+    - ce_score_fusion: Take highest CE scores from both BM25 and semantic results
 
 Usage:
     # Single dataset evaluation with all methods
@@ -35,11 +38,14 @@ Usage:
     # Specific retrievers only
     python scripts/evaluate_retrieval.py --datasets trec-covid --retrievers bm25 semantic weighted_fusion_balanced
 
-    # Cross-encoder methods (automatically adds reranked variants)
+    # Cross-encoder methods (automatically adds reranked and fusion variants)
     python scripts/evaluate_retrieval.py --datasets trec-covid --max-queries 50
 
     # Single query comparison
     python scripts/evaluate_retrieval.py --datasets trec-covid --query "covid vaccine effectiveness" --compare-only
+    
+    # Example with top-k 100 and metrics at k=20
+    python scripts/evaluate_retrieval.py --datasets scifact --max-queries 50 --top-k 100 --k-values 20
 """
 
 import argparse

@@ -111,11 +111,6 @@ RETRIEVAL_CONFIG = {
     "weighted_fusion_default": "balanced",
     "weighted_fusion_top_k": 10,
     
-    # Cross-Encoder Threshold Replacement settings
-    "threshold_percentiles": [50, 75, 90],  # Percentiles to test
-    "threshold_default_percentile": 75,     # Default percentile
-    "threshold_top_k": 10,
-    
     # Cross-Encoder Reranking settings
     "reranking_enabled": True,           # Enable CE reranking variants
     "reranking_ce_model": "minilm",     # Which CE model to use for reranking (minilm/nvidia)

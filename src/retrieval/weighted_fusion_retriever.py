@@ -88,8 +88,8 @@ class WeightedFusionRetriever(BaseRetriever):
             top_k = RETRIEVAL_CONFIG["weighted_fusion_top_k"]
         
         try:
-            # Get results from both retrievers - use specified top_k
-            logger.info(f"Weighted fusion: Retrieving top-{top_k} from each method")
+            # Get top_k from both retrievers as requested
+            logger.info(f"Weighted fusion: Retrieving top-{top_k} from BM25 and top-{top_k} from Semantic")
             
             bm25_results = self.bm25_retriever.search(query, top_k=top_k, **kwargs)
             semantic_results = self.semantic_retriever.search(query, top_k=top_k, **kwargs)

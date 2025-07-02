@@ -175,7 +175,6 @@ def register_default_retrievers():
     from .semantic_retriever import SemanticRetriever
     from .fusion_retriever import RRFRetriever
     from .weighted_fusion_retriever import WeightedFusionRetriever
-    from .threshold_replacement_retriever import ThresholdReplacementRetriever
     from .reranked_retriever import RerankedRetriever
     
     retriever_registry.register(
@@ -233,40 +232,7 @@ def register_default_retrievers():
         dependencies=["bm25_index", "faiss_index", "embeddings"]
     )
     
-
-    
-    # Register threshold replacement variants (will be initialized with CE evaluator during eval)
-    retriever_registry.register(
-        name="threshold_replacement_p50",
-        retriever_class=lambda dataset_name, **kwargs: ThresholdReplacementRetriever(
-            dataset_name, percentile=50, **kwargs
-        ),
-        description="Threshold replacement at 50th percentile CE score",
-        category="hybrid",
-        dependencies=["bm25_index", "faiss_index", "embeddings", "cross_encoder"]
-    )
-    
-    retriever_registry.register(
-        name="threshold_replacement_p75",
-        retriever_class=lambda dataset_name, **kwargs: ThresholdReplacementRetriever(
-            dataset_name, percentile=75, **kwargs
-        ),
-        description="Threshold replacement at 75th percentile CE score",
-        category="hybrid",
-        dependencies=["bm25_index", "faiss_index", "embeddings", "cross_encoder"]
-    )
-    
-    retriever_registry.register(
-        name="threshold_replacement_p90",
-        retriever_class=lambda dataset_name, **kwargs: ThresholdReplacementRetriever(
-            dataset_name, percentile=90, **kwargs
-        ),
-        description="Threshold replacement at 90th percentile CE score",
-        category="hybrid",
-        dependencies=["bm25_index", "faiss_index", "embeddings", "cross_encoder"]
-    )
-    
-    # Note: Reranked variants will be registered dynamically based on cross-encoder availability
+    # Note: Reranked variants and advanced fusion methods will be registered dynamically based on cross-encoder availability
     
     logger.info("Registered default retrievers with hybrid methods")
 

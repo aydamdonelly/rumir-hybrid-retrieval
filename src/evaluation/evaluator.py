@@ -127,24 +127,14 @@ class RUMIREvaluator:
                 # Check dependencies
                 dependencies = retriever_registry.check_dependencies(retriever_name, dataset_name)
                 
-                # Special handling for cross_encoder dependency
-                if "cross_encoder" in dependencies:
-                    dependencies["cross_encoder"] = self.use_cross_encoders
-                
                 missing_deps = [dep for dep, available in dependencies.items() if not available]
                 
                 if missing_deps:
                     logger.warning(f"Skipping {retriever_name} for {dataset_name}: missing dependencies {missing_deps}")
                     continue
                 
-                # Get retriever with special handling for cross-encoder methods
-                if "threshold_replacement" in retriever_name and self.cross_encoder_evaluator:
-                    retriever = retriever_registry.get_retriever(
-                        retriever_name, dataset_name, 
-                        cross_encoder_evaluator=self.cross_encoder_evaluator
-                    )
-                else:
-                    retriever = retriever_registry.get_retriever(retriever_name, dataset_name)
+                # Get retriever
+                retriever = retriever_registry.get_retriever(retriever_name, dataset_name)
                 
                 retrievers[retriever_name] = retriever
                 logger.info(f"Initialized {retriever_name} for {dataset_name}")
@@ -171,6 +161,57 @@ class RUMIREvaluator:
                             logger.info(f"Added reranked variant: {reranked_name}")
                         except Exception as e:
                             logger.error(f"Failed to create reranked variant {reranked_name}: {e}")
+            
+            # Add advanced fusion methods
+            try:
+                # RRF after reranking (balanced)
+                from ..retrieval.rrf_after_reranking_retriever import RRFAfterRerankingRetriever
+                rrf_after_rerank = RRFAfterRerankingRetriever(
+                    dataset_name=dataset_name,
+                    cross_encoder_evaluator=self.cross_encoder_evaluator,
+                    bm25_k=100,
+                    semantic_k=100
+                )
+                retrievers["rrf_after_reranking"] = rrf_after_rerank
+                logger.info("Added RRF after reranking (100/100)")
+                
+                # RRF after reranking (BM25 heavy - 1000/100)
+                rrf_after_rerank_bm25_heavy = RRFAfterRerankingRetriever(
+                    dataset_name=dataset_name,
+                    cross_encoder_evaluator=self.cross_encoder_evaluator,
+                    bm25_k=1000,
+                    semantic_k=100
+                )
+                retrievers["rrf_after_reranking_bm25_heavy"] = rrf_after_rerank_bm25_heavy
+                logger.info("Added RRF after reranking (1000 BM25 / 100 Semantic)")
+                
+                # RRF after reranking (Semantic heavy - 100/1000)
+                rrf_after_rerank_semantic_heavy = RRFAfterRerankingRetriever(
+                    dataset_name=dataset_name,
+                    cross_encoder_evaluator=self.cross_encoder_evaluator,
+                    bm25_k=100,
+                    semantic_k=1000
+                )
+                retrievers["rrf_after_reranking_semantic_heavy"] = rrf_after_rerank_semantic_heavy
+                logger.info("Added RRF after reranking (100 BM25 / 1000 Semantic)")
+                
+            except Exception as e:
+                logger.error(f"Failed to create RRF after reranking variants: {e}")
+            
+            try:
+                # CE score fusion
+                from ..retrieval.ce_score_fusion_retriever import CEScoreFusionRetriever
+                ce_fusion = CEScoreFusionRetriever(
+                    dataset_name=dataset_name,
+                    cross_encoder_evaluator=self.cross_encoder_evaluator,
+                    bm25_k=100,
+                    semantic_k=100
+                )
+                retrievers["ce_score_fusion"] = ce_fusion
+                logger.info("Added CE score fusion")
+                
+            except Exception as e:
+                logger.error(f"Failed to create CE score fusion: {e}")
         
         if not retrievers:
             raise RuntimeError(f"No retrievers could be initialized for {dataset_name}")
@@ -360,7 +401,17 @@ class RUMIREvaluator:
         method_name_mapping = {
             "bm25": "BM25",
             "semantic": "Semantic", 
-            "rrf": "Hybrid (RRF)"
+            "rrf": "Hybrid (RRF)",
+            "weighted_fusion_balanced": "Weighted Fusion (0.5/0.5)",
+            "weighted_fusion_bm25_heavy": "Weighted Fusion (0.7/0.3)",
+            "weighted_fusion_semantic_heavy": "Weighted Fusion (0.3/0.7)",
+            "bm25_reranked": "BM25 + CE Reranked",
+            "semantic_reranked": "Semantic + CE Reranked",
+            "rrf_reranked": "RRF + CE Reranked",
+            "rrf_after_reranking": "CE→RRF (100/100)",
+            "rrf_after_reranking_bm25_heavy": "CE→RRF (1000/100)",
+            "rrf_after_reranking_semantic_heavy": "CE→RRF (100/1000)",
+            "ce_score_fusion": "CE Score Fusion"
         }
         
         summary_data = []

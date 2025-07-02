@@ -62,8 +62,8 @@ class RRFRetriever(BaseRetriever):
             top_k = RETRIEVAL_CONFIG["rrf_final_top_k"]
             
         try:
-            # Get results from both retrievers - use the same top_k for both
-            logger.info(f"RRF: Searching with BM25 and Semantic (both top-{top_k})")
+            # Get top_k from both retrievers as requested
+            logger.info(f"RRF: Retrieving top-{top_k} from BM25 and top-{top_k} from Semantic")
             
             bm25_results = self.bm25_retriever.search(
                 query=query,

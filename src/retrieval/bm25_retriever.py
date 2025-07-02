@@ -4,6 +4,7 @@ Enhanced BM25 search using LanceDB/Tantivy with stemming and stopword removal.
 """
 
 import logging
+import re
 from typing import List, Dict, Any, Optional
 
 from .base import BaseRetriever
@@ -45,6 +46,46 @@ class BM25Retriever(BaseRetriever):
                 f"Please run: python scripts/build_indices.py --dataset {dataset_name}"
             )
     
+    def _preprocess_query(self, query: str) -> str:
+        """
+        Preprocess query to handle special characters that might break BM25 search.
+        
+        Args:
+            query: Raw query string
+            
+        Returns:
+            Preprocessed query string safe for BM25 search
+        """
+        if not query:
+            return query
+        
+        # Replace smart quotes with regular quotes
+        query = query.replace('"', '"').replace('"', '"').replace(''', "'").replace(''', "'")
+        
+        # Handle contractions and possessives properly - keep them intact
+        # Remove problematic standalone quotes/punctuation that might break search
+        # But preserve apostrophes in words (contractions, possessives)
+        
+        # Remove unbalanced quotes if they exist
+        quote_count = query.count('"')
+        if quote_count % 2 != 0:
+            query = query.replace('"', '')
+        
+        # Keep apostrophes in contractions/possessives but remove standalone ones
+        # This regex keeps apostrophes that are between word characters
+        import re
+        # Remove standalone quotes and problematic punctuation, but keep apostrophes in words
+        query = re.sub(r"(?<!\w)['\"](?!\w)", '', query)
+        
+        # Remove other problematic characters that might break search
+        # Keep alphanumeric, spaces, apostrophes (for contractions), hyphens, and periods
+        query = re.sub(r'[^\w\s\'.-]', ' ', query)
+        
+        # Clean up multiple spaces
+        query = ' '.join(query.split())
+        
+        return query.strip()
+    
     def search(self, 
                query: str, 
                top_k: int = None,
@@ -67,17 +108,26 @@ class BM25Retriever(BaseRetriever):
         if top_k is None:
             top_k = RETRIEVAL_CONFIG["bm25_top_k"]
             
+        # Preprocess query to handle special characters
+        processed_query = self._preprocess_query(query)
+        
+        if not processed_query:
+            logger.warning(f"Query became empty after preprocessing: '{query}'")
+            return []
+            
+        logger.debug(f"Preprocessed query: '{query}' -> '{processed_query}'")
+            
         try:
             # Perform search
             if phrase_search:
                 raw_results = self.indexer.phrase_search(
-                    query=query,
+                    query=processed_query,
                     table_name=self.table_name,
                     limit=top_k
                 )
             else:
                 raw_results = self.indexer.search(
-                    query=query,
+                    query=processed_query,
                     table_name=self.table_name,
                     limit=top_k,
                     filters=filters
@@ -86,10 +136,10 @@ class BM25Retriever(BaseRetriever):
             # Convert to standard format
             results = self._convert_bm25_results(raw_results)
             
-            # Format results
+            # Format results (no normalization needed for BM25)
             formatted_results = self._format_results(
                 results,
-                normalize_scores=RETRIEVAL_CONFIG.get("normalize_scores", True),
+                normalize_scores=False,  # No normalization for individual retrievers
                 add_metadata=RETRIEVAL_CONFIG.get("return_metadata", True)
             )
             
@@ -97,7 +147,7 @@ class BM25Retriever(BaseRetriever):
             return formatted_results
             
         except Exception as e:
-            logger.error(f"BM25 search failed for query '{query}': {e}")
+            logger.error(f"BM25 search failed for query '{query}' (processed: '{processed_query}'): {e}")
             return []
     
     def _convert_bm25_results(self, raw_results: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -157,6 +207,7 @@ class BM25Retriever(BaseRetriever):
                 "stopwords": True,
                 "lowercasing": True,
                 "phrase_search": True,
-                "filters": True
+                "filters": True,
+                "query_preprocessing": True
             }
         } 

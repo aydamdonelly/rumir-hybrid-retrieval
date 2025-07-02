@@ -46,43 +46,34 @@ class RRFRetriever(BaseRetriever):
     def search(self, 
                query: str, 
                top_k: int = None,
-               bm25_top_k: int = None,
-               semantic_top_k: int = None,
                **kwargs) -> List[Dict[str, Any]]:
         """
         Search using Reciprocal Rank Fusion.
         
         Args:
             query: Search query
-            top_k: Final number of results (default from config)
-            bm25_top_k: Top-k for BM25 retrieval (default from config)
-            semantic_top_k: Top-k for semantic retrieval (default from config)
+            top_k: Number of results from each method and final results
             **kwargs: Additional parameters
             
         Returns:
             List of fused search results
         """
-        # Set defaults from config
         if top_k is None:
             top_k = RETRIEVAL_CONFIG["rrf_final_top_k"]
-        if bm25_top_k is None:
-            bm25_top_k = RETRIEVAL_CONFIG["rrf_bm25_top_k"]
-        if semantic_top_k is None:
-            semantic_top_k = RETRIEVAL_CONFIG["rrf_semantic_top_k"]
             
         try:
-            # Get results from both retrievers
-            logger.info(f"RRF: Searching with BM25 (top-{bm25_top_k}) and Semantic (top-{semantic_top_k})")
+            # Get results from both retrievers - use the same top_k for both
+            logger.info(f"RRF: Searching with BM25 and Semantic (both top-{top_k})")
             
             bm25_results = self.bm25_retriever.search(
                 query=query,
-                top_k=bm25_top_k,
+                top_k=top_k,
                 **kwargs
             )
             
             semantic_results = self.semantic_retriever.search(
                 query=query,
-                top_k=semantic_top_k,
+                top_k=top_k,
                 **kwargs
             )
             
@@ -96,10 +87,10 @@ class RRFRetriever(BaseRetriever):
             # Take top-k from fused results
             final_results = fused_results[:top_k]
             
-            # Format results
+            # Format results (no score normalization - RRF scores are already meaningful)
             formatted_results = self._format_results(
                 final_results,
-                normalize_scores=RETRIEVAL_CONFIG.get("normalize_scores", True),
+                normalize_scores=False,  # RRF scores are already normalized
                 add_metadata=RETRIEVAL_CONFIG.get("return_metadata", True)
             )
             
@@ -198,27 +189,23 @@ class RRFRetriever(BaseRetriever):
     
     def get_component_results(self, 
                              query: str,
-                             bm25_top_k: int = None,
-                             semantic_top_k: int = None) -> Dict[str, List[Dict[str, Any]]]:
+                             top_k: int = None) -> Dict[str, List[Dict[str, Any]]]:
         """
         Get individual results from component retrievers (useful for analysis).
         
         Args:
             query: Search query
-            bm25_top_k: Top-k for BM25
-            semantic_top_k: Top-k for semantic
+            top_k: Top-k for both retrievers
             
         Returns:
             Dict with separate results from each component
         """
-        if bm25_top_k is None:
-            bm25_top_k = RETRIEVAL_CONFIG["rrf_bm25_top_k"]
-        if semantic_top_k is None:
-            semantic_top_k = RETRIEVAL_CONFIG["rrf_semantic_top_k"]
+        if top_k is None:
+            top_k = RETRIEVAL_CONFIG["rrf_final_top_k"]
             
         return {
-            "bm25": self.bm25_retriever.search(query, top_k=bm25_top_k),
-            "semantic": self.semantic_retriever.search(query, top_k=semantic_top_k)
+            "bm25": self.bm25_retriever.search(query, top_k=top_k),
+            "semantic": self.semantic_retriever.search(query, top_k=top_k)
         }
     
     def analyze_fusion(self, 

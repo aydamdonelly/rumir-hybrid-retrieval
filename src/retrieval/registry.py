@@ -202,14 +202,13 @@ def register_default_retrievers():
         dependencies=["bm25_index", "faiss_index", "embeddings"]
     )
     
-    # Register weighted fusion variants with default robust normalization
+    # Register weighted fusion variants with min-max normalization  
     retriever_registry.register(
         name="weighted_fusion_balanced",
         retriever_class=lambda dataset_name, **kwargs: WeightedFusionRetriever(
-            dataset_name, config_name="balanced", normalization_method="robust", 
-            lower_percentile=10, upper_percentile=90, **kwargs
+            dataset_name, config_name="balanced", **kwargs
         ),
-        description="Weighted fusion (0.5/0.5) with robust normalization",
+        description="Weighted fusion (0.5/0.5) with min-max normalization",
         category="hybrid",
         dependencies=["bm25_index", "faiss_index", "embeddings"]
     )
@@ -217,10 +216,9 @@ def register_default_retrievers():
     retriever_registry.register(
         name="weighted_fusion_bm25_heavy",
         retriever_class=lambda dataset_name, **kwargs: WeightedFusionRetriever(
-            dataset_name, config_name="bm25_heavy", normalization_method="robust",
-            lower_percentile=10, upper_percentile=90, **kwargs
+            dataset_name, config_name="bm25_heavy", **kwargs
         ),
-        description="Weighted fusion favoring BM25 (0.7/0.3) with robust normalization",
+        description="Weighted fusion favoring BM25 (0.7/0.3) with min-max normalization",
         category="hybrid",
         dependencies=["bm25_index", "faiss_index", "embeddings"]
     )
@@ -228,35 +226,14 @@ def register_default_retrievers():
     retriever_registry.register(
         name="weighted_fusion_semantic_heavy",
         retriever_class=lambda dataset_name, **kwargs: WeightedFusionRetriever(
-            dataset_name, config_name="semantic_heavy", normalization_method="robust",
-            lower_percentile=10, upper_percentile=90, **kwargs
+            dataset_name, config_name="semantic_heavy", **kwargs
         ),
-        description="Weighted fusion favoring semantic (0.3/0.7) with robust normalization",
+        description="Weighted fusion favoring semantic (0.3/0.7) with min-max normalization",
         category="hybrid",
         dependencies=["bm25_index", "faiss_index", "embeddings"]
     )
     
-    # Register additional normalization variants
-    retriever_registry.register(
-        name="weighted_fusion_zscore",
-        retriever_class=lambda dataset_name, **kwargs: WeightedFusionRetriever(
-            dataset_name, config_name="balanced", normalization_method="z_score",
-            clip_range=(-2.5, 2.5), **kwargs
-        ),
-        description="Weighted fusion (0.5/0.5) with z-score normalization",
-        category="hybrid",
-        dependencies=["bm25_index", "faiss_index", "embeddings"]
-    )
-    
-    retriever_registry.register(
-        name="weighted_fusion_rank",
-        retriever_class=lambda dataset_name, **kwargs: WeightedFusionRetriever(
-            dataset_name, config_name="balanced", normalization_method="rank", **kwargs
-        ),
-        description="Weighted fusion (0.5/0.5) with rank-based normalization",
-        category="hybrid",
-        dependencies=["bm25_index", "faiss_index", "embeddings"]
-    )
+
     
     # Register threshold replacement variants (will be initialized with CE evaluator during eval)
     retriever_registry.register(
@@ -291,7 +268,7 @@ def register_default_retrievers():
     
     # Note: Reranked variants will be registered dynamically based on cross-encoder availability
     
-    logger.info("Registered default retrievers with new hybrid methods")
+    logger.info("Registered default retrievers with hybrid methods")
 
 
 # Initialize default retrievers

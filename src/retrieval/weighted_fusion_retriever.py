@@ -1,17 +1,17 @@
 """
 Weighted Fusion Retriever
-Combines BM25 and semantic scores with configurable weights and normalization.
+Combines BM25 and semantic scores with configurable weights and min-max normalization.
 """
 
 import logging
-from typing import List, Dict, Any, Optional, Tuple, Literal
+from typing import List, Dict, Any, Optional, Tuple
 import numpy as np
 from collections import defaultdict
 
 from .base import BaseRetriever
 from .bm25_retriever import BM25Retriever
 from .semantic_retriever import SemanticRetriever
-from .normalization_utils import normalize_retrieval_scores, ScoreNormalizer
+from .normalization_utils import min_max_normalize
 from ..config import RETRIEVAL_CONFIG
 
 logger = logging.getLogger(__name__)
@@ -19,8 +19,7 @@ logger = logging.getLogger(__name__)
 
 class WeightedFusionRetriever(BaseRetriever):
     """
-    Weighted fusion retriever combining BM25 and semantic search.
-    Normalizes scores and applies configurable weights.
+    Weighted fusion retriever combining BM25 and semantic search with min-max normalization.
     """
     
     def __init__(self, 
@@ -28,8 +27,6 @@ class WeightedFusionRetriever(BaseRetriever):
                  bm25_weight: float = None,
                  semantic_weight: float = None,
                  config_name: str = None,
-                 normalization_method: Literal["min_max", "z_score", "rank", "quantile", 
-                                              "softmax", "robust", "sigmoid", "reciprocal"] = None,
                  **kwargs):
         """
         Initialize weighted fusion retriever.
@@ -39,8 +36,7 @@ class WeightedFusionRetriever(BaseRetriever):
             bm25_weight: Weight for BM25 scores (overrides config)
             semantic_weight: Weight for semantic scores (overrides config)
             config_name: Name of predefined config (e.g., "balanced", "bm25_heavy")
-            normalization_method: Score normalization method (default: min_max)
-            **kwargs: Additional configuration including normalization parameters
+            **kwargs: Additional configuration
         """
         super().__init__(dataset_name, **kwargs)
         
@@ -65,22 +61,13 @@ class WeightedFusionRetriever(BaseRetriever):
         self.bm25_weight /= total_weight
         self.semantic_weight /= total_weight
         
-        # Set normalization method
-        self.normalization_method = normalization_method or "min_max"
-        self.normalization_params = {
-            k: v for k, v in kwargs.items() 
-            if k in ["clip_range", "n_quantiles", "temperature", 
-                    "lower_percentile", "upper_percentile", 
-                    "midpoint", "steepness", "k"]
-        }
-        
         # Initialize component retrievers
         self.bm25_retriever = BM25Retriever(dataset_name=dataset_name)
         self.semantic_retriever = SemanticRetriever(dataset_name=dataset_name)
         
         logger.info(f"WeightedFusionRetriever initialized for: {dataset_name}")
         logger.info(f"Weights: BM25={self.bm25_weight:.2f}, Semantic={self.semantic_weight:.2f}")
-        logger.info(f"Normalization: {self.normalization_method}")
+        logger.info("Using min-max normalization")
     
     def search(self, 
                query: str, 
@@ -101,31 +88,27 @@ class WeightedFusionRetriever(BaseRetriever):
             top_k = RETRIEVAL_CONFIG["weighted_fusion_top_k"]
         
         try:
-            # Get results from both retrievers (retrieve more to have good fusion pool)
-            fusion_k = max(top_k * 2, 100)  # Retrieve at least 100 for fusion
+            # Get results from both retrievers - use specified top_k
+            logger.info(f"Weighted fusion: Retrieving top-{top_k} from each method")
             
-            logger.info(f"Weighted fusion: Retrieving top-{fusion_k} from each method")
+            bm25_results = self.bm25_retriever.search(query, top_k=top_k, **kwargs)
+            semantic_results = self.semantic_retriever.search(query, top_k=top_k, **kwargs)
             
-            bm25_results = self.bm25_retriever.search(query, top_k=fusion_k, **kwargs)
-            semantic_results = self.semantic_retriever.search(query, top_k=fusion_k, **kwargs)
-            
-            # Apply weighted fusion
+            # Apply weighted fusion with simple min-max normalization
             fused_results = self._weighted_fusion(
                 bm25_results=bm25_results,
                 semantic_results=semantic_results,
                 bm25_weight=self.bm25_weight,
-                semantic_weight=self.semantic_weight,
-                normalization_method=self.normalization_method,
-                normalization_params=self.normalization_params
+                semantic_weight=self.semantic_weight
             )
             
             # Take top-k from fused results
             final_results = fused_results[:top_k]
             
-            # Format results
+            # Format results (no additional normalization needed)
             formatted_results = self._format_results(
                 final_results,
-                normalize_scores=RETRIEVAL_CONFIG.get("normalize_scores", True),
+                normalize_scores=False,  # Already normalized in fusion
                 add_metadata=RETRIEVAL_CONFIG.get("return_metadata", True)
             )
             
@@ -141,36 +124,36 @@ class WeightedFusionRetriever(BaseRetriever):
                         bm25_results: List[Dict[str, Any]],
                         semantic_results: List[Dict[str, Any]],
                         bm25_weight: float,
-                        semantic_weight: float,
-                        normalization_method: str = "min_max",
-                        normalization_params: Dict[str, Any] = None) -> List[Dict[str, Any]]:
+                        semantic_weight: float) -> List[Dict[str, Any]]:
         """
-        Apply weighted fusion to combine results.
+        Apply weighted fusion with simple min-max normalization.
         
         Args:
             bm25_results: Results from BM25 search
             semantic_results: Results from semantic search
             bm25_weight: Weight for BM25 scores
             semantic_weight: Weight for semantic scores
-            normalization_method: Method for score normalization
-            normalization_params: Parameters for normalization method
             
         Returns:
             Fused and ranked results
         """
-        normalization_params = normalization_params or {}
+        # Extract and normalize scores
+        bm25_scores = [r.get("score", 0.0) for r in bm25_results]
+        semantic_scores = [r.get("score", 0.0) for r in semantic_results]
         
-        # Normalize scores within each result set using specified method
-        bm25_normalized = normalize_retrieval_scores(
-            bm25_results, method=normalization_method, **normalization_params
-        )
-        semantic_normalized = normalize_retrieval_scores(
-            semantic_results, method=normalization_method, **normalization_params
-        )
+        bm25_normalized = min_max_normalize(bm25_scores)
+        semantic_normalized = min_max_normalize(semantic_scores)
+        
+        # Update results with normalized scores
+        for result, norm_score in zip(bm25_results, bm25_normalized):
+            result["normalized_score"] = norm_score
+        
+        for result, norm_score in zip(semantic_results, semantic_normalized):
+            result["normalized_score"] = norm_score
         
         # Create lookup dictionaries
-        bm25_lookup = {r["chunk_id"]: r for r in bm25_normalized}
-        semantic_lookup = {r["chunk_id"]: r for r in semantic_normalized}
+        bm25_lookup = {r["chunk_id"]: r for r in bm25_results}
+        semantic_lookup = {r["chunk_id"]: r for r in semantic_results}
         
         # Collect all unique chunks
         all_chunk_ids = set(bm25_lookup.keys()) | set(semantic_lookup.keys())
@@ -179,24 +162,18 @@ class WeightedFusionRetriever(BaseRetriever):
         fused_results = []
         
         for chunk_id in all_chunk_ids:
-            # Get scores from both methods (0 if not found)
+            # Get normalized scores from both methods (0 if not found)
             bm25_score = 0.0
             semantic_score = 0.0
             
             chunk_data = None
             fusion_sources = []
-            fusion_details = {}
             
             if chunk_id in bm25_lookup:
                 bm25_result = bm25_lookup[chunk_id]
                 bm25_score = bm25_result.get("normalized_score", 0.0)
                 chunk_data = bm25_result.copy()
                 fusion_sources.append("bm25")
-                fusion_details["bm25"] = {
-                    "original_score": bm25_result.get("score", 0.0),
-                    "normalized_score": bm25_score,
-                    "rank": bm25_result.get("rank", -1)
-                }
             
             if chunk_id in semantic_lookup:
                 semantic_result = semantic_lookup[chunk_id]
@@ -204,11 +181,6 @@ class WeightedFusionRetriever(BaseRetriever):
                 if chunk_data is None:
                     chunk_data = semantic_result.copy()
                 fusion_sources.append("semantic")
-                fusion_details["semantic"] = {
-                    "original_score": semantic_result.get("score", 0.0),
-                    "normalized_score": semantic_score,
-                    "rank": semantic_result.get("rank", -1)
-                }
             
             # Calculate weighted fusion score
             weighted_score = (bm25_weight * bm25_score) + (semantic_weight * semantic_score)
@@ -218,11 +190,6 @@ class WeightedFusionRetriever(BaseRetriever):
             result.update({
                 "score": weighted_score,
                 "fusion_sources": fusion_sources,
-                "fusion_details": fusion_details,
-                "fusion_weights": {
-                    "bm25": bm25_weight,
-                    "semantic": semantic_weight
-                },
                 "retriever_type": "weighted_fusion",
                 "num_sources": len(fusion_sources)
             })
@@ -233,8 +200,6 @@ class WeightedFusionRetriever(BaseRetriever):
         fused_results.sort(key=lambda x: x["score"], reverse=True)
         
         return fused_results
-    
-
     
     def get_retriever_info(self) -> Dict[str, Any]:
         """
@@ -250,17 +215,13 @@ class WeightedFusionRetriever(BaseRetriever):
                 "bm25": self.bm25_weight,
                 "semantic": self.semantic_weight
             },
-            "normalization": {
-                "method": self.normalization_method,
-                "parameters": self.normalization_params
-            },
+            "normalization": "min_max",
             "components": {
                 "bm25": self.bm25_retriever.get_retriever_info(),
                 "semantic": self.semantic_retriever.get_retriever_info()
             },
             "features": {
                 "score_normalization": True,
-                "configurable_normalization": True,
                 "configurable_weights": True,
                 "combines_lexical_semantic": True
             }

@@ -13,9 +13,9 @@ Available Retrievers:
     - rrf: Reciprocal Rank Fusion
     
     Weighted Fusion Variants:
-    - weighted_fusion_balanced: 0.5/0.5 weights
-    - weighted_fusion_bm25_heavy: 0.7/0.3 weights (favors BM25)
-    - weighted_fusion_semantic_heavy: 0.3/0.7 weights (favors semantic)
+    - weighted_fusion_balanced: 0.5/0.5 weights with min-max normalization
+    - weighted_fusion_bm25_heavy: 0.7/0.3 weights (favors BM25) with min-max normalization
+    - weighted_fusion_semantic_heavy: 0.3/0.7 weights (favors semantic) with min-max normalization
     
     Cross-Encoder Methods (requires --use-cross-encoders):
     - threshold_replacement_p50: Replace weak semantic with strong BM25 at 50th percentile

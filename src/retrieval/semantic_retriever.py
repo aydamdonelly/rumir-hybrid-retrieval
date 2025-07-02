@@ -83,10 +83,10 @@ class SemanticRetriever(BaseRetriever):
             # Convert to standard format
             results = self._convert_semantic_results(retrieved_chunks, distances)
             
-            # Format results
+            # Format results (no normalization needed for semantic)
             formatted_results = self._format_results(
                 results,
-                normalize_scores=RETRIEVAL_CONFIG.get("normalize_scores", True),
+                normalize_scores=False,  # No normalization for individual retrievers
                 add_metadata=RETRIEVAL_CONFIG.get("return_metadata", True)
             )
             
@@ -134,7 +134,7 @@ class SemanticRetriever(BaseRetriever):
                 
                 formatted_results = self._format_results(
                     results,
-                    normalize_scores=RETRIEVAL_CONFIG.get("normalize_scores", True),
+                    normalize_scores=False,  # No normalization for individual retrievers
                     add_metadata=RETRIEVAL_CONFIG.get("return_metadata", True)
                 )
                 all_results.append(formatted_results)

@@ -99,10 +99,8 @@ RETRIEVAL_CONFIG = {
     "semantic_top_k": 10,
     
     # Reciprocal Rank Fusion (RRF) settings
-    "rrf_bm25_top_k": 1000,      # Top-k for BM25 in fusion
-    "rrf_semantic_top_k": 1000,   # Top-k for semantic in fusion
-    "rrf_final_top_k": 1000,      # Final top-k after fusion
-    "rrf_alpha": 60,            # RRF parameter (higher = more conservative)
+    "rrf_final_top_k": 10,          # Final top-k after fusion
+    "rrf_alpha": 60,                # RRF parameter (higher = more conservative)
     
     # Weighted Fusion settings
     "weighted_fusion_configs": {
@@ -111,32 +109,18 @@ RETRIEVAL_CONFIG = {
         "semantic_heavy": {"bm25_weight": 0.3, "semantic_weight": 0.7}
     },
     "weighted_fusion_default": "balanced",
-    "weighted_fusion_top_k": 100,
-    
-    # Normalization settings for fusion
-    "fusion_normalization": {
-        "default_method": "robust",  # Changed from min_max to robust
-        "method_configs": {
-            "robust": {"lower_percentile": 10, "upper_percentile": 90},
-            "z_score": {"clip_range": (-2.5, 2.5)},
-            "softmax": {"temperature": 2.0},
-            "sigmoid": {"steepness": 1.0},
-            "reciprocal": {"k": 60}
-        }
-    },
+    "weighted_fusion_top_k": 10,
     
     # Cross-Encoder Threshold Replacement settings
     "threshold_percentiles": [50, 75, 90],  # Percentiles to test
     "threshold_default_percentile": 75,     # Default percentile
-    "threshold_top_k": 100,
+    "threshold_top_k": 10,
     
     # Cross-Encoder Reranking settings
     "reranking_enabled": True,           # Enable CE reranking variants
-    "reranking_top_k": 1000,            # How many to retrieve before reranking
     "reranking_ce_model": "minilm",     # Which CE model to use for reranking (minilm/nvidia)
     
     # Query processing
-    "normalize_scores": True,    # Normalize scores between 0-1
     "return_metadata": True,     # Include chunk metadata in results
 }
 

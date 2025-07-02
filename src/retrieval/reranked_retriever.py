@@ -84,8 +84,7 @@ class RerankedRetriever(BaseRetriever):
         
         try:
             # Get more results from base retriever for reranking
-            rerank_k = kwargs.pop("rerank_k", RETRIEVAL_CONFIG.get("reranking_top_k", 1000))
-            rerank_k = max(rerank_k, top_k * 2)  # Ensure we get enough for reranking
+            rerank_k = kwargs.pop("rerank_k", top_k * 2)  # Get 2x for reranking by default
             
             logger.info(f"Reranking: Getting top-{rerank_k} from {self.base_retriever_type}")
             
@@ -113,10 +112,10 @@ class RerankedRetriever(BaseRetriever):
                 result["reranking_model"] = self.ce_model
                 result["retriever_type"] = f"{self.base_retriever_type}_reranked"
             
-            # Format results
+            # Format results (no additional normalization needed)
             formatted_results = self._format_results(
                 final_results,
-                normalize_scores=RETRIEVAL_CONFIG.get("normalize_scores", True),
+                normalize_scores=False,  # No normalization for reranked results
                 add_metadata=RETRIEVAL_CONFIG.get("return_metadata", True)
             )
             

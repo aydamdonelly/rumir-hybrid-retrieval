@@ -6,4 +6,4 @@ from .weighted_fusion_retriever import WeightedFusionRetriever
 from .threshold_replacement_retriever import ThresholdReplacementRetriever
 from .reranked_retriever import RerankedRetriever
 from .registry import retriever_registry, register_retriever
-from .normalization_utils import ScoreNormalizer, normalize_retrieval_scores 
+from .normalization_utils import min_max_normalize 

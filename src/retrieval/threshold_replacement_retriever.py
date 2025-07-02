@@ -86,13 +86,11 @@ class ThresholdReplacementRetriever(BaseRetriever):
             top_k = RETRIEVAL_CONFIG["threshold_top_k"]
         
         try:
-            # Get results from both retrievers
-            replacement_k = max(top_k * 2, 100)  # Get extra for replacement pool
+            # Get results from both retrievers - use specified top_k
+            logger.info(f"Threshold replacement: Retrieving top-{top_k} from each method")
             
-            logger.info(f"Threshold replacement: Retrieving top-{replacement_k} from each method")
-            
-            semantic_results = self.semantic_retriever.search(query, top_k=replacement_k, **kwargs)
-            bm25_results = self.bm25_retriever.search(query, top_k=replacement_k, **kwargs)
+            semantic_results = self.semantic_retriever.search(query, top_k=top_k, **kwargs)
+            bm25_results = self.bm25_retriever.search(query, top_k=top_k, **kwargs)
             
             # Add cross-encoder scores
             logger.debug("Adding cross-encoder scores to results...")
@@ -101,16 +99,19 @@ class ThresholdReplacementRetriever(BaseRetriever):
             
             # Apply threshold replacement
             replaced_results = self._threshold_replacement(
-                semantic_results=semantic_results[:top_k],  # Start with top-k semantic
+                semantic_results=semantic_results,
                 bm25_pool=bm25_results,
                 percentile=self.percentile,
                 ce_model=self.ce_model
             )
             
-            # Format results
+            # Take top-k from replaced results
+            final_results = replaced_results[:top_k]
+            
+            # Format results (no additional normalization needed)
             formatted_results = self._format_results(
-                replaced_results,
-                normalize_scores=RETRIEVAL_CONFIG.get("normalize_scores", True),
+                final_results,
+                normalize_scores=False,  # No normalization for threshold replacement
                 add_metadata=RETRIEVAL_CONFIG.get("return_metadata", True)
             )
             

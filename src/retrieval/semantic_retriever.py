@@ -95,6 +95,12 @@ class SemanticRetriever(BaseRetriever):
             # Use cached index for search
             distances, indices = self._search_cached_index(query_embedding, top_k)
             
+            # For single query, extract the first row if it's 2D
+            if distances.ndim > 1:
+                distances = distances[0]
+            if indices.ndim > 1:
+                indices = indices[0]
+            
             # Retrieve corresponding chunks
             retrieved_chunks = self._get_chunks_from_indices(indices, distances)
             
@@ -198,12 +204,24 @@ class SemanticRetriever(BaseRetriever):
         """
         retrieved_chunks = []
         
+        # Ensure indices and distances are 1D arrays
+        if indices.ndim > 1:
+            indices = indices.flatten()
+        if distances.ndim > 1:
+            distances = distances.flatten()
+        
         for i, chunk_idx in enumerate(indices):
-            if chunk_idx != -1:  # Valid result
-                chunk = self.chunks[chunk_idx].copy()
-                chunk["distance"] = float(distances[i])
-                chunk["rank"] = i + 1
-                retrieved_chunks.append(chunk)
+            # Convert to scalar if it's an array
+            chunk_idx_scalar = int(chunk_idx) if hasattr(chunk_idx, 'item') else int(chunk_idx)
+            
+            if chunk_idx_scalar != -1:  # Valid result
+                if chunk_idx_scalar < len(self.chunks):  # Bounds check
+                    chunk = self.chunks[chunk_idx_scalar].copy()
+                    chunk["distance"] = float(distances[i])
+                    chunk["rank"] = i + 1
+                    retrieved_chunks.append(chunk)
+                else:
+                    logger.warning(f"Invalid chunk index {chunk_idx_scalar}, skipping")
         
         return retrieved_chunks
     

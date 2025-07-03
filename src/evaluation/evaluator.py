@@ -31,6 +31,7 @@ class RUMIREvaluator:
                  retriever_names: List[str] = None,
                  nvidia_api_key: str = None,
                  use_cross_encoders: bool = True,
+                 faiss_index_type: str = None,
                  output_dir: Path = None):
         """
         Initialize RUMIR evaluator.
@@ -40,6 +41,7 @@ class RUMIREvaluator:
             retriever_names: List of retriever names to evaluate (default: all available)
             nvidia_api_key: NVIDIA API key for cross-encoder
             use_cross_encoders: Whether to use cross-encoders for scoring
+            faiss_index_type: Type of FAISS index to use ("FlatL2" or "IVFPQ", default from config)
             output_dir: Directory to save evaluation results
         """
         # Handle single dataset vs multiple datasets
@@ -49,6 +51,7 @@ class RUMIREvaluator:
             self.dataset_names = dataset_names
             
         self.use_cross_encoders = use_cross_encoders
+        self.faiss_index_type = faiss_index_type
         
         # Setup output directory
         if len(self.dataset_names) == 1:
@@ -122,6 +125,9 @@ class RUMIREvaluator:
         
         retrievers = {}
         
+        # Set default index type for hybrid methods if not specified
+        hybrid_index_type = self.faiss_index_type or "IVFPQ"
+        
         for retriever_name in self.retriever_names:
             try:
                 # Check dependencies
@@ -134,10 +140,39 @@ class RUMIREvaluator:
                     continue
                 
                 # Get retriever
-                retriever = retriever_registry.get_retriever(retriever_name, dataset_name)
+                # Check if this is a semantic-based retriever that needs index_type
+                semantic_based_retrievers = ["semantic", "rrf", "weighted_fusion_balanced", 
+                                           "weighted_fusion_bm25_heavy", "weighted_fusion_semantic_heavy"]
                 
-                retrievers[retriever_name] = retriever
-                logger.info(f"Initialized {retriever_name} for {dataset_name}")
+                if retriever_name == "semantic":
+                    # Special handling for semantic: create both FlatL2 and IVFPQ variants
+                    # Check which index types are available
+                    from ..indexing import FAISSIndexer
+                    faiss_indexer = FAISSIndexer()
+                    available_types = faiss_indexer.get_available_index_types(dataset_name)
+                    
+                    for index_type in ["FlatL2", "IVFPQ"]:
+                        if index_type in available_types:
+                            variant_name = f"semantic_{index_type.lower()}"
+                            semantic_retriever = retriever_registry.get_retriever(
+                                "semantic", dataset_name, index_type=index_type
+                            )
+                            retrievers[variant_name] = semantic_retriever
+                            logger.info(f"Initialized {variant_name} for {dataset_name}")
+                        else:
+                            logger.warning(f"Skipping semantic_{index_type.lower()}: {index_type} index not available")
+                    
+                elif retriever_name in semantic_based_retrievers:
+                    # Hybrid methods use IVFPQ by default
+                    retriever = retriever_registry.get_retriever(
+                        retriever_name, dataset_name, index_type=hybrid_index_type
+                    )
+                    retrievers[retriever_name] = retriever
+                    logger.info(f"Initialized {retriever_name} for {dataset_name} (using {hybrid_index_type})")
+                else:
+                    retriever = retriever_registry.get_retriever(retriever_name, dataset_name)
+                    retrievers[retriever_name] = retriever
+                    logger.info(f"Initialized {retriever_name} for {dataset_name}")
                 
             except Exception as e:
                 logger.error(f"Failed to initialize {retriever_name} for {dataset_name}: {e}")
@@ -170,7 +205,8 @@ class RUMIREvaluator:
                     dataset_name=dataset_name,
                     cross_encoder_evaluator=self.cross_encoder_evaluator,
                     bm25_k=100,
-                    semantic_k=100
+                    semantic_k=100,
+                    index_type=hybrid_index_type
                 )
                 retrievers["rrf_after_reranking"] = rrf_after_rerank
                 logger.info("Added RRF after reranking (100/100)")
@@ -180,7 +216,8 @@ class RUMIREvaluator:
                     dataset_name=dataset_name,
                     cross_encoder_evaluator=self.cross_encoder_evaluator,
                     bm25_k=1000,
-                    semantic_k=100
+                    semantic_k=100,
+                    index_type=hybrid_index_type
                 )
                 retrievers["rrf_after_reranking_bm25_heavy"] = rrf_after_rerank_bm25_heavy
                 logger.info("Added RRF after reranking (1000 BM25 / 100 Semantic)")
@@ -190,7 +227,8 @@ class RUMIREvaluator:
                     dataset_name=dataset_name,
                     cross_encoder_evaluator=self.cross_encoder_evaluator,
                     bm25_k=100,
-                    semantic_k=1000
+                    semantic_k=1000,
+                    index_type=hybrid_index_type
                 )
                 retrievers["rrf_after_reranking_semantic_heavy"] = rrf_after_rerank_semantic_heavy
                 logger.info("Added RRF after reranking (100 BM25 / 1000 Semantic)")
@@ -199,19 +237,42 @@ class RUMIREvaluator:
                 logger.error(f"Failed to create RRF after reranking variants: {e}")
             
             try:
-                # CE score fusion
+                # CE score fusion (balanced - 100/100)
                 from ..retrieval.ce_score_fusion_retriever import CEScoreFusionRetriever
                 ce_fusion = CEScoreFusionRetriever(
                     dataset_name=dataset_name,
                     cross_encoder_evaluator=self.cross_encoder_evaluator,
                     bm25_k=100,
-                    semantic_k=100
+                    semantic_k=100,
+                    index_type=hybrid_index_type
                 )
                 retrievers["ce_score_fusion"] = ce_fusion
-                logger.info("Added CE score fusion")
+                logger.info("Added CE score fusion (100/100)")
+                
+                # CE score fusion (BM25 heavy - 1000/100)
+                ce_fusion_bm25_heavy = CEScoreFusionRetriever(
+                    dataset_name=dataset_name,
+                    cross_encoder_evaluator=self.cross_encoder_evaluator,
+                    bm25_k=1000,
+                    semantic_k=100,
+                    index_type=hybrid_index_type
+                )
+                retrievers["ce_score_fusion_bm25_heavy"] = ce_fusion_bm25_heavy
+                logger.info("Added CE score fusion (1000 BM25 / 100 Semantic)")
+                
+                # CE score fusion (Semantic heavy - 100/1000)
+                ce_fusion_semantic_heavy = CEScoreFusionRetriever(
+                    dataset_name=dataset_name,
+                    cross_encoder_evaluator=self.cross_encoder_evaluator,
+                    bm25_k=100,
+                    semantic_k=1000,
+                    index_type=hybrid_index_type
+                )
+                retrievers["ce_score_fusion_semantic_heavy"] = ce_fusion_semantic_heavy
+                logger.info("Added CE score fusion (100 BM25 / 1000 Semantic)")
                 
             except Exception as e:
-                logger.error(f"Failed to create CE score fusion: {e}")
+                logger.error(f"Failed to create CE score fusion variants: {e}")
         
         if not retrievers:
             raise RuntimeError(f"No retrievers could be initialized for {dataset_name}")
@@ -401,6 +462,8 @@ class RUMIREvaluator:
         method_name_mapping = {
             "bm25": "BM25",
             "semantic": "Semantic", 
+            "semantic_flatl2": "Semantic (FlatL2)",
+            "semantic_ivfpq": "Semantic (IVFPQ)",
             "rrf": "Hybrid (RRF)",
             "weighted_fusion_balanced": "Weighted Fusion (0.5/0.5)",
             "weighted_fusion_bm25_heavy": "Weighted Fusion (0.7/0.3)",
@@ -411,7 +474,9 @@ class RUMIREvaluator:
             "rrf_after_reranking": "CE→RRF (100/100)",
             "rrf_after_reranking_bm25_heavy": "CE→RRF (1000/100)",
             "rrf_after_reranking_semantic_heavy": "CE→RRF (100/1000)",
-            "ce_score_fusion": "CE Score Fusion"
+            "ce_score_fusion": "CE Score Fusion (100/100)",
+            "ce_score_fusion_bm25_heavy": "CE Score Fusion (1000/100)",
+            "ce_score_fusion_semantic_heavy": "CE Score Fusion (100/1000)"
         }
         
         summary_data = []

@@ -27,6 +27,7 @@ class CEScoreFusionRetriever(BaseRetriever):
                  ce_model: str = None,
                  bm25_k: int = 100,
                  semantic_k: int = 100,
+                 index_type: str = None,
                  **kwargs):
         """
         Initialize CE score fusion retriever.
@@ -37,6 +38,7 @@ class CEScoreFusionRetriever(BaseRetriever):
             ce_model: Which CE model to use ("minilm" or "nvidia")
             bm25_k: How many to retrieve from BM25
             semantic_k: How many to retrieve from semantic
+            index_type: Type of FAISS index to use for semantic retriever
             **kwargs: Additional configuration
         """
         super().__init__(dataset_name, **kwargs)
@@ -47,7 +49,7 @@ class CEScoreFusionRetriever(BaseRetriever):
         
         # Initialize component retrievers
         self.bm25_retriever = BM25Retriever(dataset_name=dataset_name)
-        self.semantic_retriever = SemanticRetriever(dataset_name=dataset_name)
+        self.semantic_retriever = SemanticRetriever(dataset_name=dataset_name, index_type=index_type)
         
         # Initialize cross-encoder evaluator if not provided
         if cross_encoder_evaluator is None:

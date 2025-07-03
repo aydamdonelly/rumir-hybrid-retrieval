@@ -9,40 +9,55 @@ Generates research-quality evaluation reports with detailed analysis.
 Available Retrievers:
     Core Methods:
     - bm25: Enhanced BM25 with stemming and stopword removal
-    - semantic: Dense retrieval with IBM Granite embeddings
-    - rrf: Reciprocal Rank Fusion
+    - semantic_flatl2: Dense retrieval with IBM Granite embeddings (FlatL2 index)
+    - semantic_ivfpq: Dense retrieval with IBM Granite embeddings (IVFPQ index)
     
-    Weighted Fusion Variants:
+    Hybrid Methods (use IVFPQ by default):
+    - rrf: Reciprocal Rank Fusion
     - weighted_fusion_balanced: 0.5/0.5 weights with min-max normalization
     - weighted_fusion_bm25_heavy: 0.7/0.3 weights (favors BM25) with min-max normalization
     - weighted_fusion_semantic_heavy: 0.3/0.7 weights (favors semantic) with min-max normalization
     
-    Cross-Encoder Methods (requires --use-cross-encoders):
+    Cross-Encoder Methods (requires --use-cross-encoders, use IVFPQ by default):
     - bm25_reranked: BM25 results reranked by cross-encoder
     - semantic_reranked: Semantic results reranked by cross-encoder
     - rrf_reranked: RRF results reranked by cross-encoder
     
-    Advanced Fusion Methods (requires --use-cross-encoders):
+    Advanced Fusion Methods (requires --use-cross-encoders, use IVFPQ by default):
     - rrf_after_reranking: CE rerank both BM25 and semantic, then apply RRF (100/100)
     - rrf_after_reranking_bm25_heavy: CE rerank both, then RRF (1000 BM25 / 100 Semantic)
     - rrf_after_reranking_semantic_heavy: CE rerank both, then RRF (100 BM25 / 1000 Semantic)
-    - ce_score_fusion: Take highest CE scores from both BM25 and semantic results
+    - ce_score_fusion: Take highest CE scores from both BM25 and semantic results (100/100)
+    - ce_score_fusion_bm25_heavy: Take highest CE scores (1000 BM25 / 100 Semantic)
+    - ce_score_fusion_semantic_heavy: Take highest CE scores (100 BM25 / 1000 Semantic)
+
+FAISS Index Types:
+    - FlatL2: Exact search, suitable for smaller datasets
+    - IVFPQ: Approximate search with inverted file and product quantization, for large-scale datasets
+    
+Default Behavior:
+    - Semantic methods: Run with both FlatL2 and IVFPQ (separate entries)
+    - Hybrid methods: Use IVFPQ by default for better large-scale performance
+    - Can override with --faiss-index-type to force specific index type for all methods
 
 Usage:
-    # Single dataset evaluation with all methods
+    # Single dataset evaluation with all methods (semantic runs with both FlatL2 and IVFPQ)
     python scripts/evaluate_retrieval.py --datasets trec-covid --max-queries 100
 
     # Multi-dataset evaluation
     python scripts/evaluate_retrieval.py --datasets trec-covid scidocs fiqa --max-queries 50
 
     # Specific retrievers only
-    python scripts/evaluate_retrieval.py --datasets trec-covid --retrievers bm25 semantic weighted_fusion_balanced
+    python scripts/evaluate_retrieval.py --datasets trec-covid --retrievers bm25 semantic_flatl2 weighted_fusion_balanced
 
     # Cross-encoder methods (automatically adds reranked and fusion variants)
     python scripts/evaluate_retrieval.py --datasets trec-covid --max-queries 50
 
     # Single query comparison
     python scripts/evaluate_retrieval.py --datasets trec-covid --query "covid vaccine effectiveness" --compare-only
+    
+    # Force all methods to use specific index type
+    python scripts/evaluate_retrieval.py --datasets scifact --max-queries 50 --faiss-index-type FlatL2
     
     # Example with top-k 100 and metrics at k=20
     python scripts/evaluate_retrieval.py --datasets scifact --max-queries 50 --top-k 100 --k-values 20
@@ -88,6 +103,12 @@ def main():
                        help="NVIDIA API key (overrides default)")
     parser.add_argument("--minilm-only", action="store_true",
                        help="Use only MiniLM cross-encoder (no NVIDIA API)")
+    
+    # FAISS index options
+    parser.add_argument("--faiss-index-type", type=str, 
+                       choices=["FlatL2", "IVFPQ"],
+                       default=None,
+                       help="Type of FAISS index to use (default: from config)")
     
     # Evaluation modes
     parser.add_argument("--query", type=str,
@@ -160,6 +181,8 @@ def main():
     if use_cross_encoders:
         print(f"  - NVIDIA API: {'✓' if nvidia_api_key else '✗'}")
         print(f"  - MiniLM local: ✓")
+    if args.faiss_index_type:
+        print(f"FAISS index type: {args.faiss_index_type}")
     print(f"{'='*60}")
     
     try:
@@ -169,6 +192,7 @@ def main():
             retriever_names=args.retrievers,
             nvidia_api_key=nvidia_api_key,
             use_cross_encoders=use_cross_encoders,
+            faiss_index_type=args.faiss_index_type,
             output_dir=args.output_dir
         )
         

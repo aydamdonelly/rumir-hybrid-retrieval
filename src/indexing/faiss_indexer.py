@@ -57,6 +57,7 @@ class FAISSIndexer:
                    embeddings: np.ndarray,
                    chunks: List[Dict[str, Any]],
                    dataset_name: str,
+                   index_type: str = None,
                    replace: bool = True) -> str:
         """
         Build FAISS index from embeddings.
@@ -65,6 +66,7 @@ class FAISSIndexer:
             embeddings: Numpy array of embeddings (n_samples, embedding_dim)
             chunks: List of chunk dictionaries (for metadata)
             dataset_name: Name of dataset
+            index_type: Type of index ("FlatL2" or "IVFPQ", default from config)
             replace: Whether to replace existing index
             
         Returns:
@@ -77,33 +79,65 @@ class FAISSIndexer:
         if embeddings.dtype != np.float32:
             embeddings = embeddings.astype(np.float32)
             
+        # Determine index type
+        if index_type is None:
+            index_type = INDEXING_CONFIG.get("faiss_default_index_type", "FlatL2")
+            
         embedding_dim = embeddings.shape[1]
+        n_samples = len(embeddings)
         
-        logger.info(f"Building FAISS index: {dataset_name}_FlatL2")
+        logger.info(f"Building FAISS index: {dataset_name}_{index_type}")
         logger.info(f"Embeddings shape: {embeddings.shape}")
+        logger.info(f"Index type: {index_type}")
         
-        # Create FlatL2 index (simple and fast)
-        index = faiss.IndexFlatL2(embedding_dim)
+        # Create appropriate index
+        if index_type == "FlatL2":
+            # Simple FlatL2 index (exact search)
+            index = faiss.IndexFlatL2(embedding_dim)
+        elif index_type == "IVFPQ":
+            # IVFPQ index for large-scale approximate search
+            nlist = min(INDEXING_CONFIG["faiss_ivfpq_nlist"], int(np.sqrt(n_samples)))
+            m = INDEXING_CONFIG["faiss_ivfpq_m"]
+            nbits = INDEXING_CONFIG["faiss_ivfpq_nbits"]
+            
+            logger.info(f"Creating IVFPQ index with nlist={nlist}, m={m}, nbits={nbits}")
+            
+            # Create quantizer
+            quantizer = faiss.IndexFlatL2(embedding_dim)
+            
+            # Create IVFPQ index
+            index = faiss.IndexIVFPQ(quantizer, embedding_dim, nlist, m, nbits)
+            
+            # Train the index
+            logger.info("Training IVFPQ index...")
+            index.train(embeddings)
+            
+            # Set nprobe for search
+            index.nprobe = INDEXING_CONFIG["faiss_ivfpq_nprobe"]
+        else:
+            raise ValueError(f"Unsupported index type: {index_type}. Use 'FlatL2' or 'IVFPQ'")
             
         # Add embeddings to index
         logger.info("Adding embeddings to index...")
         index.add(embeddings)
         
-        # Move to GPU if requested and available
-        if self.use_gpu and self.gpu_available:
+        # Move to GPU if requested and available (only for FlatL2)
+        if self.use_gpu and self.gpu_available and index_type == "FlatL2":
             logger.info("Moving index to GPU...")
             res = faiss.StandardGpuResources()
             index = faiss.index_cpu_to_gpu(res, 0, index)
+        elif self.use_gpu and index_type == "IVFPQ":
+            logger.info("Note: IVFPQ index will remain on CPU (GPU support limited)")
         
         # Save index and metadata
-        index_path = self._save_index(index, chunks, dataset_name)
+        index_path = self._save_index(index, chunks, dataset_name, index_type)
         
-        logger.info(f"Built FAISS index with {len(embeddings)} vectors: {index_path}")
+        logger.info(f"Built FAISS {index_type} index with {len(embeddings)} vectors: {index_path}")
         return str(index_path)
     
 
     
-    def _save_index(self, index, chunks: List[Dict], dataset_name: str) -> Path:
+    def _save_index(self, index, chunks: List[Dict], dataset_name: str, index_type: str) -> Path:
         """
         Save FAISS index and metadata to disk.
         
@@ -111,11 +145,12 @@ class FAISSIndexer:
             index: FAISS index object
             chunks: List of chunk dictionaries
             dataset_name: Name of dataset
+            index_type: Type of index
             
         Returns:
             Path to saved index directory
         """
-        index_name = f"{dataset_name}_FlatL2"
+        index_name = f"{dataset_name}_{index_type}"
         index_path = self.index_dir / index_name
         index_path.mkdir(exist_ok=True)
         
@@ -132,7 +167,7 @@ class FAISSIndexer:
         # Save metadata
         metadata = {
             "dataset_name": dataset_name,
-            "index_type": "FlatL2",
+            "index_type": index_type,
             "embedding_dim": index.d if hasattr(index, 'd') else None,
             "num_vectors": index.ntotal if hasattr(index, 'ntotal') else len(chunks),
             "chunks": chunks,
@@ -145,7 +180,7 @@ class FAISSIndexer:
             
         # Save configuration
         config = {
-            "index_type": "FlatL2",
+            "index_type": index_type,
             "use_gpu": self.use_gpu,
             "embedding_dim": metadata["embedding_dim"],
             "num_vectors": metadata["num_vectors"]
@@ -158,17 +193,21 @@ class FAISSIndexer:
             
         return index_path
     
-    def load_index(self, dataset_name: str) -> Tuple[faiss.Index, List[Dict], Dict]:
+    def load_index(self, dataset_name: str, index_type: str = None) -> Tuple[faiss.Index, List[Dict], Dict]:
         """
         Load FAISS index and metadata from disk.
         
         Args:
             dataset_name: Name of dataset
+            index_type: Type of index to load (default from config)
             
         Returns:
             Tuple of (index, chunks, metadata)
         """
-        index_name = f"{dataset_name}_FlatL2"
+        if index_type is None:
+            index_type = INDEXING_CONFIG.get("faiss_default_index_type", "FlatL2")
+            
+        index_name = f"{dataset_name}_{index_type}"
         index_path = self.index_dir / index_name
         
         if not index_path.exists():
@@ -183,21 +222,27 @@ class FAISSIndexer:
         faiss_index_file = index_path / "index.faiss"
         index = faiss.read_index(str(faiss_index_file))
         
-        # Move to GPU if requested
-        if self.use_gpu and self.gpu_available:
+        # Set nprobe for IVFPQ index
+        if index_type == "IVFPQ" and hasattr(index, 'nprobe'):
+            index.nprobe = INDEXING_CONFIG["faiss_ivfpq_nprobe"]
+            logger.info(f"Set nprobe={index.nprobe} for IVFPQ index")
+        
+        # Move to GPU if requested (only for FlatL2)
+        if self.use_gpu and self.gpu_available and index_type == "FlatL2":
             logger.info("Moving loaded index to GPU...")
             res = faiss.StandardGpuResources()
             index = faiss.index_cpu_to_gpu(res, 0, index)
             
         chunks = metadata["chunks"]
         
-        logger.info(f"Loaded FAISS index: {index_name} with {len(chunks)} vectors")
+        logger.info(f"Loaded FAISS {index_type} index: {index_name} with {len(chunks)} vectors")
         return index, chunks, metadata
     
     def search(self,
                query_embeddings: np.ndarray,
                dataset_name: str,
-               k: int = 10) -> Tuple[np.ndarray, np.ndarray, List[Dict]]:
+               k: int = 10,
+               index_type: str = None) -> Tuple[np.ndarray, np.ndarray, List[Dict]]:
         """
         Search the FAISS index.
         
@@ -205,12 +250,13 @@ class FAISSIndexer:
             query_embeddings: Query embeddings (n_queries, embedding_dim)
             dataset_name: Name of dataset
             k: Number of nearest neighbors to retrieve
+            index_type: Type of index to use (default from config)
             
         Returns:
             Tuple of (distances, indices, retrieved_chunks)
         """
         # Load index if not already loaded
-        index, chunks, metadata = self.load_index(dataset_name)
+        index, chunks, metadata = self.load_index(dataset_name, index_type)
         
         # Ensure query embeddings are float32
         if query_embeddings.dtype != np.float32:
@@ -235,7 +281,7 @@ class FAISSIndexer:
                     query_results.append(chunk)
             retrieved_chunks.append(query_results)
             
-        logger.info(f"FAISS search returned {k} results per query for {len(query_embeddings)} queries")
+        logger.info(f"FAISS {metadata.get('index_type', 'Unknown')} search returned {k} results per query for {len(query_embeddings)} queries")
         
         # If single query, return single result list
         if len(query_embeddings) == 1:
@@ -243,17 +289,21 @@ class FAISSIndexer:
         else:
             return distances, indices, retrieved_chunks
     
-    def get_index_info(self, dataset_name: str) -> Dict[str, Any]:
+    def get_index_info(self, dataset_name: str, index_type: str = None) -> Dict[str, Any]:
         """
         Get information about a FAISS index.
         
         Args:
             dataset_name: Name of dataset
+            index_type: Type of index (default from config)
             
         Returns:
             Dictionary with index statistics
         """
-        index_name = f"{dataset_name}_FlatL2"
+        if index_type is None:
+            index_type = INDEXING_CONFIG.get("faiss_default_index_type", "FlatL2")
+            
+        index_name = f"{dataset_name}_{index_type}"
         index_path = self.index_dir / index_name
         
         if not index_path.exists():
@@ -275,15 +325,37 @@ class FAISSIndexer:
             "index_path": str(index_path)
         }
     
-    def list_indices(self) -> List[str]:
+    def list_indices(self, dataset_name: str = None) -> List[str]:
         """
         List all available FAISS indices.
         
+        Args:
+            dataset_name: Optional dataset filter
+            
         Returns:
             List of index names
         """
         indices = []
         for index_path in self.index_dir.iterdir():
             if index_path.is_dir() and (index_path / "index.faiss").exists():
-                indices.append(index_path.name)
-        return indices 
+                if dataset_name is None or dataset_name in index_path.name:
+                    indices.append(index_path.name)
+        return indices
+    
+    def get_available_index_types(self, dataset_name: str) -> List[str]:
+        """
+        Get available index types for a dataset.
+        
+        Args:
+            dataset_name: Name of dataset
+            
+        Returns:
+            List of available index types
+        """
+        available_types = []
+        for index_type in ["FlatL2", "IVFPQ"]:
+            index_name = f"{dataset_name}_{index_type}"
+            index_path = self.index_dir / index_name
+            if index_path.exists() and (index_path / "index.faiss").exists():
+                available_types.append(index_type)
+        return available_types 

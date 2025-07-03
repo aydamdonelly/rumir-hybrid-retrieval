@@ -34,6 +34,12 @@ def main():
                        help="Build only BM25 index")
     parser.add_argument("--faiss-only", action="store_true",
                        help="Build only FAISS index")
+    parser.add_argument("--faiss-index-types", nargs="+", 
+                       choices=["FlatL2", "IVFPQ"],
+                       default=["FlatL2"],
+                       help="FAISS index types to build (default: FlatL2)")
+    parser.add_argument("--faiss-all-types", action="store_true",
+                       help="Build all FAISS index types (FlatL2 and IVFPQ)")
     parser.add_argument("--log-level", default="INFO",
                        choices=["DEBUG", "INFO", "WARNING", "ERROR"],
                        help="Logging level")
@@ -54,14 +60,25 @@ def main():
         build_bm25 = False
         build_faiss = True
     else:
-        # Default: build both
+        # Default: build both BM25 and FAISS (all types)
         build_bm25 = True
         build_faiss = True
+    
+    # Determine FAISS index types
+    if args.faiss_all_types:
+        faiss_index_types = ["FlatL2", "IVFPQ"]
+    elif args.faiss_index_types != ["FlatL2"]:  # User explicitly specified types
+        faiss_index_types = args.faiss_index_types
+    else:
+        # Default case: build both FlatL2 and IVFPQ
+        faiss_index_types = ["FlatL2", "IVFPQ"]
     
     dataset_name = args.dataset
     print(f"Building indices for dataset: {dataset_name}")
     print(f"BM25 (Enhanced): {build_bm25}")
     print(f"FAISS: {build_faiss}")
+    if build_faiss:
+        print(f"FAISS index types: {faiss_index_types}")
     print(f"Note: Using conditional chunking (only when >512 tokens)")
     
     # Check if processed data exists
@@ -117,21 +134,23 @@ def main():
         except Exception as e:
             print(f"❌ Error building BM25 index: {e}")
     
-    # Build FAISS index
+    # Build FAISS indices
     if build_faiss:
-        try:
-            print(f"\n🚀 Building FAISS index...")
-            start_time = time.time()
-            
-            faiss_indexer = FAISSIndexer()
-            index_path = faiss_indexer.build_index(embeddings, chunks, dataset_name)
-            
-            elapsed = time.time() - start_time
-            print(f"✅ Built FAISS index: {index_path} ({elapsed:.2f}s)")
-            results["faiss"] = index_path
-            
-        except Exception as e:
-            print(f"❌ Error building FAISS index: {e}")
+        faiss_indexer = FAISSIndexer()
+        
+        for index_type in faiss_index_types:
+            try:
+                print(f"\n🚀 Building FAISS {index_type} index...")
+                start_time = time.time()
+                
+                index_path = faiss_indexer.build_index(embeddings, chunks, dataset_name, index_type=index_type)
+                
+                elapsed = time.time() - start_time
+                print(f"✅ Built FAISS {index_type} index: {index_path} ({elapsed:.2f}s)")
+                results[f"faiss_{index_type}"] = index_path
+                
+            except Exception as e:
+                print(f"❌ Error building FAISS {index_type} index: {e}")
     
     # Summary
     print(f"\n{'='*60}")
@@ -160,8 +179,8 @@ def main():
         except Exception as e:
             print(f"❌ BM25 test failed: {e}")
     
-    # Test FAISS index
-    if "faiss" in results:
+    # Test FAISS indices
+    if build_faiss:
         try:
             # For FAISS test, we need a query embedding
             # This is just a simple test - in practice you'd embed the query properly
@@ -169,10 +188,16 @@ def main():
             
             # Load a sample embedding as test query
             test_embedding = embeddings[0:1]  # Use first embedding as test
-            distances, indices, chunks_retrieved = faiss_indexer.search(
-                test_embedding, dataset_name, k=3
-            )
-            print(f"✅ FAISS test: {len(chunks_retrieved)} results")
+            
+            for index_type in faiss_index_types:
+                if f"faiss_{index_type}" in results:
+                    try:
+                        distances, indices, chunks_retrieved = faiss_indexer.search(
+                            test_embedding, dataset_name, k=3, index_type=index_type
+                        )
+                        print(f"✅ FAISS {index_type} test: {len(chunks_retrieved)} results")
+                    except Exception as e:
+                        print(f"❌ FAISS {index_type} test failed: {e}")
         except Exception as e:
             print(f"❌ FAISS test failed: {e}")
 

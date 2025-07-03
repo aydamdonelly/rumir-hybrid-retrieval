@@ -27,6 +27,7 @@ class WeightedFusionRetriever(BaseRetriever):
                  bm25_weight: float = None,
                  semantic_weight: float = None,
                  config_name: str = None,
+                 index_type: str = None,
                  **kwargs):
         """
         Initialize weighted fusion retriever.
@@ -36,6 +37,7 @@ class WeightedFusionRetriever(BaseRetriever):
             bm25_weight: Weight for BM25 scores (overrides config)
             semantic_weight: Weight for semantic scores (overrides config)
             config_name: Name of predefined config (e.g., "balanced", "bm25_heavy")
+            index_type: Type of FAISS index to use for semantic retriever
             **kwargs: Additional configuration
         """
         super().__init__(dataset_name, **kwargs)
@@ -63,7 +65,7 @@ class WeightedFusionRetriever(BaseRetriever):
         
         # Initialize component retrievers
         self.bm25_retriever = BM25Retriever(dataset_name=dataset_name)
-        self.semantic_retriever = SemanticRetriever(dataset_name=dataset_name)
+        self.semantic_retriever = SemanticRetriever(dataset_name=dataset_name, index_type=index_type)
         
         logger.info(f"WeightedFusionRetriever initialized for: {dataset_name}")
         logger.info(f"Weights: BM25={self.bm25_weight:.2f}, Semantic={self.semantic_weight:.2f}")

@@ -11,15 +11,23 @@ A comprehensive information retrieval research framework implementing multiple r
 
 ### Comprehensive Retrieval Methods
 - **BM25 Enhanced**: LanceDB/Tantivy with stemming and stopword removal
-- **Semantic Search**: IBM Granite embeddings with FAISS FlatL2 indexing  
-- **Reciprocal Rank Fusion (RRF)**: Classic fusion combining BM25 and semantic search
-- **Weighted Fusion**: Score combination with configurable weights and normalization:
-  - Balanced (0.5/0.5) with robust normalization
-  - BM25-heavy (0.7/0.3) with robust normalization
-  - Semantic-heavy (0.3/0.7) with robust normalization
-  - Multiple normalization methods available: robust min-max, z-score, rank-based, softmax, etc.
-- **Threshold Replacement**: Cross-encoder guided replacement of weak semantic results with strong BM25 results based on percentile thresholds (50th, 75th, 90th)
-- **Cross-Encoder Reranking**: Any base method can be reranked using cross-encoder scores
+- **Semantic Search**: IBM Granite embeddings with FAISS indexing
+  - **FlatL2**: Exact search for smaller datasets
+  - **IVFPQ**: Approximate search for large-scale datasets
+- **Hybrid Methods** (use IVFPQ by default for optimal large-scale performance):
+  - **Reciprocal Rank Fusion (RRF)**: Classic fusion combining BM25 and semantic search
+  - **Weighted Fusion**: Score combination with configurable weights and normalization
+    - Balanced (0.5/0.5) with robust normalization
+    - BM25-heavy (0.7/0.3) with robust normalization
+    - Semantic-heavy (0.3/0.7) with robust normalization
+    - Multiple normalization methods available: robust min-max, z-score, rank-based, softmax, etc.
+- **Cross-Encoder Methods** (use IVFPQ by default):
+  - **Threshold Replacement**: Cross-encoder guided replacement of weak semantic results with strong BM25 results
+  - **Cross-Encoder Reranking**: Any base method can be reranked using cross-encoder scores
+  - **CE Score Fusion**: Takes highest cross-encoder scores from BM25 and semantic results
+    - Balanced (100/100)
+    - BM25-heavy (1000/100) for large-scale BM25 exploration
+    - Semantic-heavy (100/1000) for large-scale semantic exploration
 
 ### Advanced Evaluation Metrics
 - **Dual Recall Calculation**: 
@@ -32,6 +40,12 @@ A comprehensive information retrieval research framework implementing multiple r
 - **Complete Coverage**: Supports all available BEIR datasets without restrictions
 - **Robust Loading**: Handles different dataset splits and formats automatically
 - **Complete Qrels**: Ensures ALL relevance judgments are loaded and considered
+
+### Advanced Indexing for Large-Scale Datasets
+- **FAISS FlatL2**: Exact search index, suitable for smaller datasets
+- **FAISS IVFPQ**: Inverted File with Product Quantization for large-scale approximate search
+  - Configurable nlist, m, and nbits parameters
+  - Efficient memory usage and fast search for millions of documents
 
 ## 🏗️ Architecture
 
@@ -95,25 +109,35 @@ python scripts/prepare_datasets.py --all --embed
 ### 3. Build Indices
 
 ```bash
-# Build all index types
+# Build all index types (BM25 + FAISS FlatL2 + FAISS IVFPQ) - DEFAULT BEHAVIOR
 python scripts/build_indices.py --dataset trec-covid --all-types
+
+# Or simply (same as above - builds all three by default)
+python scripts/build_indices.py --dataset trec-covid
 
 # Build specific index types
 python scripts/build_indices.py --dataset trec-covid --bm25-only
-python scripts/build_indices.py --dataset trec-covid --faiss-only
+python scripts/build_indices.py --dataset trec-covid --faiss-only  # Builds both FlatL2 and IVFPQ
+
+# Build specific FAISS index type only
+python scripts/build_indices.py --dataset trec-covid --faiss-only --faiss-index-types FlatL2
+python scripts/build_indices.py --dataset trec-covid --faiss-only --faiss-index-types IVFPQ
 ```
 
 ### 4. Run Evaluation
 
 ```bash
-# Single dataset evaluation
+# Standard evaluation: semantic runs with both FlatL2 and IVFPQ, hybrid methods use IVFPQ
 python scripts/evaluate_retrieval.py --datasets trec-covid --max-queries 100
 
-# Multi-dataset evaluation  
+# Multi-dataset evaluation with automatic index selection
 python scripts/evaluate_retrieval.py --datasets trec-covid scidocs fiqa --max-queries 50
 
-# Specific retrievers only
-python scripts/evaluate_retrieval.py --datasets trec-covid --retrievers bm25 semantic
+# Force all methods to use specific index type
+python scripts/evaluate_retrieval.py --datasets msmarco --max-queries 100 --faiss-index-type IVFPQ
+
+# Specific retrievers only (note: semantic now has variants)
+python scripts/evaluate_retrieval.py --datasets trec-covid --retrievers bm25 semantic_flatl2 weighted_fusion_balanced
 
 # Compare methods on single query
 python scripts/evaluate_retrieval.py --datasets trec-covid --query "covid vaccine effectiveness" --compare-only

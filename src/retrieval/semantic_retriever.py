@@ -22,34 +22,48 @@ class SemanticRetriever(BaseRetriever):
     
     def __init__(self, 
                  dataset_name: str,
+                 index_type: str = None,
                  **kwargs):
         """
         Initialize semantic retriever.
         
         Args:
             dataset_name: Name of the dataset
+            index_type: Type of FAISS index to use ("FlatL2" or "IVFPQ", default from config)
             **kwargs: Additional configuration
         """
         super().__init__(dataset_name, **kwargs)
+        
+        # Determine index type
+        self.index_type = index_type or RETRIEVAL_CONFIG["faiss_default_index_type"]
         
         # Initialize components
         self.faiss_indexer = FAISSIndexer()
         self.embedder = GraniteEmbedder()
         
         logger.info(f"SemanticRetriever initialized for: {dataset_name}")
+        logger.info(f"Index type: {self.index_type}")
         logger.info(f"Embedding model: {self.embedder.model_name}")
         logger.info(f"Embedding dimension: {self.embedder.get_embedding_dim()}")
         
         # Verify index exists
-        available_indices = self.faiss_indexer.list_indices()
-        expected_index = f"{dataset_name}_FlatL2"
+        available_indices = self.faiss_indexer.list_indices(dataset_name)
+        expected_index = f"{dataset_name}_{self.index_type}"
         
         if expected_index not in available_indices:
-            raise ValueError(
-                f"FAISS index '{expected_index}' not found. "
-                f"Available indices: {available_indices}. "
-                f"Please run: python scripts/build_indices.py --dataset {dataset_name}"
-            )
+            # Check what indices are available
+            available_types = self.faiss_indexer.get_available_index_types(dataset_name)
+            if available_types:
+                raise ValueError(
+                    f"FAISS {self.index_type} index not found for {dataset_name}. "
+                    f"Available index types: {available_types}. "
+                    f"Please run: python scripts/build_indices.py --dataset {dataset_name} --faiss-index-types {self.index_type}"
+                )
+            else:
+                raise ValueError(
+                    f"No FAISS indices found for {dataset_name}. "
+                    f"Please run: python scripts/build_indices.py --dataset {dataset_name} --faiss-all-types"
+                )
     
     def search(self, 
                query: str, 
@@ -77,7 +91,8 @@ class SemanticRetriever(BaseRetriever):
             distances, indices, retrieved_chunks = self.faiss_indexer.search(
                 query_embeddings=query_embedding,
                 dataset_name=self.dataset_name,
-                k=top_k
+                k=top_k,
+                index_type=self.index_type
             )
             
             # Convert to standard format
@@ -123,7 +138,8 @@ class SemanticRetriever(BaseRetriever):
             distances, indices, retrieved_chunks = self.faiss_indexer.search(
                 query_embeddings=query_embeddings,
                 dataset_name=self.dataset_name,
-                k=top_k
+                k=top_k,
+                index_type=self.index_type
             )
             
             # Convert results for each query
@@ -186,7 +202,7 @@ class SemanticRetriever(BaseRetriever):
                 # Retriever info
                 "retriever_type": "semantic",
                 "embedding_model": self.embedder.model_name,
-                "index_type": "FlatL2"
+                "index_type": self.index_type
             }
             results.append(standardized)
             
@@ -230,7 +246,7 @@ class SemanticRetriever(BaseRetriever):
             Retriever metadata
         """
         try:
-            index_info = self.faiss_indexer.get_index_info(self.dataset_name)
+            index_info = self.faiss_indexer.get_index_info(self.dataset_name, self.index_type)
         except:
             index_info = {"error": "Could not load index info"}
             
@@ -239,7 +255,7 @@ class SemanticRetriever(BaseRetriever):
             "dataset_name": self.dataset_name,
             "embedding_model": self.embedder.model_name,
             "embedding_dimension": self.embedder.get_embedding_dim(),
-            "index_type": "FlatL2",
+            "index_type": self.index_type,
             "index_info": index_info,
             "features": {
                 "dense_retrieval": True,

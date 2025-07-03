@@ -28,6 +28,7 @@ class RRFAfterRerankingRetriever(BaseRetriever):
                  rrf_alpha: int = None,
                  bm25_k: int = 100,
                  semantic_k: int = 100,
+                 index_type: str = None,
                  **kwargs):
         """
         Initialize RRF after reranking retriever.
@@ -39,6 +40,7 @@ class RRFAfterRerankingRetriever(BaseRetriever):
             rrf_alpha: RRF parameter (default from config)
             bm25_k: How many to retrieve from BM25 before reranking
             semantic_k: How many to retrieve from semantic before reranking
+            index_type: Type of FAISS index to use for semantic retriever
             **kwargs: Additional configuration
         """
         super().__init__(dataset_name, **kwargs)
@@ -50,7 +52,7 @@ class RRFAfterRerankingRetriever(BaseRetriever):
         
         # Initialize component retrievers
         self.bm25_retriever = BM25Retriever(dataset_name=dataset_name)
-        self.semantic_retriever = SemanticRetriever(dataset_name=dataset_name)
+        self.semantic_retriever = SemanticRetriever(dataset_name=dataset_name, index_type=index_type)
         
         # Initialize cross-encoder evaluator if not provided
         if cross_encoder_evaluator is None:

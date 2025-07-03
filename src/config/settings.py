@@ -85,12 +85,23 @@ INDEXING_CONFIG = {
     # FAISS settings (FlatL2 only - simple and fast)
     "faiss_index_dir": RESULTS_DIR / "faiss_indices",
     "faiss_use_gpu": True,  # Use GPU if available
+    
+    # FAISS IVFPQ settings for large-scale datasets
+    "faiss_ivfpq_enabled": True,  # Enable IVFPQ index building
+    "faiss_ivfpq_nlist": 1024,  # Number of Voronoi cells (clusters)
+    "faiss_ivfpq_m": 8,  # Number of subquantizers
+    "faiss_ivfpq_nbits": 8,  # Number of bits per subquantizer
+    "faiss_ivfpq_nprobe": 64,  # Number of cells to search at query time
+    "faiss_default_index_type": "FlatL2",  # Default index type (FlatL2 or IVFPQ)
 }
 
 # Retrieval configuration
 RETRIEVAL_CONFIG = {
     # General retrieval settings
     "default_top_k": 10,
+    
+    # FAISS index type settings
+    "faiss_default_index_type": "FlatL2",  # Default for individual semantic retriever
     
     # BM25 retrieval settings
     "bm25_top_k": 10,

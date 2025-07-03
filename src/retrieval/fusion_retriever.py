@@ -23,6 +23,7 @@ class RRFRetriever(BaseRetriever):
     def __init__(self, 
                  dataset_name: str,
                  rrf_alpha: int = None,
+                 index_type: str = None,
                  **kwargs):
         """
         Initialize RRF retriever.
@@ -30,6 +31,7 @@ class RRFRetriever(BaseRetriever):
         Args:
             dataset_name: Name of the dataset
             rrf_alpha: RRF parameter (default from config)
+            index_type: Type of FAISS index to use for semantic retriever
             **kwargs: Additional configuration
         """
         super().__init__(dataset_name, **kwargs)
@@ -38,7 +40,7 @@ class RRFRetriever(BaseRetriever):
         
         # Initialize component retrievers
         self.bm25_retriever = BM25Retriever(dataset_name=dataset_name)
-        self.semantic_retriever = SemanticRetriever(dataset_name=dataset_name)
+        self.semantic_retriever = SemanticRetriever(dataset_name=dataset_name, index_type=index_type)
         
         logger.info(f"RRFRetriever initialized for: {dataset_name}")
         logger.info(f"RRF alpha: {self.rrf_alpha}")

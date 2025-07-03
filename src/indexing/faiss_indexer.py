@@ -244,7 +244,10 @@ class FAISSIndexer:
                k: int = 10,
                index_type: str = None) -> Tuple[np.ndarray, np.ndarray, List[Dict]]:
         """
-        Search the FAISS index.
+        Search the FAISS index (loads index from disk each time).
+        
+        Note: For better performance, consider using SemanticRetriever which caches the index,
+        or use search_with_cached_index if you have a pre-loaded index.
         
         Args:
             query_embeddings: Query embeddings (n_queries, embedding_dim)
@@ -258,16 +261,8 @@ class FAISSIndexer:
         # Load index if not already loaded
         index, chunks, metadata = self.load_index(dataset_name, index_type)
         
-        # Ensure query embeddings are float32
-        if query_embeddings.dtype != np.float32:
-            query_embeddings = query_embeddings.astype(np.float32)
-            
-        # Ensure 2D array
-        if query_embeddings.ndim == 1:
-            query_embeddings = query_embeddings.reshape(1, -1)
-            
-        # Search
-        distances, indices = index.search(query_embeddings, k)
+        # Use the cached search method
+        distances, indices = self.search_with_cached_index(query_embeddings, index, k)
         
         # Retrieve corresponding chunks
         retrieved_chunks = []
@@ -288,6 +283,34 @@ class FAISSIndexer:
             return distances[0], indices[0], retrieved_chunks[0]
         else:
             return distances, indices, retrieved_chunks
+    
+    def search_with_cached_index(self,
+                                query_embeddings: np.ndarray,
+                                index,
+                                k: int = 10) -> Tuple[np.ndarray, np.ndarray]:
+        """
+        Search using a pre-loaded FAISS index (more efficient for multiple searches).
+        
+        Args:
+            query_embeddings: Query embeddings (n_queries, embedding_dim)
+            index: Pre-loaded FAISS index
+            k: Number of nearest neighbors to retrieve
+            
+        Returns:
+            Tuple of (distances, indices)
+        """
+        # Ensure query embeddings are float32
+        if query_embeddings.dtype != np.float32:
+            query_embeddings = query_embeddings.astype(np.float32)
+            
+        # Ensure 2D array
+        if query_embeddings.ndim == 1:
+            query_embeddings = query_embeddings.reshape(1, -1)
+            
+        # Search
+        distances, indices = index.search(query_embeddings, k)
+        
+        return distances, indices
     
     def get_index_info(self, dataset_name: str, index_type: str = None) -> Dict[str, Any]:
         """

@@ -4,7 +4,7 @@ Dense vector search using IBM Granite embeddings and FAISS FlatL2 index.
 """
 
 import logging
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Tuple
 import numpy as np
 
 from .base import BaseRetriever
@@ -64,6 +64,11 @@ class SemanticRetriever(BaseRetriever):
                     f"No FAISS indices found for {dataset_name}. "
                     f"Please run: python scripts/build_indices.py --dataset {dataset_name} --faiss-all-types"
                 )
+        
+        # Load and cache the index once during initialization
+        logger.info(f"Loading FAISS {self.index_type} index for {dataset_name}...")
+        self.index, self.chunks, self.metadata = self.faiss_indexer.load_index(dataset_name, self.index_type)
+        logger.info(f"Cached FAISS index with {len(self.chunks)} vectors")
     
     def search(self, 
                query: str, 
@@ -87,13 +92,11 @@ class SemanticRetriever(BaseRetriever):
             # Embed the query
             query_embedding = self.embedder.embed_texts([query], show_progress=False)
             
-            # Search FAISS index
-            distances, indices, retrieved_chunks = self.faiss_indexer.search(
-                query_embeddings=query_embedding,
-                dataset_name=self.dataset_name,
-                k=top_k,
-                index_type=self.index_type
-            )
+            # Use cached index for search
+            distances, indices = self._search_cached_index(query_embedding, top_k)
+            
+            # Retrieve corresponding chunks
+            retrieved_chunks = self._get_chunks_from_indices(indices, distances)
             
             # Convert to standard format
             results = self._convert_semantic_results(retrieved_chunks, distances)
@@ -105,7 +108,7 @@ class SemanticRetriever(BaseRetriever):
                 add_metadata=RETRIEVAL_CONFIG.get("return_metadata", True)
             )
             
-            logger.info(f"Semantic search returned {len(formatted_results)} results for: '{query}'")
+            logger.debug(f"Semantic search returned {len(formatted_results)} results for query")
             return formatted_results
             
         except Exception as e:
@@ -134,19 +137,25 @@ class SemanticRetriever(BaseRetriever):
             # Embed all queries at once (more efficient)
             query_embeddings = self.embedder.embed_texts(queries, show_progress=True)
             
-            # Search FAISS index with all queries
-            distances, indices, retrieved_chunks = self.faiss_indexer.search(
-                query_embeddings=query_embeddings,
-                dataset_name=self.dataset_name,
-                k=top_k,
-                index_type=self.index_type
-            )
+            # Use cached index for batch search
+            distances, indices = self._search_cached_index(query_embeddings, top_k)
             
             # Convert results for each query
             all_results = []
-            for i, query_chunks in enumerate(retrieved_chunks):
-                query_distances = distances[i] if distances.ndim > 1 else distances
-                results = self._convert_semantic_results(query_chunks, query_distances)
+            for i in range(len(queries)):
+                # Get results for this query
+                if distances.ndim > 1:
+                    query_distances = distances[i]
+                    query_indices = indices[i]
+                else:
+                    query_distances = distances
+                    query_indices = indices
+                
+                # Retrieve chunks for this query
+                retrieved_chunks = self._get_chunks_from_indices(query_indices, query_distances)
+                
+                # Convert to standard format
+                results = self._convert_semantic_results(retrieved_chunks, query_distances)
                 
                 formatted_results = self._format_results(
                     results,
@@ -161,6 +170,42 @@ class SemanticRetriever(BaseRetriever):
         except Exception as e:
             logger.error(f"Semantic batch search failed: {e}")
             return [[] for _ in queries]
+    
+    def _search_cached_index(self, query_embeddings: np.ndarray, k: int) -> Tuple[np.ndarray, np.ndarray]:
+        """
+        Search the cached FAISS index.
+        
+        Args:
+            query_embeddings: Query embeddings (n_queries, embedding_dim)
+            k: Number of nearest neighbors to retrieve
+            
+        Returns:
+            Tuple of (distances, indices)
+        """
+        # Use the FAISS indexer's cached search method
+        return self.faiss_indexer.search_with_cached_index(query_embeddings, self.index, k)
+    
+    def _get_chunks_from_indices(self, indices: np.ndarray, distances: np.ndarray) -> List[Dict[str, Any]]:
+        """
+        Retrieve chunks from cached metadata using indices.
+        
+        Args:
+            indices: FAISS indices for a single query
+            distances: FAISS distances for a single query
+            
+        Returns:
+            List of chunk dictionaries
+        """
+        retrieved_chunks = []
+        
+        for i, chunk_idx in enumerate(indices):
+            if chunk_idx != -1:  # Valid result
+                chunk = self.chunks[chunk_idx].copy()
+                chunk["distance"] = float(distances[i])
+                chunk["rank"] = i + 1
+                retrieved_chunks.append(chunk)
+        
+        return retrieved_chunks
     
     def _convert_semantic_results(self, 
                                  retrieved_chunks: List[Dict[str, Any]], 

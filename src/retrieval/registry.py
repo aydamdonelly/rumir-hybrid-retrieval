@@ -188,7 +188,7 @@ def register_default_retrievers():
     retriever_registry.register(
         name="semantic",
         retriever_class=SemanticRetriever,
-        description="Dense retrieval using IBM Granite embeddings + FAISS FlatL2",
+        description="Dense retrieval using IBM Granite embeddings + FAISS (cached index for performance)",
         category="semantic", 
         dependencies=["faiss_index", "embeddings"]
     )

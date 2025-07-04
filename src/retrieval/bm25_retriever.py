@@ -67,13 +67,6 @@ class BM25Retriever(BaseRetriever):
         if quote_count % 2 != 0:
             query = query.replace('"', '')
         
-        # Remove problematic characters but preserve:
-        # - Alphanumeric characters
-        # - Spaces
-        # - Apostrophes in contractions (e.g., "it's", "don't", "company's")
-        # - Hyphens in compound words
-        # - Periods (but not at start/end of words)
-        
         # First, protect apostrophes in contractions by temporarily replacing them
         # Common contraction patterns
         contraction_patterns = [
@@ -85,20 +78,20 @@ class BM25Retriever(BaseRetriever):
         for pattern, replacement in contraction_patterns:
             query = re.sub(pattern, replacement, query, flags=re.IGNORECASE)
         
-        # Remove problematic punctuation (but keep protected apostrophes)
-        # Keep: letters, numbers, spaces, hyphens, periods, and our protected apostrophes
-        query = re.sub(r'[^\w\s\-\.APOSTROPHE]', ' ', query)
+        # Remove ALL problematic punctuation except protected apostrophes
+        # Keep only: letters, numbers, spaces, hyphens, and our protected apostrophes
+        query = re.sub(r'[^\w\s\-APOSTROPHE]', ' ', query)
         
         # Restore protected apostrophes
         query = query.replace('APOSTROPHE', "'")
         
-        # Clean up multiple spaces
+        # Clean up multiple spaces and extra whitespace
         query = ' '.join(query.split())
         
-        # Remove leading/trailing periods
-        query = query.strip(' .')
+        # Strip any remaining whitespace
+        query = query.strip()
         
-        return query.strip()
+        return query
     
     def search(self, 
                query: str, 

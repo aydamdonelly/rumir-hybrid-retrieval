@@ -7,6 +7,8 @@ Supports multi-dataset evaluation and modular retriever system.
 import logging
 import json
 import time
+import psutil
+import os
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Any, Optional, Set, Union
@@ -92,6 +94,9 @@ class RUMIREvaluator:
         logger.info(f"Retrievers: {self.retriever_names}")
         logger.info(f"Output directory: {self.output_dir}")
         logger.info(f"Cross-encoders enabled: {use_cross_encoders}")
+        
+        # Log initial memory usage
+        self._log_memory_usage("Evaluator initialization")
     
     def _load_all_datasets(self):
         """Load BEIR data for all datasets."""
@@ -299,10 +304,23 @@ class RUMIREvaluator:
         all_results = {}
         
         # Evaluate each dataset
-        for dataset_name in self.dataset_names:
+        for i, dataset_name in enumerate(self.dataset_names):
             logger.info(f"\n{'='*80}")
             logger.info(f"EVALUATING DATASET: {dataset_name.upper()}")
             logger.info(f"{'='*80}")
+            
+            # Log memory usage before dataset
+            self._log_memory_usage(f"before {dataset_name}")
+            
+            # Clear semantic retriever cache before each dataset to prevent memory issues
+            if i > 0:  # Don't clear on first dataset
+                try:
+                    from ..retrieval.semantic_retriever import SemanticRetriever
+                    SemanticRetriever.clear_cache()
+                    logger.info(f"Cleared semantic retriever cache before {dataset_name}")
+                    self._log_memory_usage(f"after cache clear before {dataset_name}")
+                except Exception as e:
+                    logger.warning(f"Could not clear semantic retriever cache: {e}")
             
             dataset_results = self._evaluate_single_dataset(
                 dataset_name=dataset_name,
@@ -312,6 +330,27 @@ class RUMIREvaluator:
             )
             
             all_results[dataset_name] = dataset_results
+            
+            # Log memory usage after dataset
+            self._log_memory_usage(f"after {dataset_name}")
+            
+            # Clear cache after each large dataset to free memory
+            if len(self.datasets_data[dataset_name]["corpus"]) > 1000000:  # > 1M docs
+                try:
+                    from ..retrieval.semantic_retriever import SemanticRetriever
+                    SemanticRetriever.clear_cache()
+                    logger.info(f"Cleared semantic retriever cache after large dataset {dataset_name}")
+                    self._log_memory_usage(f"after cache clear after {dataset_name}")
+                except Exception as e:
+                    logger.warning(f"Could not clear semantic retriever cache: {e}")
+        
+        # Clear cache one final time after all evaluations
+        try:
+            from ..retrieval.semantic_retriever import SemanticRetriever
+            SemanticRetriever.clear_cache()
+            logger.info("Final cache clear after all evaluations")
+        except Exception as e:
+            logger.warning(f"Could not clear semantic retriever cache: {e}")
         
         # Create clean output format
         evaluation_results = self._create_clean_output(all_results, k_values)
@@ -737,4 +776,14 @@ class RUMIREvaluator:
                     print(f"   CE Scores: {', '.join(ce_info)}")
                 print()
         
-        print(f"{'='*80}") 
+        print(f"{'='*80}")
+    
+    def _log_memory_usage(self, context: str = ""):
+        """Log current memory usage."""
+        try:
+            process = psutil.Process(os.getpid())
+            memory_info = process.memory_info()
+            memory_mb = memory_info.rss / 1024 / 1024  # Convert to MB
+            logger.info(f"Memory usage {context}: {memory_mb:.1f} MB")
+        except Exception as e:
+            logger.debug(f"Could not log memory usage: {e}") 

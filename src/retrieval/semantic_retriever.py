@@ -4,7 +4,7 @@ Dense vector search using IBM Granite embeddings and FAISS FlatL2 index.
 """
 
 import logging
-from typing import List, Dict, Any, Optional, Tuple
+from typing import List, Dict, Any, Optional, Tuple, ClassVar
 import numpy as np
 
 from .base import BaseRetriever
@@ -18,7 +18,11 @@ logger = logging.getLogger(__name__)
 class SemanticRetriever(BaseRetriever):
     """
     Semantic retriever using dense embeddings and FAISS search.
+    Uses class-level caching to share indices across instances.
     """
+    
+    # Class-level cache for sharing indices across instances
+    _index_cache: ClassVar[Dict[str, Tuple[Any, List[Dict], Dict]]] = {}
     
     def __init__(self, 
                  dataset_name: str,
@@ -65,10 +69,24 @@ class SemanticRetriever(BaseRetriever):
                     f"Please run: python scripts/build_indices.py --dataset {dataset_name} --faiss-all-types"
                 )
         
-        # Load and cache the index once during initialization
-        logger.info(f"Loading FAISS {self.index_type} index for {dataset_name}...")
-        self.index, self.chunks, self.metadata = self.faiss_indexer.load_index(dataset_name, self.index_type)
-        logger.info(f"Cached FAISS index with {len(self.chunks)} vectors")
+        # Load and cache the index (shared across instances)
+        cache_key = f"{dataset_name}_{self.index_type}"
+        if cache_key not in self._index_cache:
+            logger.info(f"Loading FAISS {self.index_type} index for {dataset_name} (first time)...")
+            index, chunks, metadata = self.faiss_indexer.load_index(dataset_name, self.index_type)
+            self._index_cache[cache_key] = (index, chunks, metadata)
+            logger.info(f"Cached FAISS index with {len(chunks)} vectors")
+        else:
+            logger.info(f"Using cached FAISS {self.index_type} index for {dataset_name}")
+        
+        # Get references to cached data
+        self.index, self.chunks, self.metadata = self._index_cache[cache_key]
+    
+    @classmethod
+    def clear_cache(cls):
+        """Clear the class-level index cache to free memory."""
+        cls._index_cache.clear()
+        logger.info("Cleared SemanticRetriever index cache")
     
     def search(self, 
                query: str, 
@@ -325,6 +343,7 @@ class SemanticRetriever(BaseRetriever):
                 "semantic_similarity": True,
                 "batch_search": True,
                 "gpu_acceleration": self.faiss_indexer.use_gpu,
-                "normalized_embeddings": True
+                "normalized_embeddings": True,
+                "shared_index_cache": True
             }
         } 

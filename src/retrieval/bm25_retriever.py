@@ -67,23 +67,13 @@ class BM25Retriever(BaseRetriever):
         if quote_count % 2 != 0:
             query = query.replace('"', '')
         
-        # First, protect apostrophes in contractions by temporarily replacing them
-        # Common contraction patterns
-        contraction_patterns = [
-            (r"\b(\w+)'(s|t|re|ve|ll|d|m)\b", r"\1APOSTROPHE\2"),  # it's, don't, we're, I've, I'll, I'd, I'm
-            (r"\b(\w+)s'(\s|$)", r"\1sAPOSTROPHE\2"),  # possessive plurals: companies'
-            (r"\b(\w+)'(\s|$)", r"\1APOSTROPHE\2"),  # possessive singulars: company'
-        ]
+        # Remove ALL apostrophes - the search engine can't handle them even in contractions
+        # This converts "it's" -> "its", "don't" -> "dont", etc.
+        query = query.replace("'", "")
         
-        for pattern, replacement in contraction_patterns:
-            query = re.sub(pattern, replacement, query, flags=re.IGNORECASE)
-        
-        # Remove ALL problematic punctuation except protected apostrophes
-        # Keep only: letters, numbers, spaces, hyphens, and our protected apostrophes
-        query = re.sub(r'[^\w\s\-APOSTROPHE]', ' ', query)
-        
-        # Restore protected apostrophes
-        query = query.replace('APOSTROPHE', "'")
+        # Remove ALL problematic punctuation
+        # Keep only: letters, numbers, spaces, and hyphens
+        query = re.sub(r'[^\w\s\-]', ' ', query)
         
         # Clean up multiple spaces and extra whitespace
         query = ' '.join(query.split())

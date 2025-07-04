@@ -62,27 +62,41 @@ class BM25Retriever(BaseRetriever):
         # Replace smart quotes with regular quotes
         query = query.replace('"', '"').replace('"', '"').replace(''', "'").replace(''', "'")
         
-        # Handle contractions and possessives properly - keep them intact
-        # Remove problematic standalone quotes/punctuation that might break search
-        # But preserve apostrophes in words (contractions, possessives)
-        
-        # Remove unbalanced quotes if they exist
+        # Handle unbalanced quotes
         quote_count = query.count('"')
         if quote_count % 2 != 0:
             query = query.replace('"', '')
         
-        # Keep apostrophes in contractions/possessives but remove standalone ones
-        # This regex keeps apostrophes that are between word characters
-        import re
-        # Remove standalone quotes and problematic punctuation, but keep apostrophes in words
-        query = re.sub(r"(?<!\w)['\"](?!\w)", '', query)
+        # Remove problematic characters but preserve:
+        # - Alphanumeric characters
+        # - Spaces
+        # - Apostrophes in contractions (e.g., "it's", "don't", "company's")
+        # - Hyphens in compound words
+        # - Periods (but not at start/end of words)
         
-        # Remove other problematic characters that might break search
-        # Keep alphanumeric, spaces, apostrophes (for contractions), hyphens, and periods
-        query = re.sub(r'[^\w\s\'.-]', ' ', query)
+        # First, protect apostrophes in contractions by temporarily replacing them
+        # Common contraction patterns
+        contraction_patterns = [
+            (r"\b(\w+)'(s|t|re|ve|ll|d|m)\b", r"\1APOSTROPHE\2"),  # it's, don't, we're, I've, I'll, I'd, I'm
+            (r"\b(\w+)s'(\s|$)", r"\1sAPOSTROPHE\2"),  # possessive plurals: companies'
+            (r"\b(\w+)'(\s|$)", r"\1APOSTROPHE\2"),  # possessive singulars: company'
+        ]
+        
+        for pattern, replacement in contraction_patterns:
+            query = re.sub(pattern, replacement, query, flags=re.IGNORECASE)
+        
+        # Remove problematic punctuation (but keep protected apostrophes)
+        # Keep: letters, numbers, spaces, hyphens, periods, and our protected apostrophes
+        query = re.sub(r'[^\w\s\-\.APOSTROPHE]', ' ', query)
+        
+        # Restore protected apostrophes
+        query = query.replace('APOSTROPHE', "'")
         
         # Clean up multiple spaces
         query = ' '.join(query.split())
+        
+        # Remove leading/trailing periods
+        query = query.strip(' .')
         
         return query.strip()
     

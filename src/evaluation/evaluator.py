@@ -69,12 +69,14 @@ class RUMIREvaluator:
         available_retrievers = list(retriever_registry._retrievers.keys())
         if retriever_names is None:
             self.retriever_names = available_retrievers
+            self._include_auto_variants = True  # Allow automatic variants (reranked etc.)
         else:
             # Validate retriever names
             invalid_retrievers = set(retriever_names) - set(available_retrievers)
             if invalid_retrievers:
                 raise ValueError(f"Invalid retrievers: {invalid_retrievers}. Available: {available_retrievers}")
             self.retriever_names = retriever_names
+            self._include_auto_variants = False  # User wants explicit control
         
         # Load data for all datasets
         self.datasets_data = {}
@@ -184,7 +186,7 @@ class RUMIREvaluator:
                 continue
         
         # Add reranked variants if cross-encoders are enabled
-        if self.use_cross_encoders and self.cross_encoder_evaluator:
+        if self.use_cross_encoders and self.cross_encoder_evaluator and self._include_auto_variants:
             base_retrievers_to_rerank = ["bm25", "semantic", "rrf"]
             
             for base_name in base_retrievers_to_rerank:

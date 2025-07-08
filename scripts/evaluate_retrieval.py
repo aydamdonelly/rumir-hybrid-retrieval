@@ -9,36 +9,39 @@ Generates research-quality evaluation reports with detailed analysis.
 Available Retrievers:
     Core Methods:
     - bm25: Enhanced BM25 with stemming and stopword removal
-    - semantic_flatl2: Dense retrieval with IBM Granite embeddings (FlatL2 index)
-    - semantic_ivfpq: Dense retrieval with IBM Granite embeddings (IVFPQ index)
+    - semantic: Dense retrieval with IBM Granite embeddings (default index type)
+    - semantic_flatl2: Dense retrieval with IBM Granite embeddings (FlatL2 exact search)
+    - semantic_ivfpq: Dense retrieval with IBM Granite embeddings (IVFPQ approximate search)
     
-    Hybrid Methods (use IVFPQ by default):
-    - rrf: Reciprocal Rank Fusion
+    Hybrid Methods:
+    - rrf: Reciprocal Rank Fusion (combines BM25 + semantic)
     - weighted_fusion_balanced: 0.5/0.5 weights with min-max normalization
     - weighted_fusion_bm25_heavy: 0.7/0.3 weights (favors BM25) with min-max normalization
     - weighted_fusion_semantic_heavy: 0.3/0.7 weights (favors semantic) with min-max normalization
     
-    Cross-Encoder Methods (requires --use-cross-encoders, use IVFPQ by default):
+    Cross-Encoder Reranking Methods:
     - bm25_reranked: BM25 results reranked by cross-encoder
     - semantic_reranked: Semantic results reranked by cross-encoder
     - rrf_reranked: RRF results reranked by cross-encoder
     
-    Advanced Fusion Methods (requires --use-cross-encoders, use IVFPQ by default):
-    - rrf_after_reranking: CE rerank both BM25 and semantic, then apply RRF (100/100)
-    - rrf_after_reranking_bm25_heavy: CE rerank both, then RRF (1000 BM25 / 100 Semantic)
-    - rrf_after_reranking_semantic_heavy: CE rerank both, then RRF (100 BM25 / 1000 Semantic)
-    - ce_score_fusion: Take highest CE scores from both BM25 and semantic results (100/100)
-    - ce_score_fusion_bm25_heavy: Take highest CE scores (1000 BM25 / 100 Semantic)
-    - ce_score_fusion_semantic_heavy: Take highest CE scores (100 BM25 / 1000 Semantic)
+    Cross-Encoder Fusion Methods:
+    - ce_score_fusion: Take highest CE scores from BM25 + semantic (100/100)
+    - ce_score_fusion_bm25_heavy: Take highest CE scores (1000 BM25 / 100 semantic)
+    - ce_score_fusion_semantic_heavy: Take highest CE scores (100 BM25 / 1000 semantic)
+    
+    Advanced RRF + Cross-Encoder Methods:
+    - rrf_after_reranking: CE rerank both, then apply RRF (100/100)
+    - rrf_after_reranking_bm25_heavy: CE rerank both, then RRF (1000 BM25 / 100 semantic)
+    - rrf_after_reranking_semantic_heavy: CE rerank both, then RRF (100 BM25 / 1000 semantic)
 
 FAISS Index Types:
     - FlatL2: Exact search, suitable for smaller datasets
     - IVFPQ: Approximate search with inverted file and product quantization, for large-scale datasets
     
 Default Behavior:
-    - Semantic methods: Run with both FlatL2 and IVFPQ (separate entries)
-    - Hybrid methods: Use IVFPQ by default for better large-scale performance
-    - Can override with --faiss-index-type to force specific index type for all methods
+    - Semantic methods: Use default index type from config (can specify semantic_flatl2/semantic_ivfpq explicitly)
+    - Cross-encoder methods: Use MiniLM by default (can specify --minilm-only or provide NVIDIA API key)
+    - Can override with --faiss-index-type to force specific index type for all FAISS-based methods
 
 Usage:
     # Single dataset evaluation with all methods (semantic runs with both FlatL2 and IVFPQ)
@@ -47,11 +50,11 @@ Usage:
     # Multi-dataset evaluation
     python scripts/evaluate_retrieval.py --datasets trec-covid scidocs fiqa --max-queries 50
 
-    # Specific retrievers only
-    python scripts/evaluate_retrieval.py --datasets trec-covid --retrievers bm25 semantic_flatl2 weighted_fusion_balanced
+    # Specific retrievers only  
+    python scripts/evaluate_retrieval.py --datasets trec-covid --retrievers bm25 semantic_ivfpq rrf ce_score_fusion
 
-    # Cross-encoder methods (automatically adds reranked and fusion variants)
-    python scripts/evaluate_retrieval.py --datasets trec-covid --max-queries 50
+    # Cross-encoder methods with MiniLM
+    python scripts/evaluate_retrieval.py --datasets trec-covid --max-queries 50 --minilm-only
 
     # Single query comparison
     python scripts/evaluate_retrieval.py --datasets trec-covid --query "covid vaccine effectiveness" --compare-only

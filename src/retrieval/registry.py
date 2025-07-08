@@ -176,6 +176,8 @@ def register_default_retrievers():
     from .fusion_retriever import RRFRetriever
     from .weighted_fusion_retriever import WeightedFusionRetriever
     from .reranked_retriever import RerankedRetriever
+    from .ce_score_fusion_retriever import CEScoreFusionRetriever
+    from .rrf_after_reranking_retriever import RRFAfterRerankingRetriever
     
     retriever_registry.register(
         name="bm25",
@@ -188,8 +190,29 @@ def register_default_retrievers():
     retriever_registry.register(
         name="semantic",
         retriever_class=SemanticRetriever,
-        description="Dense retrieval using IBM Granite embeddings + FAISS (cached index for performance)",
+        description="Dense retrieval using IBM Granite embeddings + FAISS (default index type)",
         category="semantic", 
+        dependencies=["faiss_index", "embeddings"]
+    )
+    
+    # Semantic variants with specific index types
+    retriever_registry.register(
+        name="semantic_flatl2",
+        retriever_class=lambda dataset_name, **kwargs: SemanticRetriever(
+            dataset_name, index_type="FlatL2", **kwargs
+        ),
+        description="Dense retrieval using IBM Granite embeddings + FAISS FlatL2 (exact search)",
+        category="semantic",
+        dependencies=["faiss_index", "embeddings"]
+    )
+    
+    retriever_registry.register(
+        name="semantic_ivfpq",
+        retriever_class=lambda dataset_name, **kwargs: SemanticRetriever(
+            dataset_name, index_type="IVFPQ", **kwargs
+        ),
+        description="Dense retrieval using IBM Granite embeddings + FAISS IVFPQ (approximate search)",
+        category="semantic",
         dependencies=["faiss_index", "embeddings"]
     )
     
@@ -232,9 +255,100 @@ def register_default_retrievers():
         dependencies=["bm25_index", "faiss_index", "embeddings"]
     )
     
-    # Note: Reranked variants and advanced fusion methods will be registered dynamically based on cross-encoder availability
+    # Cross-Encoder Fusion Methods
+    retriever_registry.register(
+        name="ce_score_fusion",
+        retriever_class=lambda dataset_name, **kwargs: CEScoreFusionRetriever(
+            dataset_name, bm25_k=100, semantic_k=100, **kwargs
+        ),
+        description="Cross-encoder score fusion (highest CE scores from BM25 + semantic, 100/100)",
+        category="neural",
+        dependencies=["bm25_index", "faiss_index", "embeddings"]
+    )
     
-    logger.info("Registered default retrievers with hybrid methods")
+    retriever_registry.register(
+        name="ce_score_fusion_bm25_heavy",
+        retriever_class=lambda dataset_name, **kwargs: CEScoreFusionRetriever(
+            dataset_name, bm25_k=1000, semantic_k=100, **kwargs
+        ),
+        description="Cross-encoder score fusion favoring BM25 (1000 BM25 / 100 semantic)",
+        category="neural",
+        dependencies=["bm25_index", "faiss_index", "embeddings"]
+    )
+    
+    retriever_registry.register(
+        name="ce_score_fusion_semantic_heavy",
+        retriever_class=lambda dataset_name, **kwargs: CEScoreFusionRetriever(
+            dataset_name, bm25_k=100, semantic_k=1000, **kwargs
+        ),
+        description="Cross-encoder score fusion favoring semantic (100 BM25 / 1000 semantic)",
+        category="neural",
+        dependencies=["bm25_index", "faiss_index", "embeddings"]
+    )
+    
+    # RRF After Reranking Methods
+    retriever_registry.register(
+        name="rrf_after_reranking",
+        retriever_class=lambda dataset_name, **kwargs: RRFAfterRerankingRetriever(
+            dataset_name, bm25_k=100, semantic_k=100, **kwargs
+        ),
+        description="RRF fusion after cross-encoder reranking (100/100)",
+        category="neural",
+        dependencies=["bm25_index", "faiss_index", "embeddings"]
+    )
+    
+    retriever_registry.register(
+        name="rrf_after_reranking_bm25_heavy",
+        retriever_class=lambda dataset_name, **kwargs: RRFAfterRerankingRetriever(
+            dataset_name, bm25_k=1000, semantic_k=100, **kwargs
+        ),
+        description="RRF fusion after reranking, BM25-heavy (1000 BM25 / 100 semantic)",
+        category="neural",
+        dependencies=["bm25_index", "faiss_index", "embeddings"]
+    )
+    
+    retriever_registry.register(
+        name="rrf_after_reranking_semantic_heavy",
+        retriever_class=lambda dataset_name, **kwargs: RRFAfterRerankingRetriever(
+            dataset_name, bm25_k=100, semantic_k=1000, **kwargs
+        ),
+        description="RRF fusion after reranking, semantic-heavy (100 BM25 / 1000 semantic)",
+        category="neural",
+        dependencies=["bm25_index", "faiss_index", "embeddings"]
+    )
+    
+    # Reranked variants (basic reranking on top of base methods)
+    retriever_registry.register(
+        name="bm25_reranked",
+        retriever_class=lambda dataset_name, **kwargs: RerankedRetriever(
+            BM25Retriever(dataset_name), **kwargs
+        ),
+        description="BM25 results reranked by cross-encoder",
+        category="neural",
+        dependencies=["bm25_index"]
+    )
+    
+    retriever_registry.register(
+        name="semantic_reranked",
+        retriever_class=lambda dataset_name, **kwargs: RerankedRetriever(
+            SemanticRetriever(dataset_name), **kwargs
+        ),
+        description="Semantic results reranked by cross-encoder",
+        category="neural",
+        dependencies=["faiss_index", "embeddings"]
+    )
+    
+    retriever_registry.register(
+        name="rrf_reranked",
+        retriever_class=lambda dataset_name, **kwargs: RerankedRetriever(
+            RRFRetriever(dataset_name), **kwargs
+        ),
+        description="RRF results reranked by cross-encoder",
+        category="neural",
+        dependencies=["bm25_index", "faiss_index", "embeddings"]
+    )
+    
+    logger.info("Registered default retrievers with cross-encoder and hybrid methods")
 
 
 # Initialize default retrievers

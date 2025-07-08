@@ -139,17 +139,17 @@ def main():
         faiss_indexer = FAISSIndexer()
         
         for index_type in faiss_index_types:
-        try:
+            try:
                 print(f"\n🚀 Building FAISS {index_type} index...")
-            start_time = time.time()
-            
+                start_time = time.time()
+                
                 index_path = faiss_indexer.build_index(embeddings, chunks, dataset_name, index_type=index_type)
-            
-            elapsed = time.time() - start_time
+                
+                elapsed = time.time() - start_time
                 print(f"✅ Built FAISS {index_type} index: {index_path} ({elapsed:.2f}s)")
                 results[f"faiss_{index_type}"] = index_path
-            
-        except Exception as e:
+                
+            except Exception as e:
                 print(f"❌ Error building FAISS {index_type} index: {e}")
     
     # Summary
@@ -192,9 +192,9 @@ def main():
             for index_type in faiss_index_types:
                 if f"faiss_{index_type}" in results:
                     try:
-            distances, indices, chunks_retrieved = faiss_indexer.search(
+                        distances, indices, chunks_retrieved = faiss_indexer.search(
                             test_embedding, dataset_name, k=3, index_type=index_type
-            )
+                        )
                         print(f"✅ FAISS {index_type} test: {len(chunks_retrieved)} results")
                     except Exception as e:
                         print(f"❌ FAISS {index_type} test failed: {e}")

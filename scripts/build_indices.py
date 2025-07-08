@@ -3,11 +3,13 @@
 Index Building Script for RUMIR Project
 
 Builds BM25 (LanceDB/Tantivy) and FAISS indices from processed datasets.
+Default: Builds BM25 + IVFPQ indices (optimized for large-scale performance).
 
 Usage:
-    python scripts/build_indices.py --dataset trec-covid --all-types
-    python scripts/build_indices.py --dataset trec-covid --bm25-only
-    python scripts/build_indices.py --dataset trec-covid --faiss-only
+    python scripts/build_indices.py --dataset trec-covid              # BM25 + IVFPQ (default)
+    python scripts/build_indices.py --dataset trec-covid --all-types  # BM25 + FlatL2 + IVFPQ  
+    python scripts/build_indices.py --dataset trec-covid --bm25-only  # BM25 only
+    python scripts/build_indices.py --dataset trec-covid --faiss-only # IVFPQ only
 """
 
 import argparse
@@ -37,7 +39,7 @@ def main():
     parser.add_argument("--faiss-index-types", nargs="+", 
                        choices=["FlatL2", "IVFPQ"],
                        default=["FlatL2"],
-                       help="FAISS index types to build (default: FlatL2)")
+                       help="FAISS index types to build (default: IVFPQ only)")
     parser.add_argument("--faiss-all-types", action="store_true",
                        help="Build all FAISS index types (FlatL2 and IVFPQ)")
     parser.add_argument("--log-level", default="INFO",
@@ -60,7 +62,7 @@ def main():
         build_bm25 = False
         build_faiss = True
     else:
-        # Default: build both BM25 and FAISS (all types)
+        # Default: build BM25 and IVFPQ only (optimized for large-scale)
         build_bm25 = True
         build_faiss = True
     
@@ -70,8 +72,8 @@ def main():
     elif args.faiss_index_types != ["FlatL2"]:  # User explicitly specified types
         faiss_index_types = args.faiss_index_types
     else:
-        # Default case: build both FlatL2 and IVFPQ
-        faiss_index_types = ["FlatL2", "IVFPQ"]
+        # Default case: build only IVFPQ (better for large-scale performance)
+        faiss_index_types = ["IVFPQ"]
     
     dataset_name = args.dataset
     print(f"Building indices for dataset: {dataset_name}")
@@ -79,6 +81,8 @@ def main():
     print(f"FAISS: {build_faiss}")
     if build_faiss:
         print(f"FAISS index types: {faiss_index_types}")
+        if faiss_index_types == ["IVFPQ"]:
+            print(f"Note: Building IVFPQ only (optimized for large-scale performance)")
     print(f"Note: Using conditional chunking (only when >512 tokens)")
     
     # Check if processed data exists

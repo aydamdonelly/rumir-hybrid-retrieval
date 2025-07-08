@@ -148,16 +148,35 @@ class RUMIREvaluator:
                 
                 # Get retriever
                 # Check if this is a semantic-based retriever that needs index_type
-                semantic_based_retrievers = ["semantic", "rrf", "weighted_fusion_balanced", 
-                                           "weighted_fusion_bm25_heavy", "weighted_fusion_semantic_heavy"]
+                # Retrievers that internally depend on a SemanticRetriever and therefore need to
+                # know which FAISS index type (FlatL2 vs. IVFPQ) to use. If the user specifies one
+                # of these retrievers explicitly we still want to propagate the chosen index_type –
+                # otherwise they will default to FlatL2 and fail when only IVFPQ indices exist.
+                semantic_based_retrievers = [
+                    # Direct semantic variants
+                    "semantic",
+                    # Classic fusion relying on semantic results
+                    "rrf",
+                    # Weighted fusion variants
+                    "weighted_fusion_balanced",
+                    "weighted_fusion_bm25_heavy",
+                    "weighted_fusion_semantic_heavy",
+                    # Cross-encoder score-fusion variants
+                    "ce_score_fusion",
+                    "ce_score_fusion_bm25_heavy",
+                    "ce_score_fusion_semantic_heavy",
+                    # RRF-after-reranking variants
+                    "rrf_after_reranking",
+                    "rrf_after_reranking_bm25_heavy",
+                    "rrf_after_reranking_semantic_heavy",
+                ]
                 
                 if retriever_name == "semantic":
-                    # Special handling for semantic: create both FlatL2 and IVFPQ variants
-                    # Check which index types are available
+                    # Special handling for 'semantic': dynamically add both FlatL2 and IVFPQ variants
                     from ..indexing import FAISSIndexer
                     faiss_indexer = FAISSIndexer()
                     available_types = faiss_indexer.get_available_index_types(dataset_name)
-                    
+
                     for index_type in ["FlatL2", "IVFPQ"]:
                         if index_type in available_types:
                             variant_name = f"semantic_{index_type.lower()}"
@@ -168,7 +187,6 @@ class RUMIREvaluator:
                             logger.info(f"Initialized {variant_name} for {dataset_name}")
                         else:
                             logger.warning(f"Skipping semantic_{index_type.lower()}: {index_type} index not available")
-                    
                 elif retriever_name in semantic_based_retrievers:
                     # Hybrid methods use IVFPQ by default
                     retriever = retriever_registry.get_retriever(

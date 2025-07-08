@@ -39,6 +39,13 @@ class NVIDIACrossEncoder:
         # Session for connection reuse
         self.session = requests.Session()
         
+        # Timing statistics
+        self.timing_stats = {
+            "total_time": 0.0,
+            "total_passages": 0,
+            "batch_times": []
+        }
+        
         logger.info(f"NVIDIACrossEncoder initialized: {model_name}")
     
     def score_passages(self, query: str, passages: List[str], batch_size: int = 10) -> List[float]:
@@ -57,16 +64,30 @@ class NVIDIACrossEncoder:
             return []
         
         all_scores = []
+        query_start_time = time.time()
         
         # Process in batches to avoid API limits
         for i in range(0, len(passages), batch_size):
             batch_passages = passages[i:i + batch_size]
+            batch_start_time = time.time()
+            
             batch_scores = self._score_batch(query, batch_passages)
             all_scores.extend(batch_scores)
+            
+            batch_time = time.time() - batch_start_time
+            self.timing_stats["batch_times"].append({
+                "batch_size": len(batch_passages),
+                "time": batch_time,
+                "time_per_passage": batch_time / len(batch_passages)
+            })
             
             # Small delay to be respectful to API
             if i + batch_size < len(passages):
                 time.sleep(0.1)
+        
+        query_total_time = time.time() - query_start_time
+        self.timing_stats["total_time"] += query_total_time
+        self.timing_stats["total_passages"] += len(passages)
         
         return all_scores
     
@@ -106,6 +127,29 @@ class NVIDIACrossEncoder:
             logger.error(f"NVIDIA API error: {e}")
             # Return zero scores on error
             return [0.0] * len(passages)
+    
+    def get_timing_stats(self) -> Dict[str, Any]:
+        """Get timing statistics."""
+        if self.timing_stats["total_passages"] == 0:
+            return {"avg_time_per_100_passages": 0.0, "total_queries": 0}
+        
+        avg_time_per_passage = self.timing_stats["total_time"] / self.timing_stats["total_passages"]
+        avg_time_per_100 = avg_time_per_passage * 100
+        
+        return {
+            "avg_time_per_100_passages": avg_time_per_100,
+            "total_time": self.timing_stats["total_time"],
+            "total_passages": self.timing_stats["total_passages"],
+            "avg_time_per_passage": avg_time_per_passage
+        }
+    
+    def reset_timing_stats(self):
+        """Reset timing statistics."""
+        self.timing_stats = {
+            "total_time": 0.0,
+            "total_passages": 0,
+            "batch_times": []
+        }
     
     def score_query_results(self, query: str, results: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """
@@ -167,6 +211,13 @@ class MiniLMCrossEncoder:
         self.model.to(self.device)
         self.model.eval()
         
+        # Timing statistics
+        self.timing_stats = {
+            "total_time": 0.0,
+            "total_passages": 0,
+            "batch_times": []
+        }
+        
         logger.info("MiniLM Cross-Encoder loaded successfully")
     
     def score_passages(self, query: str, passages: List[str], batch_size: int = 16) -> List[float]:
@@ -185,12 +236,26 @@ class MiniLMCrossEncoder:
             return []
         
         all_scores = []
+        query_start_time = time.time()
         
         # Process in batches
         for i in range(0, len(passages), batch_size):
             batch_passages = passages[i:i + batch_size]
+            batch_start_time = time.time()
+            
             batch_scores = self._score_batch(query, batch_passages)
             all_scores.extend(batch_scores)
+            
+            batch_time = time.time() - batch_start_time
+            self.timing_stats["batch_times"].append({
+                "batch_size": len(batch_passages),
+                "time": batch_time,
+                "time_per_passage": batch_time / len(batch_passages)
+            })
+        
+        query_total_time = time.time() - query_start_time
+        self.timing_stats["total_time"] += query_total_time
+        self.timing_stats["total_passages"] += len(passages)
         
         return all_scores
     
@@ -244,6 +309,29 @@ class MiniLMCrossEncoder:
             logger.error(f"MiniLM scoring error: {e}")
             # Return zero scores on error
             return [0.0] * len(passages)
+    
+    def get_timing_stats(self) -> Dict[str, Any]:
+        """Get timing statistics."""
+        if self.timing_stats["total_passages"] == 0:
+            return {"avg_time_per_100_passages": 0.0, "total_queries": 0}
+        
+        avg_time_per_passage = self.timing_stats["total_time"] / self.timing_stats["total_passages"]
+        avg_time_per_100 = avg_time_per_passage * 100
+        
+        return {
+            "avg_time_per_100_passages": avg_time_per_100,
+            "total_time": self.timing_stats["total_time"],
+            "total_passages": self.timing_stats["total_passages"],
+            "avg_time_per_passage": avg_time_per_passage
+        }
+    
+    def reset_timing_stats(self):
+        """Reset timing statistics."""
+        self.timing_stats = {
+            "total_time": 0.0,
+            "total_passages": 0,
+            "batch_times": []
+        }
     
     def score_query_results(self, query: str, results: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """
@@ -333,6 +421,26 @@ class CrossEncoderEvaluator:
                 logger.error(f"MiniLM scoring failed: {e}")
         
         return scored_results
+    
+    def get_timing_stats(self) -> Dict[str, Any]:
+        """Get timing statistics from all cross-encoders."""
+        timing_stats = {}
+        
+        if self.use_nvidia and self.nvidia_encoder:
+            timing_stats["nvidia"] = self.nvidia_encoder.get_timing_stats()
+        
+        if self.use_minilm and self.minilm_encoder:
+            timing_stats["minilm"] = self.minilm_encoder.get_timing_stats()
+        
+        return timing_stats
+    
+    def reset_timing_stats(self):
+        """Reset timing statistics for all cross-encoders."""
+        if self.use_nvidia and self.nvidia_encoder:
+            self.nvidia_encoder.reset_timing_stats()
+        
+        if self.use_minilm and self.minilm_encoder:
+            self.minilm_encoder.reset_timing_stats()
     
     def compute_separate_scores(self, results: Dict[str, List[Dict[str, Any]]]) -> Dict[str, Any]:
         """

@@ -88,11 +88,14 @@ INDEXING_CONFIG = {
     
     # FAISS IVFPQ settings for large-scale datasets
     "faiss_ivfpq_enabled": True,  # Enable IVFPQ index building
-    "faiss_ivfpq_nlist": 1024,  # Number of Voronoi cells (clusters)
+    "faiss_ivfpq_nlist": 1024,  # Number of Voronoi cells (clusters) - WILL BE OVERRIDDEN
     "faiss_ivfpq_m": 8,  # Number of subquantizers
     "faiss_ivfpq_nbits": 8,  # Number of bits per subquantizer
-    "faiss_ivfpq_nprobe": 64,  # Number of cells to search at query time
+    "faiss_ivfpq_nprobe": 64,  # Number of cells to search at query time - WILL BE OVERRIDDEN
     "faiss_default_index_type": "FlatL2",  # Default index type (FlatL2 or IVFPQ)
+    
+    # Adaptive IVFPQ parameters (will override above based on dataset size)
+    "faiss_ivfpq_adaptive": True,  # Use adaptive parameters based on dataset size
 }
 
 # Retrieval configuration
@@ -132,4 +135,47 @@ RETRIEVAL_CONFIG = {
 
 # Ensure indexing directories exist
 for dir_path in [INDEXING_CONFIG["bm25_index_dir"], INDEXING_CONFIG["faiss_index_dir"]]:
-    dir_path.mkdir(parents=True, exist_ok=True) 
+    dir_path.mkdir(parents=True, exist_ok=True)
+
+def get_adaptive_ivfpq_params(n_vectors: int, embedding_dim: int = 384) -> Dict[str, int]:
+    """
+    Get adaptive IVFPQ parameters based on dataset size.
+    
+    Args:
+        n_vectors: Number of vectors in the dataset
+        embedding_dim: Embedding dimension (for m parameter)
+        
+    Returns:
+        Dictionary with optimized IVFPQ parameters
+    """
+    import math
+    
+    if not INDEXING_CONFIG.get("faiss_ivfpq_adaptive", True):
+        # Return fixed parameters if adaptive is disabled
+        return {
+            "nlist": INDEXING_CONFIG["faiss_ivfpq_nlist"],
+            "nprobe": INDEXING_CONFIG["faiss_ivfpq_nprobe"],
+            "m": INDEXING_CONFIG["faiss_ivfpq_m"],
+            "nbits": INDEXING_CONFIG["faiss_ivfpq_nbits"]
+        }
+    
+    # Calculate nlist: 2 * sqrt(N), with reasonable bounds
+    sqrt_n = int(math.sqrt(n_vectors))
+    nlist = max(64, min(4096, 2 * sqrt_n))
+    
+    # Calculate nprobe: 15% of nlist for good recall/speed balance
+    nprobe = max(16, min(512, nlist // 7))  # ~15%
+    
+    # Calculate m: should divide embedding_dim evenly
+    possible_m = [i for i in [4, 8, 16, 32, 64] if embedding_dim % i == 0]
+    m = 8 if 8 in possible_m else (possible_m[0] if possible_m else 8)
+    
+    # nbits: 8 is usually fine
+    nbits = 8
+    
+    return {
+        "nlist": nlist,
+        "nprobe": nprobe,
+        "m": m,
+        "nbits": nbits
+    } 

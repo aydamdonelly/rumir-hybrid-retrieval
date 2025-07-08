@@ -64,7 +64,7 @@ class SemanticRetriever(BaseRetriever):
                     f"Please run: python scripts/build_indices.py --dataset {dataset_name} --faiss-index-types {self.index_type}"
                 )
             else:
-                raise ValueError(
+            raise ValueError(
                     f"No FAISS indices found for {dataset_name}. "
                     f"Please run: python scripts/build_indices.py --dataset {dataset_name} --faiss-all-types"
                 )

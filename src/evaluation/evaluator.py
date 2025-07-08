@@ -176,8 +176,8 @@ class RUMIREvaluator:
                     logger.info(f"Initialized {retriever_name} for {dataset_name} (using {hybrid_index_type})")
                 else:
                     retriever = retriever_registry.get_retriever(retriever_name, dataset_name)
-                    retrievers[retriever_name] = retriever
-                    logger.info(f"Initialized {retriever_name} for {dataset_name}")
+                retrievers[retriever_name] = retriever
+                logger.info(f"Initialized {retriever_name} for {dataset_name}")
                 
             except Exception as e:
                 logger.error(f"Failed to initialize {retriever_name} for {dataset_name}: {e}")
@@ -301,6 +301,10 @@ class RUMIREvaluator:
         """
         logger.info("Starting comprehensive multi-dataset evaluation...")
         
+        # Reset cross-encoder timing stats at the start
+        if self.use_cross_encoders and self.cross_encoder_evaluator:
+            self.cross_encoder_evaluator.reset_timing_stats()
+        
         all_results = {}
         
         # Evaluate each dataset
@@ -352,14 +356,22 @@ class RUMIREvaluator:
         except Exception as e:
             logger.warning(f"Could not clear semantic retriever cache: {e}")
         
+        # Collect cross-encoder timing statistics
+        ce_timing_stats = {}
+        if self.use_cross_encoders and self.cross_encoder_evaluator:
+            ce_timing_stats = self.cross_encoder_evaluator.get_timing_stats()
+        
         # Create clean output format
         evaluation_results = self._create_clean_output(all_results, k_values)
+        
+        # Add timing stats to results
+        evaluation_results["cross_encoder_timing"] = ce_timing_stats
         
         # Save results
         self._save_clean_results(evaluation_results, k_values)
         
-        # Display summary
-        self._display_clean_summary(evaluation_results, k_values)
+        # Display summary with timing
+        self._display_clean_summary(evaluation_results, k_values, ce_timing_stats)
         
         return evaluation_results
     
@@ -635,7 +647,7 @@ class RUMIREvaluator:
         logger.info(f"  Summary: {summary_file}")
         logger.info(f"  Detailed: {detailed_file}")
     
-    def _display_clean_summary(self, results: Dict[str, Any], k_values: List[int]):
+    def _display_clean_summary(self, results: Dict[str, Any], k_values: List[int], ce_timing_stats: Dict[str, Any]):
         """Display clean evaluation summary."""
         print(f"\n{'='*80}")
         print(f"RUMIR EVALUATION RESULTS")
@@ -665,6 +677,17 @@ class RUMIREvaluator:
         
         print(f"\n✅ Evaluation complete!")
         print(f"Files saved to: {self.output_dir}")
+        
+        if ce_timing_stats:
+            print(f"\n📊 CROSS-ENCODER TIMING STATS")
+            print(f"{'-'*100}")
+            
+            for method_name, stats in ce_timing_stats.items():
+                print(f"\n🔍 {method_name.upper()} Cross-Encoder")
+                print(f"Average time per 100 chunks: {stats['avg_time_per_100_passages']:.3f}s")
+                print(f"Total time: {stats['total_time']:.3f}s")
+                print(f"Total passages processed: {stats['total_passages']:,}")
+                print(f"Average time per passage: {stats['avg_time_per_passage']:.4f}s")
     
     def compare_methods(self, 
                        query: str, 
@@ -776,7 +799,7 @@ class RUMIREvaluator:
                     print(f"   CE Scores: {', '.join(ce_info)}")
                 print()
         
-        print(f"{'='*80}")
+        print(f"{'='*80}") 
     
     def _log_memory_usage(self, context: str = ""):
         """Log current memory usage."""

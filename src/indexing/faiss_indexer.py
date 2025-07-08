@@ -49,7 +49,9 @@ class FAISSIndexer:
             self.gpu_available = False
             self.use_gpu = False
             
-        logger.info(f"FAISSIndexer initialized: FlatL2")
+        # The index type is not yet known at construction time.
+        # Log a neutral message to avoid confusion in downstream logs.
+        logger.info("FAISSIndexer initialized (no index loaded yet)")
         logger.info(f"Index directory: {self.index_dir}")
         logger.info(f"GPU acceleration: {self.use_gpu} (available: {self.gpu_available})")
     

@@ -92,7 +92,7 @@ INDEXING_CONFIG = {
     "faiss_ivfpq_m": 8,  # Number of subquantizers
     "faiss_ivfpq_nbits": 8,  # Number of bits per subquantizer
     "faiss_ivfpq_nprobe": 128,  # Number of cells to search at query time
-    "faiss_default_index_type": "FlatL2",  # Default index type (FlatL2 or IVFPQ)
+    "faiss_default_index_type": "IVFPQ",  # Default index type (FlatL2 or IVFPQ)
 }
 
 # Retrieval configuration

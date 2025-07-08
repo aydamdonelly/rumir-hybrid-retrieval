@@ -593,12 +593,11 @@ class RUMIREvaluator:
                 
                 summary_data.append(summary_entry)
                 
-                # Create detailed entry
+                # Create detailed entry (without cross-encoder stats to reduce file size)
                 detailed_method = {
                     "method_name": clean_method_name,
                     "metrics": {metric: f"{score:.4f}" for metric, score in metrics.items() 
                                if any(f"@{k_val}" in metric for k_val in k_values)},
-                    "cross_encoder_stats": ce_stats,
                     "timing": {
                         "total_time": metrics.get("total_time", 0),
                         "avg_time_per_query": metrics.get("avg_time_per_query", 0),
@@ -608,7 +607,8 @@ class RUMIREvaluator:
                 
                 detailed_data[dataset_name]["methods"][method_name] = detailed_method
             
-            # Skip per-query details to reduce file size - only keep metrics @ k values
+            # Skip per-query details and cross-encoder stats to reduce file size - only keep metrics @ k values
+            # Cross-encoder scores are still available in the summary format
         
         return {
             "evaluation_date": datetime.now().isoformat(),

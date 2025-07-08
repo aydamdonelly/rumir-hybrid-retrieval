@@ -11,7 +11,7 @@ import numpy as np
 
 import faiss
 
-from ..config import INDEXING_CONFIG, get_adaptive_ivfpq_params
+from ..config import INDEXING_CONFIG
 
 logger = logging.getLogger(__name__)
 
@@ -95,14 +95,13 @@ class FAISSIndexer:
             # Simple FlatL2 index (exact search)
             index = faiss.IndexFlatL2(embedding_dim)
         elif index_type == "IVFPQ":
-            # Get adaptive IVFPQ parameters
-            adaptive_params = get_adaptive_ivfpq_params(n_samples, embedding_dim)
-            nlist = adaptive_params["nlist"]
-            m = adaptive_params["m"]
-            nbits = adaptive_params["nbits"]
-            nprobe = adaptive_params["nprobe"]
+            # Use fixed IVFPQ parameters from config
+            nlist = INDEXING_CONFIG["faiss_ivfpq_nlist"]
+            m = INDEXING_CONFIG["faiss_ivfpq_m"]
+            nbits = INDEXING_CONFIG["faiss_ivfpq_nbits"]
+            nprobe = INDEXING_CONFIG["faiss_ivfpq_nprobe"]
             
-            logger.info(f"Creating IVFPQ index with adaptive parameters:")
+            logger.info(f"Creating IVFPQ index with parameters:")
             logger.info(f"  nlist={nlist}, m={m}, nbits={nbits}, nprobe={nprobe}")
             logger.info(f"  (dataset size: {n_samples:,} vectors)")
             

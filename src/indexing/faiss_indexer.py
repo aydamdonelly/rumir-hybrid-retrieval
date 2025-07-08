@@ -11,7 +11,7 @@ import numpy as np
 
 import faiss
 
-from ..config import INDEXING_CONFIG
+from ..config import INDEXING_CONFIG, get_adaptive_ivfpq_params
 
 logger = logging.getLogger(__name__)
 
@@ -95,12 +95,16 @@ class FAISSIndexer:
             # Simple FlatL2 index (exact search)
             index = faiss.IndexFlatL2(embedding_dim)
         elif index_type == "IVFPQ":
-            # IVFPQ index for large-scale approximate search
-            nlist = min(INDEXING_CONFIG["faiss_ivfpq_nlist"], int(np.sqrt(n_samples)))
-            m = INDEXING_CONFIG["faiss_ivfpq_m"]
-            nbits = INDEXING_CONFIG["faiss_ivfpq_nbits"]
+            # Get adaptive IVFPQ parameters
+            adaptive_params = get_adaptive_ivfpq_params(n_samples, embedding_dim)
+            nlist = adaptive_params["nlist"]
+            m = adaptive_params["m"]
+            nbits = adaptive_params["nbits"]
+            nprobe = adaptive_params["nprobe"]
             
-            logger.info(f"Creating IVFPQ index with nlist={nlist}, m={m}, nbits={nbits}")
+            logger.info(f"Creating IVFPQ index with adaptive parameters:")
+            logger.info(f"  nlist={nlist}, m={m}, nbits={nbits}, nprobe={nprobe}")
+            logger.info(f"  (dataset size: {n_samples:,} vectors)")
             
             # Create quantizer
             quantizer = faiss.IndexFlatL2(embedding_dim)
@@ -113,7 +117,7 @@ class FAISSIndexer:
             index.train(embeddings)
             
             # Set nprobe for search
-            index.nprobe = INDEXING_CONFIG["faiss_ivfpq_nprobe"]
+            index.nprobe = nprobe
         else:
             raise ValueError(f"Unsupported index type: {index_type}. Use 'FlatL2' or 'IVFPQ'")
             
@@ -260,7 +264,7 @@ class FAISSIndexer:
         """
         # Load index if not already loaded
         index, chunks, metadata = self.load_index(dataset_name, index_type)
-        
+            
         # Use the cached search method
         distances, indices = self.search_with_cached_index(query_embeddings, index, k)
         
@@ -354,7 +358,7 @@ class FAISSIndexer:
         
         Args:
             dataset_name: Optional dataset filter
-            
+        
         Returns:
             List of index names
         """

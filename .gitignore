@@ -5,3 +5,5 @@ rumir_venv
 datasets
 /embeddings
 results
+__pycache__/
+*.pyc

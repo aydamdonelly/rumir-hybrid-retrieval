@@ -15,15 +15,15 @@ A comprehensive information retrieval research framework implementing multiple r
   - **FlatL2**: Exact search for smaller datasets
   - **IVFPQ**: Approximate search for large-scale datasets
 - **Hybrid Methods** (use IVFPQ by default for optimal large-scale performance):
-  - **Reciprocal Rank Fusion (RRF)**: Classic fusion combining BM25 and semantic search
+- **Reciprocal Rank Fusion (RRF)**: Classic fusion combining BM25 and semantic search
   - **Weighted Fusion**: Score combination with configurable weights and normalization
-    - Balanced (0.5/0.5) with robust normalization
-    - BM25-heavy (0.7/0.3) with robust normalization
-    - Semantic-heavy (0.3/0.7) with robust normalization
-    - Multiple normalization methods available: robust min-max, z-score, rank-based, softmax, etc.
+  - Balanced (0.5/0.5) with robust normalization
+  - BM25-heavy (0.7/0.3) with robust normalization
+  - Semantic-heavy (0.3/0.7) with robust normalization
+  - Multiple normalization methods available: robust min-max, z-score, rank-based, softmax, etc.
 - **Cross-Encoder Methods** (use IVFPQ by default):
   - **Threshold Replacement**: Cross-encoder guided replacement of weak semantic results with strong BM25 results
-  - **Cross-Encoder Reranking**: Any base method can be reranked using cross-encoder scores
+- **Cross-Encoder Reranking**: Any base method can be reranked using cross-encoder scores
   - **CE Score Fusion**: Takes highest cross-encoder scores from BM25 and semantic results
     - Balanced (100/100)
     - BM25-heavy (1000/100) for large-scale BM25 exploration

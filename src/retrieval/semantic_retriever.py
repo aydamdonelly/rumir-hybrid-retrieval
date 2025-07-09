@@ -395,24 +395,48 @@ class SemanticRetriever(BaseRetriever):
         Returns:
             Retriever metadata
         """
-        try:
-            index_info = self.faiss_indexer.get_index_info(self.dataset_name, self.index_type)
-        except:
-            index_info = {"error": "Could not load index info"}
+        if self.index_type == "LanceDB":
+            try:
+                index_info = self.vector_indexer.get_table_info(self.dataset_name)
+            except:
+                index_info = {"error": "Could not load LanceDB table info"}
             
-        return {
-            "retriever_type": "Semantic",
-            "dataset_name": self.dataset_name,
-            "embedding_model": self.embedder.model_name,
-            "embedding_dimension": self.embedder.get_embedding_dim(),
-            "index_type": self.index_type,
-            "index_info": index_info,
-            "features": {
-                "dense_retrieval": True,
-                "semantic_similarity": True,
-                "batch_search": True,
-                "gpu_acceleration": self.faiss_indexer.use_gpu,
-                "normalized_embeddings": True,
-                "shared_index_cache": True
+            return {
+                "retriever_type": "Semantic",
+                "dataset_name": self.dataset_name,
+                "embedding_model": self.embedder.model_name,
+                "embedding_dimension": self.embedder.get_embedding_dim(),
+                "index_type": self.index_type,
+                "index_info": index_info,
+                "features": {
+                    "dense_retrieval": True,
+                    "semantic_similarity": True,
+                    "batch_search": True,
+                    "gpu_acceleration": False,  # LanceDB doesn't use GPU
+                    "normalized_embeddings": True,
+                    "shared_index_cache": True,
+                    "lancedb_backend": True
+                }
             }
-        } 
+        else:
+            try:
+                index_info = self.faiss_indexer.get_index_info(self.dataset_name, self.index_type)
+            except:
+                index_info = {"error": "Could not load FAISS index info"}
+                
+            return {
+                "retriever_type": "Semantic",
+                "dataset_name": self.dataset_name,
+                "embedding_model": self.embedder.model_name,
+                "embedding_dimension": self.embedder.get_embedding_dim(),
+                "index_type": self.index_type,
+                "index_info": index_info,
+                "features": {
+                    "dense_retrieval": True,
+                    "semantic_similarity": True,
+                    "batch_search": True,
+                    "gpu_acceleration": self.faiss_indexer.use_gpu,
+                    "normalized_embeddings": True,
+                    "shared_index_cache": True
+                }
+            } 

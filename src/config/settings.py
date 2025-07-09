@@ -88,8 +88,8 @@ INDEXING_CONFIG = {
     
     # FAISS IVFPQ settings for large-scale datasets
     "faiss_ivfpq_enabled": True,  # Enable IVFPQ index building
-    "faiss_ivfpq_nlist": 1024,  # Number of Voronoi cells (clusters)
-    "faiss_ivfpq_m": 8,  # Number of subquantizers
+    "faiss_ivfpq_nlist": 4096,  # Number of Voronoi cells (clusters)
+    "faiss_ivfpq_m": 32,  # Number of subquantizers
     "faiss_ivfpq_nbits": 8,  # Number of bits per subquantizer
     "faiss_ivfpq_nprobe": 128,  # Number of cells to search at query time
     "faiss_default_index_type": "IVFPQ",  # Default index type (FlatL2 or IVFPQ)

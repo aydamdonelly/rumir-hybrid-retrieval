@@ -25,7 +25,15 @@ class LanceDBVectorIndexer:
         """Initialise the indexer and open (or create) the LanceDB database."""
         self.db_uri = db_uri or INDEXING_CONFIG["lancedb_uri"]
         self.db = lancedb.connect(self.db_uri)
+        
+        # Load IVFPQ parameters from config
+        self.nlist = INDEXING_CONFIG.get("faiss_ivfpq_nlist", 1024)
+        self.m = INDEXING_CONFIG.get("faiss_ivfpq_m", 8)
+        self.nbits = INDEXING_CONFIG.get("faiss_ivfpq_nbits", 8)
+        self.nprobe = INDEXING_CONFIG.get("faiss_ivfpq_nprobe", 128)
+        
         logger.info(f"LanceDBVectorIndexer connected to {self.db_uri}")
+        logger.info(f"IVFPQ parameters: nlist={self.nlist}, m={self.m}, nbits={self.nbits}, nprobe={self.nprobe}")
 
     # ---------------------------------------------------------------------
     # Table helpers
@@ -92,15 +100,19 @@ class LanceDBVectorIndexer:
 
         table = self.db.create_table(table_name, data=records)
 
-        # Create vector index – use cosine metric which is common for
-        # L2-normalised Granite embeddings (cosine distance = 1 − cosine sim).
-        logger.info("Creating LanceDB vector index (metric=cosine, nsub=16)")
+        # Create vector index using IVFPQ parameters from config
+        # LanceDB uses num_partitions (equivalent to nlist) and num_sub_vectors (equivalent to m)
+        logger.info(f"Creating LanceDB IVF_PQ index with parameters from config:")
+        logger.info(f"  num_partitions={self.nlist} (nlist), num_sub_vectors={self.m} (m)")
+        
         table.create_index(
             "vector",
             metric="cosine",
-            num_partitions=256,  # analogous to nlist
-            num_sub_vectors=16,  # PQ partitions (defaults reasonable)
+            num_partitions=self.nlist,    # equivalent to FAISS nlist
+            num_sub_vectors=self.m,        # equivalent to FAISS m (subquantizers)
             replace=True,
+            # Note: LanceDB doesn't expose nbits parameter directly, it uses default 8 bits
+            # which matches our config
         )
 
         logger.info(
@@ -130,11 +142,18 @@ class LanceDBVectorIndexer:
         query_embedding: np.ndarray,
         dataset_name: str,
         k: int = 10,
+        nprobe: int = None,
     ) -> List[Dict[str, Any]]:
         """Search the table for nearest neighbours.
 
         Returns list of records ordered by similarity (cosine). Each record
         includes the *_distance* key returned by LanceDB.
+        
+        Args:
+            query_embedding: Query vector
+            dataset_name: Dataset name
+            k: Number of results
+            nprobe: Number of partitions to search (default from config)
         """
         if query_embedding.ndim == 2 and query_embedding.shape[0] == 1:
             query_embedding = query_embedding[0]
@@ -142,8 +161,20 @@ class LanceDBVectorIndexer:
             raise ValueError("query_embedding must be a 1-D vector or (1, d) array")
         query_embedding = query_embedding.astype(np.float32).tolist()
 
+        # Use nprobe from config if not specified
+        if nprobe is None:
+            nprobe = self.nprobe
+
         table = self.open_table(dataset_name)
-        results = table.search(query_embedding).metric("cosine").limit(k).to_list()
+        
+        # LanceDB uses nprobes parameter for IVF search
+        results = (table.search(query_embedding)
+                  .metric("cosine")
+                  .limit(k)
+                  .nprobes(nprobe)  # Set number of partitions to search
+                  .to_list())
+        
+        logger.debug(f"LanceDB search with nprobes={nprobe}, returned {len(results)} results")
         return results
 
     def get_table_info(self, dataset_name: str) -> Dict[str, Any]:
@@ -152,4 +183,10 @@ class LanceDBVectorIndexer:
             "table_name": table.name,
             "num_rows": table.count_rows(),
             "schema": str(table.schema),
+            "index_params": {
+                "nlist": self.nlist,
+                "m": self.m,
+                "nprobe": self.nprobe,
+                "metric": "cosine"
+            }
         } 

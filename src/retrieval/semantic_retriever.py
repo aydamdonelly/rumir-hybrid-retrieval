@@ -141,21 +141,30 @@ class SemanticRetriever(BaseRetriever):
             
             if self.index_type == "LanceDB":
                 # LanceDB search returns list of dicts with _distance
-                records = self.vector_indexer.search(query_embedding, self.dataset_name, k=top_k)
+                # Pass nprobe if configured for IVFPQ-like behavior
+                nprobe = kwargs.get("nprobe", None)
+                records = self.vector_indexer.search(query_embedding, self.dataset_name, k=top_k, nprobe=nprobe)
 
                 # Convert LanceDB results to standard format
                 results = []
                 for rank, rec in enumerate(records, 1):
-                    distance = rec.get("_distance", 0.0)
-                    similarity = 1.0 - distance  # cosine distance -> similarity
+                    cosine_distance = rec.get("_distance", 0.0)
+                    # For L2-normalized embeddings:
+                    # cosine_distance = 1 - cosine_similarity
+                    # L2_distance^2 = 2(1 - cosine_similarity) = 2 * cosine_distance
+                    # L2_distance = sqrt(2 * cosine_distance)
+                    # To match FAISS's similarity score calculation:
+                    l2_distance = np.sqrt(2 * cosine_distance)
+                    similarity_score = 1.0 / (1.0 + l2_distance)
 
                     results.append(
                         {
                             "chunk_id": rec["chunk_id"],
                             "doc_id": rec["doc_id"],
                             "text": rec.get("text", ""),
-                            "score": similarity,
-                            "lance_distance": distance,
+                            "score": similarity_score,
+                            "cosine_distance": cosine_distance,
+                            "l2_distance": l2_distance,
                             "rank": rank,
                             "retriever_type": "semantic",
                             "index_type": "LanceDB",

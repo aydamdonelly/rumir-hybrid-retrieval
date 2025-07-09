@@ -1,0 +1,132 @@
+{
+  "evaluation_date": "2025-07-09T05:10:21.376861",
+  "detailed_results": {
+    "hotpotqa": {
+      "dataset_info": {
+        "dataset": "hotpotqa",
+        "beir_name": "hotpotqa",
+        "total_queries": 200,
+        "top_k": 100,
+        "k_values": [
+          10,
+          20,
+          100
+        ]
+      },
+      "methods": {
+        "bm25": {
+          "method_name": "BM25",
+          "metrics": {
+            "MRR@10": "0.7636",
+            "MRR@20": "0.7661",
+            "MRR@100": "0.7676",
+            "NDCG@10": "0.5634",
+            "NDCG@20": "0.5809",
+            "NDCG@100": "0.5962",
+            "Precision@10": "0.1100",
+            "Precision@20": "0.0607",
+            "Precision@100": "0.0135",
+            "Recall@10": "0.5500",
+            "Recall@20": "0.6075",
+            "Recall@100": "0.6725",
+            "Recall_Doc@10": "0.5500",
+            "Recall_Doc@20": "0.6075",
+            "Recall_Doc@100": "0.6725",
+            "Recall_Chunk@10": "0.5500",
+            "Recall_Chunk@20": "0.6075",
+            "Recall_Chunk@100": "0.6725"
+          },
+          "timing": {
+            "total_time": 27.987361431121826,
+            "avg_time_per_query": 0.13993680715560913,
+            "queries_per_second": 7.146082723525372
+          }
+        },
+        "semantic_ivfpq": {
+          "method_name": "Semantic (IVFPQ)",
+          "metrics": {
+            "MRR@10": "0.5315",
+            "MRR@20": "0.5336",
+            "MRR@100": "0.5364",
+            "NDCG@10": "0.3889",
+            "NDCG@20": "0.3981",
+            "NDCG@100": "0.4230",
+            "Precision@10": "0.0795",
+            "Precision@20": "0.0428",
+            "Precision@100": "0.0109",
+            "Recall@10": "0.3975",
+            "Recall@20": "0.4275",
+            "Recall@100": "0.5425",
+            "Recall_Doc@10": "0.3975",
+            "Recall_Doc@20": "0.4275",
+            "Recall_Doc@100": "0.5425",
+            "Recall_Chunk@10": "0.3975",
+            "Recall_Chunk@20": "0.4275",
+            "Recall_Chunk@100": "0.5425"
+          },
+          "timing": {
+            "total_time": 1.631575584411621,
+            "avg_time_per_query": 0.008157877922058106,
+            "queries_per_second": 122.58089782100043
+          }
+        },
+        "rrf": {
+          "method_name": "Hybrid (RRF)",
+          "metrics": {
+            "MRR@10": "0.7323",
+            "MRR@20": "0.7343",
+            "MRR@100": "0.7357",
+            "NDCG@10": "0.5609",
+            "NDCG@20": "0.5725",
+            "NDCG@100": "0.5879",
+            "Precision@10": "0.1170",
+            "Precision@20": "0.0623",
+            "Precision@100": "0.0138",
+            "Recall@10": "0.5850",
+            "Recall@20": "0.6225",
+            "Recall@100": "0.6900",
+            "Recall_Doc@10": "0.5850",
+            "Recall_Doc@20": "0.6225",
+            "Recall_Doc@100": "0.6900",
+            "Recall_Chunk@10": "0.5850",
+            "Recall_Chunk@20": "0.6225",
+            "Recall_Chunk@100": "0.6900"
+          },
+          "timing": {
+            "total_time": 32.95569467544556,
+            "avg_time_per_query": 0.16477847337722779,
+            "queries_per_second": 6.068753882132998
+          }
+        },
+        "ce_score_fusion": {
+          "method_name": "CE Score Fusion (100/100)",
+          "metrics": {
+            "MRR@10": "0.8968",
+            "MRR@20": "0.8971",
+            "MRR@100": "0.8975",
+            "NDCG@10": "0.6914",
+            "NDCG@20": "0.6959",
+            "NDCG@100": "0.7045",
+            "Precision@10": "0.1350",
+            "Precision@20": "0.0690",
+            "Precision@100": "0.0146",
+            "Recall@10": "0.6750",
+            "Recall@20": "0.6900",
+            "Recall@100": "0.7275",
+            "Recall_Doc@10": "0.6750",
+            "Recall_Doc@20": "0.6900",
+            "Recall_Doc@100": "0.7275",
+            "Recall_Chunk@10": "0.6750",
+            "Recall_Chunk@20": "0.6900",
+            "Recall_Chunk@100": "0.7275"
+          },
+          "timing": {
+            "total_time": 76.15345549583435,
+            "avg_time_per_query": 0.3807672774791718,
+            "queries_per_second": 2.6262760986721103
+          }
+        }
+      }
+    }
+  }
+}

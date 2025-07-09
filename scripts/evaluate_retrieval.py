@@ -113,6 +113,10 @@ def main():
                        default=None,
                        help="Type of FAISS index to use (default: from config)")
     
+    # FAISS search parameters
+    parser.add_argument("--nprobes", type=int, default=None,
+                       help="Override IVFPQ nprobe value at search time (e.g. 8–512)")
+    
     # Evaluation modes
     parser.add_argument("--query", type=str,
                        help="Single query for comparison analysis")
@@ -186,6 +190,8 @@ def main():
         print(f"  - MiniLM local: ✓")
     if args.faiss_index_type:
         print(f"FAISS index type: {args.faiss_index_type}")
+    if args.nprobes:
+        print(f"FAISS nprobe: {args.nprobes}")
     print(f"{'='*60}")
     
     try:
@@ -196,7 +202,8 @@ def main():
             nvidia_api_key=nvidia_api_key,
             use_cross_encoders=use_cross_encoders,
             faiss_index_type=args.faiss_index_type,
-            output_dir=args.output_dir
+            output_dir=args.output_dir,
+            nprobe_override=args.nprobes
         )
         
         if args.compare_only:

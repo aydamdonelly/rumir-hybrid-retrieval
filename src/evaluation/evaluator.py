@@ -34,7 +34,8 @@ class RUMIREvaluator:
                  nvidia_api_key: str = None,
                  use_cross_encoders: bool = True,
                  faiss_index_type: str = None,
-                 output_dir: Path = None):
+                 output_dir: Path = None,
+                 nprobe_override: int = None):
         """
         Initialize RUMIR evaluator.
         
@@ -45,6 +46,7 @@ class RUMIREvaluator:
             use_cross_encoders: Whether to use cross-encoders for scoring
             faiss_index_type: Type of FAISS index to use ("FlatL2" or "IVFPQ", default from config)
             output_dir: Directory to save evaluation results
+            nprobe_override: Optional runtime override for IVFPQ nprobe
         """
         # Handle single dataset vs multiple datasets
         if isinstance(dataset_names, str):
@@ -54,6 +56,17 @@ class RUMIREvaluator:
             
         self.use_cross_encoders = use_cross_encoders
         self.faiss_index_type = faiss_index_type
+        
+        # Apply runtime override for IVFPQ nprobe if provided
+        if nprobe_override is not None:
+            try:
+                from ..config import INDEXING_CONFIG
+                old_val = INDEXING_CONFIG.get("faiss_ivfpq_nprobe", "unset")
+                INDEXING_CONFIG["faiss_ivfpq_nprobe"] = nprobe_override
+                logger.info(f"Overriding FAISS IVFPQ nprobe: {old_val} -> {nprobe_override}")
+            except Exception as e:
+                logger.warning(f"Could not apply nprobe override ({e})")
+        self.nprobe_override = nprobe_override
         
         # Setup output directory
         if len(self.dataset_names) == 1:

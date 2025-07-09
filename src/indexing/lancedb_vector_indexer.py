@@ -85,20 +85,67 @@ class LanceDBVectorIndexer:
             logger.info(f"Dropping existing LanceDB table {table_name}")
             self.db.drop_table(table_name)
 
-        # Prepare records – store only required fields to keep table lean
-        records = []
-        for idx, (embedding, chunk) in enumerate(zip(embeddings, chunks)):
-            records.append(
-                {
-                    "id": idx,
-                    "chunk_id": chunk["chunk_id"],
-                    "doc_id": chunk["doc_id"],
-                    "text": chunk["text"],
-                    "vector": embedding.tolist(),
-                }
-            )
-
-        table = self.db.create_table(table_name, data=records)
+        # For large datasets, create table in batches to avoid memory issues
+        num_vectors = len(embeddings)
+        batch_size = 100000  # Process 100K vectors at a time
+        
+        if num_vectors > batch_size:
+            logger.info(f"Large dataset detected ({num_vectors:,} vectors)")
+            logger.info(f"Processing in batches of {batch_size:,} to avoid memory issues")
+            
+            # Create table with first batch
+            first_batch_size = min(batch_size, num_vectors)
+            records = []
+            for idx in range(first_batch_size):
+                embedding, chunk = embeddings[idx], chunks[idx]
+                records.append(
+                    {
+                        "id": idx,
+                        "chunk_id": chunk["chunk_id"],
+                        "doc_id": chunk["doc_id"],
+                        "text": chunk["text"],
+                        "vector": embedding.tolist(),
+                    }
+                )
+            
+            table = self.db.create_table(table_name, data=records)
+            logger.info(f"Created table with first batch: {first_batch_size:,} vectors")
+            
+            # Add remaining batches
+            for batch_start in range(batch_size, num_vectors, batch_size):
+                batch_end = min(batch_start + batch_size, num_vectors)
+                batch_records = []
+                
+                for idx in range(batch_start, batch_end):
+                    embedding, chunk = embeddings[idx], chunks[idx]
+                    batch_records.append(
+                        {
+                            "id": idx,
+                            "chunk_id": chunk["chunk_id"],
+                            "doc_id": chunk["doc_id"],
+                            "text": chunk["text"],
+                            "vector": embedding.tolist(),
+                        }
+                    )
+                
+                # Add batch to existing table
+                table.add(batch_records)
+                logger.info(f"Added batch {batch_start:,}-{batch_end:,}: {len(batch_records):,} vectors")
+        else:
+            # Small dataset, process normally
+            records = []
+            for idx, (embedding, chunk) in enumerate(zip(embeddings, chunks)):
+                records.append(
+                    {
+                        "id": idx,
+                        "chunk_id": chunk["chunk_id"],
+                        "doc_id": chunk["doc_id"],
+                        "text": chunk["text"],
+                        "vector": embedding.tolist(),
+                    }
+                )
+            
+            table = self.db.create_table(table_name, data=records)
 
         # Create vector index using IVFPQ parameters from config
         # LanceDB uses num_partitions (equivalent to nlist) and num_sub_vectors (equivalent to m)

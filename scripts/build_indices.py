@@ -40,6 +40,8 @@ def main():
                        help="Build only BM25 index")
     parser.add_argument("--faiss-only", action="store_true",
                        help="Build only FAISS index")
+    parser.add_argument("--no-faiss", action="store_true",
+                       help="Skip FAISS indices entirely (BM25 and/or LanceDB only)")
     parser.add_argument("--faiss-index-types", nargs="+", 
                        choices=["FlatL2", "IVFPQ"],
                        default=["FlatL2"],
@@ -48,6 +50,8 @@ def main():
                        help="Build all FAISS index types (FlatL2 and IVFPQ)")
     parser.add_argument("--lancedb-semantic", action="store_true",
                        help="Build LanceDB vector index for semantic retrieval (dense embeddings)")
+    parser.add_argument("--lancedb-only", action="store_true",
+                       help="Use LanceDB for all indices (BM25 + semantic), no FAISS")
     parser.add_argument("--log-level", default="INFO",
                        choices=["DEBUG", "INFO", "WARNING", "ERROR"],
                        help="Logging level")
@@ -58,7 +62,16 @@ def main():
     setup_logging(args.log_level)
     
     # Determine what to build
-    if args.all_types:
+    if args.lancedb_only:
+        # LanceDB-only mode: BM25 + LanceDB semantic, no FAISS
+        build_bm25 = True
+        build_faiss = False
+        build_lancedb = True
+    elif args.no_faiss:
+        build_faiss = False
+        build_bm25 = not args.faiss_only  # bm25 unless user explicitly asked faiss-only
+        build_lancedb = args.lancedb_semantic
+    elif args.all_types:
         build_bm25 = True
         build_faiss = True
         build_lancedb = args.lancedb_semantic
@@ -73,7 +86,7 @@ def main():
     else:
         # Default: build BM25 and IVFPQ only (optimized for large-scale)
         build_bm25 = True
-        build_faiss = True
+        build_faiss = not args.no_faiss
         build_lancedb = args.lancedb_semantic
     
     # Determine FAISS index types

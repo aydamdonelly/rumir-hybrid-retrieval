@@ -113,6 +113,8 @@ def main():
                        choices=["FlatL2", "IVFPQ", "LanceDB"],
                        default=None,
                        help="Vector index type for semantic retrieval (FlatL2, IVFPQ, LanceDB)")
+    parser.add_argument("--lancedb-only", action="store_true",
+                       help="Use LanceDB for all semantic retrieval (no FAISS)")
     
     # FAISS search parameters
     parser.add_argument("--nprobes", type=int, default=None,
@@ -168,6 +170,11 @@ def main():
     
     # Determine cross-encoder usage
     use_cross_encoders = not args.no_cross_encoders
+    
+    # Handle LanceDB-only mode
+    if args.lancedb_only:
+        args.index_type = "LanceDB"
+        print(f"LanceDB-only mode: Using LanceDB for all semantic retrieval")
     
     # Validate arguments
     if args.compare_only and not args.query:

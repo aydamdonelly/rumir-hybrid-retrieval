@@ -216,6 +216,17 @@ def register_default_retrievers():
         dependencies=["faiss_index", "embeddings"]
     )
     
+    # Semantic variant using LanceDB vector index
+    retriever_registry.register(
+        name="semantic_lancedb",
+        retriever_class=lambda dataset_name, **kwargs: SemanticRetriever(
+            dataset_name, index_type="LanceDB", **kwargs
+        ),
+        description="Dense retrieval using IBM Granite embeddings + LanceDB vector index",
+        category="semantic",
+        dependencies=["lancedb_vector", "embeddings"]
+    )
+    
     retriever_registry.register(
         name="rrf",
         retriever_class=RRFRetriever,

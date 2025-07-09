@@ -34,9 +34,10 @@ Available Retrievers:
     - rrf_after_reranking_bm25_heavy: CE rerank both, then RRF (1000 BM25 / 100 semantic)
     - rrf_after_reranking_semantic_heavy: CE rerank both, then RRF (100 BM25 / 1000 semantic)
 
-FAISS Index Types:
-    - FlatL2: Exact search, suitable for smaller datasets
-    - IVFPQ: Approximate search with inverted file and product quantization, for large-scale datasets
+Vector Index Types:
+    - FlatL2: FAISS exact search, suitable for smaller datasets
+    - IVFPQ: FAISS approximate search (inverted file + PQ) for large scale
+    - LanceDB: LanceDB ANN index (cosine), shared backend with BM25 tables
     
 Default Behavior:
     - Semantic methods: Use default index type from config (can specify semantic_flatl2/semantic_ivfpq explicitly)
@@ -60,7 +61,7 @@ Usage:
     python scripts/evaluate_retrieval.py --datasets trec-covid --query "covid vaccine effectiveness" --compare-only
     
     # Force all methods to use specific index type
-    python scripts/evaluate_retrieval.py --datasets scifact --max-queries 50 --faiss-index-type FlatL2
+    python scripts/evaluate_retrieval.py --datasets scifact --max-queries 50 --index-type LanceDB
     
     # Example with top-k 100 and metrics at k=20
     python scripts/evaluate_retrieval.py --datasets scifact --max-queries 50 --top-k 100 --k-values 20
@@ -108,10 +109,10 @@ def main():
                        help="Use only MiniLM cross-encoder (no NVIDIA API)")
     
     # FAISS index options
-    parser.add_argument("--faiss-index-type", type=str, 
-                       choices=["FlatL2", "IVFPQ"],
+    parser.add_argument("--index-type", type=str,
+                       choices=["FlatL2", "IVFPQ", "LanceDB"],
                        default=None,
-                       help="Type of FAISS index to use (default: from config)")
+                       help="Vector index type for semantic retrieval (FlatL2, IVFPQ, LanceDB)")
     
     # FAISS search parameters
     parser.add_argument("--nprobes", type=int, default=None,
@@ -188,8 +189,8 @@ def main():
     if use_cross_encoders:
         print(f"  - NVIDIA API: {'✓' if nvidia_api_key else '✗'}")
         print(f"  - MiniLM local: ✓")
-    if args.faiss_index_type:
-        print(f"FAISS index type: {args.faiss_index_type}")
+    if args.index_type:
+        print(f"Vector index type: {args.index_type}")
     if args.nprobes:
         print(f"FAISS nprobe: {args.nprobes}")
     print(f"{'='*60}")
@@ -201,7 +202,7 @@ def main():
             retriever_names=args.retrievers,
             nvidia_api_key=nvidia_api_key,
             use_cross_encoders=use_cross_encoders,
-            faiss_index_type=args.faiss_index_type,
+            faiss_index_type=args.index_type,
             output_dir=args.output_dir,
             nprobe_override=args.nprobes
         )

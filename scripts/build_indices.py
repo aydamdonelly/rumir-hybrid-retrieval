@@ -46,6 +46,8 @@ def main():
                        help="FAISS index types to build (default: IVFPQ only)")
     parser.add_argument("--faiss-all-types", action="store_true",
                        help="Build all FAISS index types (FlatL2 and IVFPQ)")
+    parser.add_argument("--lancedb-semantic", action="store_true",
+                       help="Build LanceDB vector index for semantic retrieval (dense embeddings)")
     parser.add_argument("--log-level", default="INFO",
                        choices=["DEBUG", "INFO", "WARNING", "ERROR"],
                        help="Logging level")
@@ -59,16 +61,20 @@ def main():
     if args.all_types:
         build_bm25 = True
         build_faiss = True
+        build_lancedb = args.lancedb_semantic
     elif args.bm25_only:
         build_bm25 = True
         build_faiss = False
+        build_lancedb = False
     elif args.faiss_only:
         build_bm25 = False
         build_faiss = True
+        build_lancedb = False
     else:
         # Default: build BM25 and IVFPQ only (optimized for large-scale)
         build_bm25 = True
         build_faiss = True
+        build_lancedb = args.lancedb_semantic
     
     # Determine FAISS index types
     if args.faiss_all_types:
@@ -92,6 +98,7 @@ def main():
     print(f"Building indices for dataset(s): {', '.join(dataset_names)}")
     print(f"BM25 (Enhanced): {build_bm25}")
     print(f"FAISS: {build_faiss}")
+    print(f"LanceDB Semantic: {build_lancedb}")
     if build_faiss:
         print(f"FAISS index types: {faiss_index_types}")
         if faiss_index_types == ["IVFPQ"]:
@@ -127,9 +134,9 @@ def main():
             chunks = load_data(chunks_file)
             print(f"✅ Loaded {len(chunks)} chunks")
             
-            # Load embeddings if building FAISS index
+            # Load embeddings if building FAISS or LanceDB index
             embeddings = None
-            if build_faiss:
+            if build_faiss or build_lancedb:
                 embeddings_file = dataset_dir / "chunk_embeddings.pkl"
                 if not embeddings_file.exists():
                     print(f"❌ Embeddings file not found: {embeddings_file}")
@@ -181,6 +188,20 @@ def main():
                     
                 except Exception as e:
                     print(f"❌ Error building FAISS {index_type} index for {dataset_name}: {e}")
+        
+        # Build LanceDB vector index
+        if build_lancedb:
+            try:
+                print(f"\n🚀 Building LanceDB vector index...")
+                from src.indexing import LanceDBVectorIndexer
+                vect_indexer = LanceDBVectorIndexer()
+                start_time = time.time()
+                table_name = vect_indexer.build_index(embeddings, chunks, dataset_name)
+                elapsed = time.time() - start_time
+                print(f"✅ Built LanceDB vector index: {table_name} ({elapsed:.2f}s)")
+                dataset_results["lancedb_vector"] = table_name
+            except Exception as e:
+                print(f"❌ Error building LanceDB vector index for {dataset_name}: {e}")
         
         # Store results for this dataset
         if dataset_results:
@@ -254,6 +275,21 @@ def main():
                         print(f"❌ FAISS {index_type} test failed: {e}")
             except Exception as e:
                 print(f"❌ FAISS test setup failed: {e}")
+
+        # Test LanceDB semantic index
+        if "lancedb_vector" in first_results:
+            try:
+                from src.indexing import LanceDBVectorIndexer
+                vect_indexer = LanceDBVectorIndexer()
+                dataset_dir = RESULTS_DIR / first_dataset
+                embeddings_file = dataset_dir / "chunk_embeddings.pkl"
+                if embeddings_file.exists():
+                    embeddings = load_data(embeddings_file)
+                    test_embedding = embeddings[0:1]
+                    results = vect_indexer.search(test_embedding, first_dataset, k=3)
+                    print(f"✅ LanceDB vector test: {len(results)} results")
+            except Exception as e:
+                print(f"❌ LanceDB vector test failed: {e}")
     else:
         print(f"\n⚠️ No indices to test")
 

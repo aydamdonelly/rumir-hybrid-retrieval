@@ -9,6 +9,7 @@ import numpy as np
 
 from .base import BaseRetriever
 from ..indexing import FAISSIndexer
+from ..indexing import LanceDBVectorIndexer
 from ..embeddings import GraniteEmbedder
 from ..config import RETRIEVAL_CONFIG
 
@@ -38,49 +39,77 @@ class SemanticRetriever(BaseRetriever):
         """
         super().__init__(dataset_name, **kwargs)
         
-        # Determine index type
-        self.index_type = index_type or RETRIEVAL_CONFIG["faiss_default_index_type"]
+        # Determine index type (support LanceDB as alternative to FAISS)
+        self.index_type = (index_type or RETRIEVAL_CONFIG["faiss_default_index_type"]).capitalize()
+        
+        # Normalise index_type values (Flatl2 -> FlatL2 etc.)
+        if self.index_type.lower() == "lancedb":
+            self.index_type = "LanceDB"
         
         # Initialize components
-        self.faiss_indexer = FAISSIndexer()
         self.embedder = GraniteEmbedder()
+        
+        if self.index_type == "LanceDB":
+            self.vector_indexer = LanceDBVectorIndexer()
+        else:
+            self.faiss_indexer = FAISSIndexer()
         
         logger.info(f"SemanticRetriever initialized for: {dataset_name}")
         logger.info(f"Index type: {self.index_type}")
         logger.info(f"Embedding model: {self.embedder.model_name}")
         logger.info(f"Embedding dimension: {self.embedder.get_embedding_dim()}")
         
-        # Verify index exists
-        available_indices = self.faiss_indexer.list_indices(dataset_name)
-        expected_index = f"{dataset_name}_{self.index_type}"
-        
-        if expected_index not in available_indices:
-            # Check what indices are available
-            available_types = self.faiss_indexer.get_available_index_types(dataset_name)
-            if available_types:
+        if self.index_type == "LanceDB":
+            # Verify LanceDB table exists
+            table_name = f"{dataset_name}_vector"
+            available_tables = self.vector_indexer.list_tables()
+            if table_name not in available_tables:
                 raise ValueError(
-                    f"FAISS {self.index_type} index not found for {dataset_name}. "
-                    f"Available index types: {available_types}. "
-                    f"Please run: python scripts/build_indices.py --dataset {dataset_name} --faiss-index-types {self.index_type}"
+                    f"LanceDB vector table '{table_name}' not found for {dataset_name}. "
+                    f"Please run: python scripts/build_indices.py --datasets {dataset_name} --lancedb-semantic"
                 )
+
+            cache_key = f"{dataset_name}_LanceDB"
+            if cache_key not in self._index_cache:
+                logger.info(f"Caching LanceDB vector table for {dataset_name} (first time)...")
+                table = self.vector_indexer.open_table(dataset_name)
+                # Retrieve chunk metadata from table
+                # NOTE: To keep memory light, load chunk metadata lazily when converting results.
+                self._index_cache[cache_key] = (table, None, {})
             else:
-                raise ValueError(
-                    f"No FAISS indices found for {dataset_name}. "
-                    f"Please run: python scripts/build_indices.py --dataset {dataset_name} --faiss-all-types"
-                )
-        
-        # Load and cache the index (shared across instances)
-        cache_key = f"{dataset_name}_{self.index_type}"
-        if cache_key not in self._index_cache:
-            logger.info(f"Loading FAISS {self.index_type} index for {dataset_name} (first time)...")
-            index, chunks, metadata = self.faiss_indexer.load_index(dataset_name, self.index_type)
-            self._index_cache[cache_key] = (index, chunks, metadata)
-            logger.info(f"Cached FAISS index with {len(chunks)} vectors")
+                logger.info(f"Using cached LanceDB vector table for {dataset_name}")
+
+            self.table, self.chunks, self.metadata = self._index_cache[cache_key]
         else:
-            logger.info(f"Using cached FAISS {self.index_type} index for {dataset_name}")
-        
-        # Get references to cached data
-        self.index, self.chunks, self.metadata = self._index_cache[cache_key]
+            # FAISS path
+            available_indices = self.faiss_indexer.list_indices(dataset_name)
+            expected_index = f"{dataset_name}_{self.index_type}"
+            
+            if expected_index not in available_indices:
+                # Check what indices are available
+                available_types = self.faiss_indexer.get_available_index_types(dataset_name)
+                if available_types:
+                    raise ValueError(
+                        f"FAISS {self.index_type} index not found for {dataset_name}. "
+                        f"Available index types: {available_types}. "
+                        f"Please run: python scripts/build_indices.py --dataset {dataset_name} --faiss-index-types {self.index_type}"
+                    )
+                else:
+                    raise ValueError(
+                        f"No FAISS indices found for {dataset_name}. "
+                        f"Please run: python scripts/build_indices.py --dataset {dataset_name} --faiss-all-types"
+                    )
+            
+            cache_key = f"{dataset_name}_{self.index_type}"
+            if cache_key not in self._index_cache:
+                logger.info(f"Loading FAISS {self.index_type} index for {dataset_name} (first time)...")
+                index, chunks, metadata = self.faiss_indexer.load_index(dataset_name, self.index_type)
+                self._index_cache[cache_key] = (index, chunks, metadata)
+                logger.info(f"Cached FAISS index with {len(chunks)} vectors")
+            else:
+                logger.info(f"Using cached FAISS {self.index_type} index for {dataset_name}")
+            
+            self.index, self.chunks, self.metadata = self._index_cache[cache_key]
     
     @classmethod
     def clear_cache(cls):
@@ -110,30 +139,54 @@ class SemanticRetriever(BaseRetriever):
             # Embed the query
             query_embedding = self.embedder.embed_texts([query], show_progress=False)
             
-            # Use cached index for search
-            distances, indices = self._search_cached_index(query_embedding, top_k)
-            
-            # For single query, extract the first row if it's 2D
-            if distances.ndim > 1:
-                distances = distances[0]
-            if indices.ndim > 1:
-                indices = indices[0]
-            
-            # Retrieve corresponding chunks
-            retrieved_chunks = self._get_chunks_from_indices(indices, distances)
-            
-            # Convert to standard format
-            results = self._convert_semantic_results(retrieved_chunks, distances)
-            
-            # Format results (no normalization needed for semantic)
-            formatted_results = self._format_results(
-                results,
-                normalize_scores=False,  # No normalization for individual retrievers
-                add_metadata=RETRIEVAL_CONFIG.get("return_metadata", True)
-            )
-            
-            logger.debug(f"Semantic search returned {len(formatted_results)} results for query")
-            return formatted_results
+            if self.index_type == "LanceDB":
+                # LanceDB search returns list of dicts with _distance
+                records = self.vector_indexer.search(query_embedding, self.dataset_name, k=top_k)
+
+                # Convert LanceDB results to standard format
+                results = []
+                for rank, rec in enumerate(records, 1):
+                    distance = rec.get("_distance", 0.0)
+                    similarity = 1.0 - distance  # cosine distance -> similarity
+
+                    results.append(
+                        {
+                            "chunk_id": rec["chunk_id"],
+                            "doc_id": rec["doc_id"],
+                            "text": rec.get("text", ""),
+                            "score": similarity,
+                            "lance_distance": distance,
+                            "rank": rank,
+                            "retriever_type": "semantic",
+                            "index_type": "LanceDB",
+                        }
+                    )
+
+                formatted_results = self._format_results(
+                    results,
+                    normalize_scores=False,
+                    add_metadata=RETRIEVAL_CONFIG.get("return_metadata", True),
+                )
+                return formatted_results
+
+            else:
+                # FAISS path
+                distances, indices = self._search_cached_index(query_embedding, top_k)
+                
+                if distances.ndim > 1:
+                    distances = distances[0]
+                if indices.ndim > 1:
+                    indices = indices[0]
+                
+                retrieved_chunks = self._get_chunks_from_indices(indices, distances)
+                results = self._convert_semantic_results(retrieved_chunks, distances)
+                
+                formatted_results = self._format_results(
+                    results,
+                    normalize_scores=False,
+                    add_metadata=RETRIEVAL_CONFIG.get("return_metadata", True),
+                )
+                return formatted_results
             
         except Exception as e:
             logger.error(f"Semantic search failed for query '{query}': {e}")

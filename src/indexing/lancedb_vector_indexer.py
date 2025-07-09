@@ -104,15 +104,15 @@ class LanceDBVectorIndexer:
         # LanceDB uses num_partitions (equivalent to nlist) and num_sub_vectors (equivalent to m)
         logger.info(f"Creating LanceDB IVF_PQ index with parameters from config:")
         logger.info(f"  num_partitions={self.nlist} (nlist), num_sub_vectors={self.m} (m)")
+        logger.info(f"  Using cosine metric for L2-normalized embeddings")
         
+        # Create index following LanceDB documentation format
+        # When num_partitions and num_sub_vectors are provided, LanceDB automatically creates IVF-PQ
         table.create_index(
-            "vector",
-            metric="cosine",
+            metric="cosine",              # Use cosine for L2-normalized embeddings
             num_partitions=self.nlist,    # equivalent to FAISS nlist
-            num_sub_vectors=self.m,        # equivalent to FAISS m (subquantizers)
-            replace=True,
-            # Note: LanceDB doesn't expose nbits parameter directly, it uses default 8 bits
-            # which matches our config
+            num_sub_vectors=self.m,       # equivalent to FAISS m (subquantizers)
+            # Note: LanceDB uses 8 bits by default for PQ, matching our config
         )
 
         logger.info(
@@ -168,10 +168,11 @@ class LanceDBVectorIndexer:
         table = self.open_table(dataset_name)
         
         # LanceDB uses nprobes parameter for IVF search
+        # Keep exactly equivalent to FAISS IVFPQ (no refine_factor)
         results = (table.search(query_embedding)
                   .metric("cosine")
                   .limit(k)
-                  .nprobes(nprobe)  # Set number of partitions to search
+                  .nprobes(nprobe)      # Set number of partitions to search
                   .to_list())
         
         logger.debug(f"LanceDB search with nprobes={nprobe}, returned {len(results)} results")

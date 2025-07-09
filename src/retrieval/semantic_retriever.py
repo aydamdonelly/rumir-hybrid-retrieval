@@ -40,11 +40,18 @@ class SemanticRetriever(BaseRetriever):
         super().__init__(dataset_name, **kwargs)
         
         # Determine index type (support LanceDB as alternative to FAISS)
-        self.index_type = (index_type or RETRIEVAL_CONFIG["faiss_default_index_type"]).capitalize()
+        raw_index_type = index_type or RETRIEVAL_CONFIG["faiss_default_index_type"]
         
-        # Normalise index_type values (Flatl2 -> FlatL2 etc.)
-        if self.index_type.lower() == "lancedb":
+        # Normalize index_type values properly
+        if raw_index_type.lower() == "lancedb":
             self.index_type = "LanceDB"
+        elif raw_index_type.lower() == "flatl2":
+            self.index_type = "FlatL2"
+        elif raw_index_type.lower() == "ivfpq":
+            self.index_type = "IVFPQ"
+        else:
+            # Keep original case for unknown types
+            self.index_type = raw_index_type
         
         # Initialize components
         self.embedder = GraniteEmbedder()

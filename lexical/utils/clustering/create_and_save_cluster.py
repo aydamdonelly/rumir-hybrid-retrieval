@@ -109,27 +109,30 @@ def plot_cluster_sizes(cluster_results, output_filepath="cluster_sizes.png", ste
     plt.close()
 
 if __name__ == "__main__":
-    #input_file = "corpus.txt"  # Replace with your actual file path
     input_file = "corpus.txt"  # Replace with your actual file path    
-    vectorizer_file = "tfidf_vectorizer_vocab.pkl"
+    vectorizer_file = "tfidf_vectorizer.pkl"  # Use the correct filename
     num_clusters = 100
-    chunk_size = 10000
+    chunk_size = 1000  # Smaller chunk size to match function default
     output_plot_file = "cluster_distribution.png"
 
-    # Cluster the documents and save the model
-    result = cluster_and_save_model(input_file, vectorizer_file, output_model_file, num_clusters=num_clusters, chunk_size=chunk_size)
-    cluster_results, kmeans_model = result if isinstance(result, tuple) else (result, None)
+    # Cluster the documents using the existing function
+    cluster_results = cluster_with_saved_tfidf(
+        input_file, 
+        vectorizer_file, 
+        n_clusters=num_clusters, 
+        chunk_size=chunk_size
+    )
     
-    # Plot the cluster distribution
-    if isinstance(cluster_results, dict):
-        plot_cluster_distribution(cluster_results, output_plot_file)
+    # Plot the cluster distribution if clustering was successful
+    if cluster_results is not None:
+        plot_cluster_sizes(cluster_results, output_plot_file)
     
         # Print a summary of documents in each cluster
         print("\nCluster Summary:")
         for cluster_id, doc_ids in cluster_results.items():
             print(f"  Cluster {cluster_id}: {len(doc_ids)} documents")
     else:
-        print(f"Could not generate cluster summary. Result type: {type(cluster_results)}")
+        print("Clustering failed - could not generate cluster summary.")
 
 
             

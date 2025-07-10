@@ -89,14 +89,14 @@ def build_for_dataset(dataset_name: str, num_clusters: int):
     
     # Build TF-IDF vectorizer
     subprocess.run(
-        ["python", str(clustering_dir / "build_tfidf.py")],
+        [sys.executable, str(clustering_dir / "build_tfidf.py")],
         check=True,
         cwd=clustering_dir
     )
     
     # Create clusters
     subprocess.run(
-        ["python", str(clustering_dir / "create_and_save_cluster.py")],
+        [sys.executable, str(clustering_dir / "create_and_save_cluster.py")],
         check=True,
         cwd=clustering_dir
     )
@@ -110,7 +110,7 @@ def build_for_dataset(dataset_name: str, num_clusters: int):
     kmeans_path = clustering_dir / "kmeans_model.pkl"
 
     leaf_command = [
-        "python", str(ingest_script_path),
+        sys.executable, str(ingest_script_path),
         "--corpus-path", str(corpus_txt_path),
         "--leaf-prefix", str(leaf_index_prefix),
         "--num-clusters", str(num_clusters),

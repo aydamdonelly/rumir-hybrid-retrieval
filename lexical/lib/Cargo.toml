@@ -1,0 +1,11 @@
+[package]
+name = "my_bm25_lib"
+version = "0.1.0"
+
+[dependencies]
+tantivy = "0.22"
+rand = "0.8"
+rayon = "1.5"
+
+[lib]
+crate-type = ["lib"]

@@ -254,4 +254,10 @@ class BM25Indexer:
         Returns:
             List of table names
         """
+        # Force refresh connection to detect new tables
+        try:
+            self.db = lancedb.connect(self.db_uri)
+        except:
+            pass  # Keep existing connection if refresh fails
+            
         return [name for name in self.db.table_names() if "_bm25" in name] 

@@ -125,6 +125,32 @@ class RetrieverRegistry:
                     status[dep] = expected_table in tables
                 except:
                     status[dep] = False
+            elif "vector_index" in dep.lower():
+                # Generic vector index - check both FAISS and LanceDB
+                has_vector_index = False
+                
+                # Check LanceDB first (since that's what user has)
+                try:
+                    from ..indexing import LanceDBVectorIndexer
+                    vector_indexer = LanceDBVectorIndexer()
+                    vector_tables = vector_indexer.list_tables()
+                    expected_vector_table = f"{dataset_name}_vector"
+                    if expected_vector_table in vector_tables:
+                        has_vector_index = True
+                except:
+                    pass
+                
+                # Check FAISS if LanceDB not found
+                if not has_vector_index:
+                    try:
+                        from ..indexing import FAISSIndexer
+                        indexer = FAISSIndexer()
+                        indices = indexer.list_indices()
+                        has_vector_index = any(dataset_name in index for index in indices)
+                    except:
+                        pass
+                
+                status[dep] = has_vector_index
             elif "faiss" in dep.lower():
                 # Check FAISS indices - but also check for LanceDB vector indices as alternative
                 try:
@@ -246,30 +272,36 @@ def register_default_retrievers():
     retriever_registry.register(
         name="semantic",
         retriever_class=SemanticRetriever,
-        description="Dense retrieval using IBM Granite embeddings + FAISS (default index type)",
+        description="Dense retrieval using IBM Granite embeddings (auto-detects FAISS or LanceDB)",
         category="semantic", 
-        dependencies=["faiss_index", "embeddings"]
+        dependencies=["vector_index"]
     )
     
-    # Semantic variants with specific index types
+    # Semantic variants with specific index types (with fallback to auto-detection)
+    def create_semantic_with_fallback(preferred_index_type):
+        def semantic_factory(dataset_name, **kwargs):
+            try:
+                return SemanticRetriever(dataset_name, index_type=preferred_index_type, **kwargs)
+            except Exception as e:
+                logger.warning(f"Failed to create {preferred_index_type} semantic retriever: {e}")
+                logger.info(f"Falling back to auto-detection for {dataset_name}")
+                return SemanticRetriever(dataset_name, index_type=None, **kwargs)  # Auto-detect
+        return semantic_factory
+    
     retriever_registry.register(
         name="semantic_flatl2",
-        retriever_class=lambda dataset_name, **kwargs: SemanticRetriever(
-            dataset_name, index_type="FlatL2", **kwargs
-        ),
-        description="Dense retrieval using IBM Granite embeddings + FAISS FlatL2 (exact search)",
+        retriever_class=create_semantic_with_fallback("FlatL2"),
+        description="Dense retrieval using IBM Granite embeddings + FAISS FlatL2 (exact search, fallback to auto-detect)",
         category="semantic",
-        dependencies=["faiss_index", "embeddings"]
+        dependencies=["vector_index"]  # Generic dependency that accepts FAISS or LanceDB
     )
     
     retriever_registry.register(
         name="semantic_ivfpq",
-        retriever_class=lambda dataset_name, **kwargs: SemanticRetriever(
-            dataset_name, index_type="IVFPQ", **kwargs
-        ),
-        description="Dense retrieval using IBM Granite embeddings + FAISS IVFPQ (approximate search)",
+        retriever_class=create_semantic_with_fallback("IVFPQ"),
+        description="Dense retrieval using IBM Granite embeddings + FAISS IVFPQ (approximate search, fallback to auto-detect)",
         category="semantic",
-        dependencies=["faiss_index", "embeddings"]
+        dependencies=["vector_index"]  # Generic dependency that accepts FAISS or LanceDB
     )
     
     # Semantic variant using LanceDB vector index
@@ -288,7 +320,7 @@ def register_default_retrievers():
         retriever_class=RRFRetriever,
         description="Reciprocal Rank Fusion combining BM25 and semantic search",
         category="hybrid",
-        dependencies=["bm25_index", "faiss_index", "embeddings"]
+        dependencies=["bm25_index", "vector_index"]
     )
     
     # Register weighted fusion variants with min-max normalization  
@@ -299,7 +331,7 @@ def register_default_retrievers():
         ),
         description="Weighted fusion (0.5/0.5) with min-max normalization",
         category="hybrid",
-        dependencies=["bm25_index", "faiss_index", "embeddings"]
+        dependencies=["bm25_index", "vector_index"]
     )
     
     retriever_registry.register(
@@ -309,7 +341,7 @@ def register_default_retrievers():
         ),
         description="Weighted fusion favoring BM25 (0.7/0.3) with min-max normalization",
         category="hybrid",
-        dependencies=["bm25_index", "faiss_index", "embeddings"]
+        dependencies=["bm25_index", "vector_index"]
     )
     
     retriever_registry.register(
@@ -319,7 +351,7 @@ def register_default_retrievers():
         ),
         description="Weighted fusion favoring semantic (0.3/0.7) with min-max normalization",
         category="hybrid",
-        dependencies=["bm25_index", "faiss_index", "embeddings"]
+        dependencies=["bm25_index", "vector_index"]
     )
     
     # Cross-Encoder Fusion Methods
@@ -330,7 +362,7 @@ def register_default_retrievers():
         ),
         description="Cross-encoder score fusion (highest CE scores from BM25 + semantic, 100/100)",
         category="neural",
-        dependencies=["bm25_index", "faiss_index", "embeddings"]
+        dependencies=["bm25_index", "vector_index"]
     )
     
     retriever_registry.register(
@@ -340,7 +372,7 @@ def register_default_retrievers():
         ),
         description="Cross-encoder score fusion favoring BM25 (1000 BM25 / 100 semantic)",
         category="neural",
-        dependencies=["bm25_index", "faiss_index", "embeddings"]
+        dependencies=["bm25_index", "vector_index"]
     )
     
     retriever_registry.register(
@@ -350,7 +382,7 @@ def register_default_retrievers():
         ),
         description="Cross-encoder score fusion favoring semantic (100 BM25 / 1000 semantic)",
         category="neural",
-        dependencies=["bm25_index", "faiss_index", "embeddings"]
+        dependencies=["bm25_index", "vector_index"]
     )
     
     # RRF After Reranking Methods
@@ -361,7 +393,7 @@ def register_default_retrievers():
         ),
         description="RRF fusion after cross-encoder reranking (100/100)",
         category="neural",
-        dependencies=["bm25_index", "faiss_index", "embeddings"]
+        dependencies=["bm25_index", "vector_index"]
     )
     
     retriever_registry.register(
@@ -371,7 +403,7 @@ def register_default_retrievers():
         ),
         description="RRF fusion after reranking, BM25-heavy (1000 BM25 / 100 semantic)",
         category="neural",
-        dependencies=["bm25_index", "faiss_index", "embeddings"]
+        dependencies=["bm25_index", "vector_index"]
     )
     
     retriever_registry.register(
@@ -381,7 +413,7 @@ def register_default_retrievers():
         ),
         description="RRF fusion after reranking, semantic-heavy (100 BM25 / 1000 semantic)",
         category="neural",
-        dependencies=["bm25_index", "faiss_index", "embeddings"]
+        dependencies=["bm25_index", "vector_index"]
     )
     
     # Reranked variants (basic reranking on top of base methods)
@@ -402,7 +434,7 @@ def register_default_retrievers():
         ),
         description="Semantic results reranked by cross-encoder",
         category="neural",
-        dependencies=["faiss_index", "embeddings"]
+        dependencies=["vector_index"]
     )
     
     retriever_registry.register(
@@ -412,7 +444,7 @@ def register_default_retrievers():
         ),
         description="RRF results reranked by cross-encoder",
         category="neural",
-        dependencies=["bm25_index", "faiss_index", "embeddings"]
+        dependencies=["bm25_index", "vector_index"]
     )
 
     retriever_registry.register(

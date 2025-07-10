@@ -95,6 +95,14 @@ INDEXING_CONFIG = {
     "faiss_default_index_type": "IVFPQ",  # Default index type (FlatL2 or IVFPQ)
 }
 
+# Clustering configuration
+CLUSTERING_CONFIG = {
+    "n_clusters": 100,              # Default number of clusters
+    "batch_size": 4096,             # For MiniBatchKMeans
+    "random_state": 42,
+    "model_dir_name": "clustering"  # Subdirectory within dataset results
+}
+
 # Retrieval configuration
 RETRIEVAL_CONFIG = {
     # General retrieval settings

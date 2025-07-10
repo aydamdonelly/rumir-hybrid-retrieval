@@ -603,6 +603,9 @@ class RUMIREvaluator:
                 if recall_chunk_key in metrics:
                     summary_entry[recall_chunk_key] = f"{metrics[recall_chunk_key]:.4f}"
                 
+                # Add timing
+                summary_entry["Avg. Time (ms)"] = f"{metrics.get('avg_time_per_query', 0) * 1000:.2f}"
+                
                 # Add cross-encoder scores
                 summary_entry["Judge Score"] = "0.0000"  # Placeholder for human judge scores
                 

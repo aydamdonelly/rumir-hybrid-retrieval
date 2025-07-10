@@ -6,5 +6,6 @@ from .weighted_fusion_retriever import WeightedFusionRetriever
 from .reranked_retriever import RerankedRetriever
 from .rrf_after_reranking_retriever import RRFAfterRerankingRetriever
 from .ce_score_fusion_retriever import CEScoreFusionRetriever
+from .hierarchical_bm25_retriever import HierarchicalBM25Retriever
 from .registry import retriever_registry, register_retriever
 from .normalization_utils import min_max_normalize 

@@ -178,6 +178,7 @@ def register_default_retrievers():
     from .reranked_retriever import RerankedRetriever
     from .ce_score_fusion_retriever import CEScoreFusionRetriever
     from .rrf_after_reranking_retriever import RRFAfterRerankingRetriever
+    from .hierarchical_bm25_retriever import HierarchicalBM25Retriever
     
     retriever_registry.register(
         name="bm25",
@@ -357,6 +358,14 @@ def register_default_retrievers():
         description="RRF results reranked by cross-encoder",
         category="neural",
         dependencies=["bm25_index", "faiss_index", "embeddings"]
+    )
+
+    retriever_registry.register(
+        name="hbm25",
+        retriever_class=HierarchicalBM25Retriever,
+        description="Hierarchical BM25 using the external lexical search system",
+        category="lexical",
+        dependencies=["hbm25_index"] # This is a logical dependency
     )
     
     logger.info("Registered default retrievers with cross-encoder and hybrid methods")

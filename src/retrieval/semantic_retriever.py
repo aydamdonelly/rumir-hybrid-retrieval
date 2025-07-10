@@ -92,35 +92,68 @@ class SemanticRetriever(BaseRetriever):
 
             self.table, self.chunks, self.metadata = self._index_cache[cache_key]
         else:
-            # FAISS path
-            available_indices = self.faiss_indexer.list_indices(dataset_name)
-            expected_index = f"{dataset_name}_{self.index_type}"
-            
-            if expected_index not in available_indices:
-                # Check what indices are available
-                available_types = self.faiss_indexer.get_available_index_types(dataset_name)
-                if available_types:
-                    raise ValueError(
-                        f"FAISS {self.index_type} index not found for {dataset_name}. "
-                        f"Available index types: {available_types}. "
-                        f"Please run: python scripts/build_indices.py --dataset {dataset_name} --faiss-index-types {self.index_type}"
-                    )
+            # FAISS path - with fallback to LanceDB if FAISS not available
+            faiss_success = False
+            try:
+                available_indices = self.faiss_indexer.list_indices(dataset_name)
+                expected_index = f"{dataset_name}_{self.index_type}"
+                
+                if expected_index in available_indices:
+                    # FAISS index exists, proceed with FAISS
+                    cache_key = f"{dataset_name}_{self.index_type}"
+                    if cache_key not in self._index_cache:
+                        logger.info(f"Loading FAISS {self.index_type} index for {dataset_name} (first time)...")
+                        index, chunks, metadata = self.faiss_indexer.load_index(dataset_name, self.index_type)
+                        self._index_cache[cache_key] = (index, chunks, metadata)
+                        logger.info(f"Cached FAISS index with {len(chunks)} vectors")
+                    else:
+                        logger.info(f"Using cached FAISS {self.index_type} index for {dataset_name}")
+                    
+                    self.index, self.chunks, self.metadata = self._index_cache[cache_key]
+                    faiss_success = True
                 else:
+                    # FAISS index not found, will fallback to LanceDB
+                    logger.warning(f"FAISS {self.index_type} index not found for {dataset_name}, trying LanceDB fallback")
+            except Exception as e:
+                logger.warning(f"FAISS initialization failed for {dataset_name}: {e}")
+            
+            # If FAISS failed, try LanceDB fallback
+            if not faiss_success:
+                logger.info(f"Falling back to LanceDB for {dataset_name}")
+                try:
+                    # Initialize LanceDB components
+                    if not hasattr(self, 'vector_indexer'):
+                        self.vector_indexer = LanceDBVectorIndexer()
+                    
+                    table_name = f"{dataset_name}_vector"
+                    available_tables = self.vector_indexer.list_tables()
+                    if table_name not in available_tables:
+                        raise ValueError(
+                            f"Neither FAISS nor LanceDB indices found for {dataset_name}. "
+                            f"Available LanceDB tables: {available_tables}. "
+                            f"Please run: python scripts/build_indices.py --datasets {dataset_name}"
+                        )
+                    
+                    # Switch to LanceDB mode
+                    self.index_type = "LanceDB"
+                    cache_key = f"{dataset_name}_LanceDB"
+                    if cache_key not in self._index_cache:
+                        logger.info(f"Caching LanceDB vector table for {dataset_name} (fallback)...")
+                        table = self.vector_indexer.open_table(dataset_name)
+                        self._index_cache[cache_key] = (table, None, {})
+                    else:
+                        logger.info(f"Using cached LanceDB vector table for {dataset_name}")
+                    
+                    self.table, self.chunks, self.metadata = self._index_cache[cache_key]
+                    logger.info(f"Successfully fell back to LanceDB for {dataset_name}")
+                    return  # Exit early, LanceDB setup complete
+                    
+                except Exception as e2:
                     raise ValueError(
-                        f"No FAISS indices found for {dataset_name}. "
-                        f"Please run: python scripts/build_indices.py --dataset {dataset_name} --faiss-all-types"
+                        f"Both FAISS and LanceDB failed for {dataset_name}: LanceDB({e2}). "
+                        f"Please run: python scripts/build_indices.py --datasets {dataset_name}"
                     )
-            
-            cache_key = f"{dataset_name}_{self.index_type}"
-            if cache_key not in self._index_cache:
-                logger.info(f"Loading FAISS {self.index_type} index for {dataset_name} (first time)...")
-                index, chunks, metadata = self.faiss_indexer.load_index(dataset_name, self.index_type)
-                self._index_cache[cache_key] = (index, chunks, metadata)
-                logger.info(f"Cached FAISS index with {len(chunks)} vectors")
-            else:
-                logger.info(f"Using cached FAISS {self.index_type} index for {dataset_name}")
-            
-            self.index, self.chunks, self.metadata = self._index_cache[cache_key]
+
     
     @classmethod
     def clear_cache(cls):

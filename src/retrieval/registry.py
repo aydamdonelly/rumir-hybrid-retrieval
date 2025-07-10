@@ -171,7 +171,7 @@ def register_retriever(name: str,
 # Register default retrievers
 def register_default_retrievers():
     """Register the default retrieval methods."""
-    from .bm25_retriever import BM25Retriever
+    from .basic_bm25_retriever import BM25Retriever
     from .semantic_retriever import SemanticRetriever
     from .fusion_retriever import RRFRetriever
     from .weighted_fusion_retriever import WeightedFusionRetriever

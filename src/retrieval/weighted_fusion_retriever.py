@@ -9,7 +9,7 @@ import numpy as np
 from collections import defaultdict
 
 from .base import BaseRetriever
-from .bm25_retriever import BM25Retriever
+from .basic_bm25_retriever import BM25Retriever
 from .semantic_retriever import SemanticRetriever
 from .normalization_utils import min_max_normalize
 from ..config import RETRIEVAL_CONFIG

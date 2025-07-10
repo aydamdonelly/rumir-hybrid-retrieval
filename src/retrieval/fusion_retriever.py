@@ -8,7 +8,7 @@ from typing import List, Dict, Any, Optional, Set
 from collections import defaultdict
 
 from .base import BaseRetriever
-from .bm25_retriever import BM25Retriever
+from .basic_bm25_retriever import BM25Retriever
 from .semantic_retriever import SemanticRetriever
 from ..config import RETRIEVAL_CONFIG
 

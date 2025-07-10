@@ -73,9 +73,26 @@ class BM25Indexer:
         
         # Create or replace table
         if replace and table_name in self.db.table_names():
-            self.db.drop_table(table_name)
-            
-        table = self.db.create_table(table_name, data=data)
+            try:
+                self.db.drop_table(table_name)
+                logger.info(f"Successfully dropped existing table {table_name}")
+            except Exception as e:
+                logger.warning(f"Failed to drop existing table {table_name}: {e}")
+                # Continue anyway, as the table creation below might still work
+        
+        try:
+            table = self.db.create_table(table_name, data=data)
+        except Exception as e:
+            logger.error(f"Failed to create table {table_name}: {e}")
+            # If table still exists, try to force recreate
+            try:
+                if table_name in self.db.table_names():
+                    self.db.drop_table(table_name)
+                table = self.db.create_table(table_name, data=data)
+                logger.info(f"Successfully recreated table {table_name}")
+            except Exception as e2:
+                logger.error(f"Failed to recreate table {table_name}: {e2}")
+                raise e2
         
         # Create enhanced FTS index
         self._create_enhanced_fts_index(table)

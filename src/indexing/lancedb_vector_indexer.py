@@ -80,10 +80,15 @@ class LanceDBVectorIndexer:
 
         table_name = self._table_name(dataset_name)
 
-        # Remove existing table if requested
+        # Remove existing table if requested and it exists
         if replace and table_name in self.db.table_names():
             logger.info(f"Dropping existing LanceDB table {table_name}")
-            self.db.drop_table(table_name)
+            try:
+                self.db.drop_table(table_name)
+                logger.info(f"Successfully dropped existing table {table_name}")
+            except Exception as e:
+                logger.warning(f"Failed to drop existing table {table_name}: {e}")
+                # Continue anyway, as the table creation below might still work
 
         # For large datasets, create table in batches to avoid memory issues
         num_vectors = len(embeddings)
@@ -108,8 +113,23 @@ class LanceDBVectorIndexer:
                     }
                 )
             
-            table = self.db.create_table(table_name, data=records)
-            logger.info(f"Created table with first batch: {first_batch_size:,} vectors")
+            # Create table (this should work now that we've dropped the existing one)
+            try:
+                table = self.db.create_table(table_name, data=records)
+                logger.info(f"Created table with first batch: {first_batch_size:,} vectors")
+            except Exception as e:
+                logger.error(f"Failed to create table {table_name}: {e}")
+                # If table still exists, try to open it and add data instead
+                try:
+                    logger.info(f"Attempting to open existing table {table_name}")
+                    table = self.db.open_table(table_name)
+                    # Clear existing data by dropping and recreating
+                    self.db.drop_table(table_name)
+                    table = self.db.create_table(table_name, data=records)
+                    logger.info(f"Successfully recreated table {table_name}")
+                except Exception as e2:
+                    logger.error(f"Failed to recreate table {table_name}: {e2}")
+                    raise e2
             
             # Add remaining batches
             for batch_start in range(batch_size, num_vectors, batch_size):
@@ -145,7 +165,23 @@ class LanceDBVectorIndexer:
                     }
                 )
             
-            table = self.db.create_table(table_name, data=records)
+            # Create table (this should work now that we've dropped the existing one)
+            try:
+                table = self.db.create_table(table_name, data=records)
+                logger.info(f"Created table {table_name} with {len(records):,} vectors")
+            except Exception as e:
+                logger.error(f"Failed to create table {table_name}: {e}")
+                # If table still exists, try to open it and recreate
+                try:
+                    logger.info(f"Attempting to recreate existing table {table_name}")
+                    # Force drop and recreate
+                    if table_name in self.db.table_names():
+                        self.db.drop_table(table_name)
+                    table = self.db.create_table(table_name, data=records)
+                    logger.info(f"Successfully recreated table {table_name}")
+                except Exception as e2:
+                    logger.error(f"Failed to recreate table {table_name}: {e2}")
+                    raise e2
 
         # Create vector index using IVFPQ parameters from config
         # LanceDB uses num_partitions (equivalent to nlist) and num_sub_vectors (equivalent to m)

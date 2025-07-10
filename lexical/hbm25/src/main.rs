@@ -1,5 +1,5 @@
 use tantivy::schema::*;
-use tantivy::{doc, Index, IndexWriter};
+use tantivy::{doc, Index, TantivyDocument};
 
 fn main() -> tantivy::Result<()> {
     // Step 1: Define the schema
@@ -42,7 +42,7 @@ fn main() -> tantivy::Result<()> {
 
     // Step 8: Print the search results
     for (score, doc_address) in top_docs {
-        let retrieved_doc = searcher.doc(doc_address)?;
+        let retrieved_doc: TantivyDocument = searcher.doc(doc_address)?;
         println!("Document score {}: {:?}", score, retrieved_doc);
     }
 

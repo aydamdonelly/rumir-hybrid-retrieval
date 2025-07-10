@@ -419,7 +419,6 @@ fn search_generated_terms_hi(root_index_path: &str, leaf_index_path_prefix: &str
 
         let body_field = schema.get_field("body").unwrap();
         let doc_id_field = schema.get_field("doc_id").unwrap();
-        let query_field = schema.get_field("query").unwrap();
 
         let num_terms = match create_boolean_query(terms.clone(), body_field, custom_es.clone()) {
             Ok((_, num_terms)) => num_terms,
@@ -484,18 +483,6 @@ fn search_generated_terms_hi(root_index_path: &str, leaf_index_path_prefix: &str
             /*if let Some(field_value) = retrieved_doc.get_first(body_field) {
                 if let Some(text) = field_value.as_str() {
                     //let _ = file.write_all(text.as_bytes());
-                }
-            }
-
-            if let Some(field_value) = retrieved_doc.get_first(query_field) {
-                if let Some(query) = field_value.as_str() {
-                    if terms.join(" ") == query {
-                        //doc_id_vec.lock().unwrap().push(1);
-                        #[cfg(debug_assertions)]
-                        println!("Query [Mat] \"{}\"", terms.join(" "));
-                        //#[cfg(debug_assertions)]
-                        //println!("HI query match in cluster {}", index_path);
-                    }
                 }
             }*/
 

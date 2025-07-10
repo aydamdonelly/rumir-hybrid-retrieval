@@ -714,6 +714,10 @@ class RUMIREvaluator:
         print(f"\n✅ Evaluation complete!")
         print(f"Files saved to: {self.output_dir}")
         
+        # Add comprehensive timing comparison section
+        if summary_data:
+            self._display_timing_comparison(results)
+        
         if ce_timing_stats:
             print(f"\n📊 CROSS-ENCODER TIMING STATS")
             print(f"{'-'*100}")
@@ -724,6 +728,113 @@ class RUMIREvaluator:
                 print(f"Total time: {stats['total_time']:.3f}s")
                 print(f"Total passages processed: {stats['total_passages']:,}")
                 print(f"Average time per passage: {stats['avg_time_per_passage']:.4f}s")
+    
+    def _display_timing_comparison(self, results: Dict[str, Any]):
+        """Display comprehensive timing comparison for all methods."""
+        print(f"\n⏱️  RETRIEVAL TIMING COMPARISON")
+        print(f"{'='*80}")
+        
+        # Extract timing data from detailed results
+        timing_data = []
+        
+        for dataset_name, dataset_results in results["detailed"].items():
+            for method_name, method_data in dataset_results["methods"].items():
+                timing_info = method_data.get("timing", {})
+                
+                timing_data.append({
+                    "Method": method_data["method_name"],
+                    "Dataset": dataset_name,
+                    "Total Time (s)": timing_info.get("total_time", 0),
+                    "Avg per Query (ms)": timing_info.get("avg_time_per_query", 0) * 1000,
+                    "Queries/sec": timing_info.get("queries_per_second", 0)
+                })
+        
+        if not timing_data:
+            print("No timing data available.")
+            return
+        
+        # Group by method for comparison
+        methods_timing = {}
+        for item in timing_data:
+            method = item["Method"]
+            if method not in methods_timing:
+                methods_timing[method] = []
+            methods_timing[method].append(item)
+        
+        # Display timing table
+        print(f"\n📊 PER-METHOD TIMING BREAKDOWN")
+        print(f"{'-'*80}")
+        print(f"{'Method':<25} {'Avg/Query (ms)':<15} {'Queries/sec':<12} {'Total Time (s)':<15}")
+        print(f"{'-'*80}")
+        
+        # Sort methods by average query time for easy comparison
+        method_avg_times = []
+        for method, method_timings in methods_timing.items():
+            avg_query_time = sum(t["Avg per Query (ms)"] for t in method_timings) / len(method_timings)
+            method_avg_times.append((method, avg_query_time, method_timings))
+        
+        method_avg_times.sort(key=lambda x: x[1])  # Sort by average query time
+        
+        for method, avg_time, method_timings in method_avg_times:
+            total_time = sum(t["Total Time (s)"] for t in method_timings)
+            avg_qps = sum(t["Queries/sec"] for t in method_timings) / len(method_timings)
+            
+            print(f"{method:<25} {avg_time:<15.2f} {avg_qps:<12.2f} {total_time:<15.2f}")
+        
+        # Find fastest and slowest methods
+        if len(method_avg_times) > 1:
+            fastest_method, fastest_time, _ = method_avg_times[0]
+            slowest_method, slowest_time, _ = method_avg_times[-1]
+            speedup = slowest_time / fastest_time if fastest_time > 0 else 0
+            
+            print(f"\n🏃 SPEED COMPARISON")
+            print(f"{'-'*50}")
+            print(f"Fastest method: {fastest_method} ({fastest_time:.2f}ms per query)")
+            print(f"Slowest method: {slowest_method} ({slowest_time:.2f}ms per query)")
+            print(f"Speed difference: {speedup:.1f}x faster")
+        
+        # Display per-dataset breakdown if multiple datasets
+        unique_datasets = set(item["Dataset"] for item in timing_data)
+        if len(unique_datasets) > 1:
+            print(f"\n📊 PER-DATASET TIMING BREAKDOWN")
+            print(f"{'-'*80}")
+            
+            for dataset in sorted(unique_datasets):
+                print(f"\n📁 Dataset: {dataset}")
+                dataset_items = [item for item in timing_data if item["Dataset"] == dataset]
+                dataset_items.sort(key=lambda x: x["Avg per Query (ms)"])
+                
+                for item in dataset_items:
+                    print(f"  {item['Method']:<20} {item['Avg per Query (ms)']:<10.2f}ms  "
+                          f"{item['Queries/sec']:<8.2f}q/s  {item['Total Time (s)']:<8.2f}s")
+        
+        # Performance insights
+        print(f"\n💡 PERFORMANCE INSIGHTS")
+        print(f"{'-'*50}")
+        
+        # Categorize methods by type
+        lexical_methods = [m for m, _, _ in method_avg_times if any(term in m.lower() for term in ['bm25', 'hbm25'])]
+        semantic_methods = [m for m, _, _ in method_avg_times if 'semantic' in m.lower()]
+        hybrid_methods = [m for m, _, _ in method_avg_times if any(term in m.lower() for term in ['rrf', 'fusion', 'hybrid'])]
+        neural_methods = [m for m, _, _ in method_avg_times if any(term in m.lower() for term in ['rerank', 'ce', 'neural'])]
+        
+        if lexical_methods:
+            lexical_avg = sum(t for m, t, _ in method_avg_times if m in lexical_methods) / len(lexical_methods)
+            print(f"Lexical methods (BM25): {lexical_avg:.2f}ms average")
+        
+        if semantic_methods:
+            semantic_avg = sum(t for m, t, _ in method_avg_times if m in semantic_methods) / len(semantic_methods)
+            print(f"Semantic methods: {semantic_avg:.2f}ms average")
+        
+        if hybrid_methods:
+            hybrid_avg = sum(t for m, t, _ in method_avg_times if m in hybrid_methods) / len(hybrid_methods)
+            print(f"Hybrid methods: {hybrid_avg:.2f}ms average")
+        
+        if neural_methods:
+            neural_avg = sum(t for m, t, _ in method_avg_times if m in neural_methods) / len(neural_methods)
+            print(f"Neural methods (with CE): {neural_avg:.2f}ms average")
+        
+        print(f"\nNote: Times include cross-encoder scoring where applicable.")
     
     def compare_methods(self, 
                        query: str, 

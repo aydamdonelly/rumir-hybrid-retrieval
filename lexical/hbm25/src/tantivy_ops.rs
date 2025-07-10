@@ -754,8 +754,8 @@ fn main() -> Result<()> {
             let num_clusters = args[4].parse::<usize>().unwrap();
             let terms = &args[5..];
             
-            let top_k_clu = 40;
-            let per_clu = 10;
+            let top_k_clu = 100;  // Search ALL clusters
+            let per_clu = 50;     // Get more results per cluster
 
             load_indexes(num_clusters, &leaf_index_prefix)?;
 

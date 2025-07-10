@@ -110,20 +110,26 @@ def plot_cluster_sizes(cluster_results, output_filepath="cluster_sizes.png", ste
 
 if __name__ == "__main__":
     #input_file = "corpus.txt"  # Replace with your actual file path
-    input_file = "/Users/cornel/__2025/_A_Hybrid_Search/_Clustering/43_67_71.txt"  # Replace with your actual file path    
+    input_file = "corpus.txt"  # Replace with your actual file path    
     vectorizer_file = "tfidf_vectorizer_vocab.pkl"
     num_clusters = 100
     chunk_size = 10000
     output_plot_file = "cluster_distribution.png"
 
-    cluster_results = cluster_with_saved_tfidf(input_file, vectorizer_file, num_clusters, chunk_size)
-
-    if cluster_results:        
-        print(f"\nNumber of clusters: {len(cluster_results)}")
+    # Cluster the documents and save the model
+    result = cluster_and_save_model(input_file, vectorizer_file, output_model_file, num_clusters=num_clusters, chunk_size=chunk_size)
+    cluster_results, kmeans_model = result if isinstance(result, tuple) else (result, None)
+    
+    # Plot the cluster distribution
+    if isinstance(cluster_results, dict):
+        plot_cluster_distribution(cluster_results, output_plot_file)
+    
+        # Print a summary of documents in each cluster
+        print("\nCluster Summary:")
         for cluster_id, doc_ids in cluster_results.items():
-            print(f"Cluster {cluster_id}: {doc_ids[:20]} ... (Total: {len(doc_ids)})")
-
-        plot_cluster_sizes(cluster_results, output_plot_file, 10)
+            print(f"  Cluster {cluster_id}: {len(doc_ids)} documents")
+    else:
+        print(f"Could not generate cluster summary. Result type: {type(cluster_results)}")
 
 
             

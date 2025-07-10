@@ -60,8 +60,8 @@ def build_and_save_tfidf_from_chunked_sample(input_filepath, output_vectorizer_p
     print(f"Fitted TF-IDF vectorizer saved to: {output_vectorizer_path}")
 
 if __name__ == "__main__":
-    #input_file = "corpus.txt"
-    input_file = "/Users/cornel/__2025/_A_Hybrid_Search/_Clustering/43_67_71.txt"  # Replace with your actual file path    
+    input_file = "corpus.txt"
+    #input_file = "/Users/cornel/__2025/_A_Hybrid_Search/_Clustering/43_67_71.txt"  # Replace with your actual file path    
     output_vectorizer_file = "tfidf_vectorizer_vocab.pkl"
     sample_percent_per_chunk = 1.0 #0.01  # use sample of docs 
     chunk_size_val = 10000  # 1000 documents per chunk

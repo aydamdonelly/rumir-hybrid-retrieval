@@ -116,21 +116,76 @@ class RetrieverRegistry:
         for dep in dependencies:
             # Check if dependency exists (simplified check)
             if "bm25" in dep.lower():
-                # Check BM25 indices
+                # Check BM25 indices (LanceDB tables)
                 try:
                     from ..indexing import BM25Indexer
                     indexer = BM25Indexer()
                     tables = indexer.list_tables()
-                    status[dep] = any(dataset_name in table for table in tables)
+                    expected_table = f"{dataset_name}_bm25"
+                    status[dep] = expected_table in tables
                 except:
                     status[dep] = False
             elif "faiss" in dep.lower():
-                # Check FAISS indices
+                # Check FAISS indices - but also check for LanceDB vector indices as alternative
                 try:
+                    # First try FAISS
                     from ..indexing import FAISSIndexer
                     indexer = FAISSIndexer()
                     indices = indexer.list_indices()
-                    status[dep] = any(dataset_name in index for index in indices)
+                    has_faiss = any(dataset_name in index for index in indices)
+                    
+                    if has_faiss:
+                        status[dep] = True
+                    else:
+                        # Fallback: check for LanceDB vector indices
+                        try:
+                            from ..indexing import LanceDBVectorIndexer
+                            vector_indexer = LanceDBVectorIndexer()
+                            vector_tables = vector_indexer.list_tables()
+                            expected_vector_table = f"{dataset_name}_vector"
+                            status[dep] = expected_vector_table in vector_tables
+                        except:
+                            status[dep] = False
+                except:
+                    # If FAISS check fails, try LanceDB vector indices
+                    try:
+                        from ..indexing import LanceDBVectorIndexer
+                        vector_indexer = LanceDBVectorIndexer()
+                        vector_tables = vector_indexer.list_tables()
+                        expected_vector_table = f"{dataset_name}_vector"
+                        status[dep] = expected_vector_table in vector_tables
+                    except:
+                        status[dep] = False
+            elif "lancedb_vector" in dep.lower():
+                # Check LanceDB vector indices
+                try:
+                    from ..indexing import LanceDBVectorIndexer
+                    vector_indexer = LanceDBVectorIndexer()
+                    vector_tables = vector_indexer.list_tables()
+                    expected_vector_table = f"{dataset_name}_vector"
+                    status[dep] = expected_vector_table in vector_tables
+                except:
+                    status[dep] = False
+            elif "embeddings" in dep.lower():
+                # Check if embeddings exist (either as files or LanceDB vector table)
+                try:
+                    # Check for embedding files first
+                    from ..config import RESULTS_DIR
+                    embedding_file = RESULTS_DIR / dataset_name / "chunk_embeddings.pkl"
+                    has_embedding_files = embedding_file.exists()
+                    
+                    if has_embedding_files:
+                        status[dep] = True
+                    else:
+                        # Fallback: check for LanceDB vector table (contains embeddings)
+                        try:
+                            from ..indexing import LanceDBVectorIndexer
+                            vector_indexer = LanceDBVectorIndexer()
+                            vector_tables = vector_indexer.list_tables()
+                            expected_vector_table = f"{dataset_name}_vector"
+                            status[dep] = expected_vector_table in vector_tables
+                        except:
+                            status[dep] = False
                 except:
                     status[dep] = False
             else:

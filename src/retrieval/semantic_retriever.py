@@ -34,10 +34,14 @@ class SemanticRetriever(BaseRetriever):
         
         Args:
             dataset_name: Name of the dataset
-            index_type: Type of FAISS index to use ("FlatL2" or "IVFPQ", default from config)
+            index_type: Type of index to use ("FlatL2", "IVFPQ", or "LanceDB", default auto-detect)
             **kwargs: Additional configuration
         """
         super().__init__(dataset_name, **kwargs)
+        
+        # Auto-detect index type if not specified
+        if index_type is None:
+            index_type = self._auto_detect_index_type(dataset_name)
         
         # Determine index type (support LanceDB as alternative to FAISS)
         raw_index_type = index_type or RETRIEVAL_CONFIG["faiss_default_index_type"]
@@ -123,6 +127,45 @@ class SemanticRetriever(BaseRetriever):
         """Clear the class-level index cache to free memory."""
         cls._index_cache.clear()
         logger.info("Cleared SemanticRetriever index cache")
+    
+    def _auto_detect_index_type(self, dataset_name: str) -> str:
+        """
+        Auto-detect the best available index type for the dataset.
+        
+        Args:
+            dataset_name: Name of the dataset
+            
+        Returns:
+            Index type to use ("LanceDB", "IVFPQ", or "FlatL2")
+        """
+        # First check for LanceDB vector indices
+        try:
+            from ..indexing import LanceDBVectorIndexer
+            vector_indexer = LanceDBVectorIndexer()
+            vector_tables = vector_indexer.list_tables()
+            expected_vector_table = f"{dataset_name}_vector"
+            if expected_vector_table in vector_tables:
+                logger.info(f"Auto-detected LanceDB vector index for {dataset_name}")
+                return "LanceDB"
+        except Exception as e:
+            logger.debug(f"LanceDB check failed: {e}")
+        
+        # Then check for FAISS indices
+        try:
+            faiss_indexer = FAISSIndexer()
+            available_types = faiss_indexer.get_available_index_types(dataset_name)
+            if "IVFPQ" in available_types:
+                logger.info(f"Auto-detected FAISS IVFPQ index for {dataset_name}")
+                return "IVFPQ"
+            elif "FlatL2" in available_types:
+                logger.info(f"Auto-detected FAISS FlatL2 index for {dataset_name}")
+                return "FlatL2"
+        except Exception as e:
+            logger.debug(f"FAISS check failed: {e}")
+        
+        # Default fallback
+        logger.warning(f"No vector indices found for {dataset_name}, defaulting to IVFPQ")
+        return "IVFPQ"
     
     def search(self, 
                query: str, 

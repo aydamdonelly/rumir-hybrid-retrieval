@@ -126,6 +126,12 @@ def build_for_dataset(dataset_name: str, num_clusters: int):
     root_index_path = index_output_dir / "root_index"
     terms_per_cluster = 200000  # As per original script logic
 
+    # Remove existing root index if it exists
+    if root_index_path.exists():
+        import shutil
+        shutil.rmtree(root_index_path)
+        print(f"✅ Removed existing root index at {root_index_path}")
+
     root_command = [
         str(binary_path),
         "create_root",

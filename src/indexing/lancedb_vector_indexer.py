@@ -115,6 +115,10 @@ class LanceDBVectorIndexer:
 
         table_name = self._table_name(dataset_name)
 
+        # Retry settings
+        max_retries = INDEXING_CONFIG.get("lancedb_operation_retries", 3)
+        retry_delay = INDEXING_CONFIG.get("lancedb_retry_delay", 1.0)
+
         if replace:
             existing_name = None
             names = set(self.db.table_names())
@@ -168,7 +172,7 @@ class LanceDBVectorIndexer:
             table = None
             for attempt in range(max_retries):
                 try:
-                    table = self.db.create_table(table_name, data=records)
+                    table = self.db.create_table(table_name, data=records, mode="overwrite")
                     logger.info(f"Created table with first batch: {first_batch_size:,} vectors on attempt {attempt + 1}/{max_retries}")
                     break
                 except Exception as e:
@@ -231,7 +235,7 @@ class LanceDBVectorIndexer:
             table = None
             for attempt in range(max_retries):
                 try:
-                    table = self.db.create_table(table_name, data=records)
+                    table = self.db.create_table(table_name, data=records, mode="overwrite")
                     logger.info(f"Created table {table_name} with {len(records):,} vectors on attempt {attempt + 1}/{max_retries}")
                     break
                 except Exception as e:

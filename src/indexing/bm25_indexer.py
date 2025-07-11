@@ -111,7 +111,7 @@ class BM25Indexer:
         table = None
         for attempt in range(max_retries):
             try:
-                table = self.db.create_table(table_name, data=data)
+                table = self.db.create_table(table_name, data=data, mode="overwrite")
                 logger.info(f"Successfully created table {table_name} on attempt {attempt + 1}/{max_retries}")
                 break
             except Exception as e:

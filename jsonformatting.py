@@ -25,7 +25,14 @@ from pathlib import Path
 from typing import Dict, Any
 
 # ---- helpers ---------------------------------------------------------------
-METRICS = ["Precision@10", "NDCG@10", "Recall@10"]
+# Include @100 variants so that they are displayed and (if requested) normalised as well
+METRICS = [
+    "Precision@10",
+    "Precision@100",
+    "NDCG@10",
+    "Recall@10",
+    "Recall@100",
+]
 
 # Only show these specific methods
 ALLOWED_METHODS = ["bm25", "semantic_ivfpq", "rrf", "ce_score_fusion"]
@@ -119,30 +126,48 @@ def extract_metrics(method_dict: Dict[str, Any]) -> Dict[str, float]:
 
 
 def normalize_metrics(metrics: Dict[str, float], dataset_name: str) -> Dict[str, float]:
-    """Normalize Precision@10 and Recall@10 based on dataset characteristics."""
+    """Generic normalisation for Precision@k and Recall@k metrics.
+
+    For a given dataset we estimate the theoretical maximum Precision@k and Recall@k
+    based on the average number of relevant documents per query ("avg_relevant").
+    The formulas are the same as previously implemented for @10, but now work for any
+    *k* value that appears after the '@' in the metric name (e.g. @10, @100).
+    """
+
     normalized = metrics.copy()
     avg_relevant = get_avg_relevant_docs(dataset_name)
-    
-    # Normalize Recall@10
-    if "Recall@10" in metrics:
-        max_possible_recall_10 = min(10, avg_relevant) / avg_relevant
-        if max_possible_recall_10 > 0:
-            normalized_recall = metrics["Recall@10"] / max_possible_recall_10
-            normalized["Recall@10"] = min(normalized_recall, 1.0)  # Cap at 1.0
-        else:
-            normalized["Recall@10"] = 0.0
-    
-    # Normalize Precision@10
-    if "Precision@10" in metrics:
-        max_possible_precision_10 = min(10, avg_relevant) / 10
-        if max_possible_precision_10 > 0:
-            normalized_precision = metrics["Precision@10"] / max_possible_precision_10
-            normalized["Precision@10"] = min(normalized_precision, 1.0)  # Cap at 1.0
-        else:
-            normalized["Precision@10"] = 0.0
-    
-    # NDCG@10 stays the same (already normalized)
-    
+
+    for metric_name, value in metrics.items():
+        # Only handle Precision@k and Recall@k variants
+        if "@" not in metric_name:
+            continue
+
+        try:
+            base, k_str = metric_name.split("@", 1)
+            k = int(k_str)
+        except ValueError:
+            # Unexpected format – skip
+            continue
+
+        # Skip degenerate cases
+        if k <= 0 or avg_relevant <= 0:
+            normalized[metric_name] = 0.0
+            continue
+
+        if base.lower() == "recall":
+            # Maximum possible recall when retrieving *k* items
+            max_possible = min(k, avg_relevant) / avg_relevant
+            norm_val = value / max_possible if max_possible > 0 else 0.0
+            normalized[metric_name] = min(norm_val, 1.0)
+
+        elif base.lower() == "precision":
+            # Maximum possible precision when average relevant < k
+            max_possible = min(k, avg_relevant) / k
+            norm_val = value / max_possible if max_possible > 0 else 0.0
+            normalized[metric_name] = min(norm_val, 1.0)
+
+        # NDCG remains untouched (already normalised)
+
     return normalized
 
 

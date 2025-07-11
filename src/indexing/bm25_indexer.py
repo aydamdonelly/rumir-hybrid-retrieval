@@ -36,6 +36,14 @@ class BM25Indexer:
         logger.info(f"BM25Indexer initialized: {self.db_uri}")
         logger.info("Using enhanced analyzer with stemming and stopword removal")
     
+    def _refresh_connection(self):
+        """Refresh LanceDB connection to detect newly created tables."""
+        try:
+            import lancedb
+            self.db = lancedb.connect(self.db_uri)
+        except Exception as e:
+            logger.warning(f"Failed to refresh LanceDB connection: {e}")
+    
     def build_index(self, 
                    chunks: List[Dict[str, Any]], 
                    dataset_name: str,
@@ -160,6 +168,9 @@ class BM25Indexer:
         Returns:
             List of search results with scores
         """
+        # Force refresh connection to see newly created tables
+        self._refresh_connection()
+            
         if table_name not in self.db.table_names():
             raise ValueError(f"Table {table_name} not found")
             
@@ -216,6 +227,9 @@ class BM25Indexer:
         Returns:
             Dictionary with table statistics
         """
+        # Force refresh connection to see newly created tables
+        self._refresh_connection()
+            
         if table_name not in self.db.table_names():
             raise ValueError(f"Table {table_name} not found")
             
@@ -255,11 +269,7 @@ class BM25Indexer:
             List of table names
         """
         # Force refresh connection to detect new tables
-        try:
-            import lancedb
-            self.db = lancedb.connect(self.db_uri)
-        except Exception as e:
-            logger.warning(f"Failed to refresh LanceDB connection: {e}")
+        self._refresh_connection()
             
         try:
             return [name for name in self.db.table_names() if "_bm25" in name]

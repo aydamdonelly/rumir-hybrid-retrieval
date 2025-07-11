@@ -34,6 +34,14 @@ class LanceDBVectorIndexer:
         
         logger.info(f"LanceDBVectorIndexer connected to {self.db_uri}")
         logger.info(f"IVFPQ parameters: nlist={self.nlist}, m={self.m}, nbits={self.nbits}, nprobe={self.nprobe}")
+    
+    def _refresh_connection(self):
+        """Refresh LanceDB connection to detect newly created tables."""
+        try:
+            import lancedb
+            self.db = lancedb.connect(self.db_uri)
+        except Exception as e:
+            logger.warning(f"Failed to refresh LanceDB connection: {e}")
 
     # ---------------------------------------------------------------------
     # Table helpers
@@ -45,11 +53,7 @@ class LanceDBVectorIndexer:
     def list_tables(self) -> List[str]:
         """Return all tables inside the current LanceDB database."""
         # Force refresh connection to detect new tables
-        try:
-            import lancedb
-            self.db = lancedb.connect(self.db_uri)
-        except Exception as e:
-            logger.warning(f"Failed to refresh LanceDB connection: {e}")
+        self._refresh_connection()
             
         try:
             return self.db.table_names()
@@ -240,6 +244,10 @@ class LanceDBVectorIndexer:
 
     def open_table(self, dataset_name: str):
         table_name = self._table_name(dataset_name)
+        
+        # Force refresh connection to see newly created tables
+        self._refresh_connection()
+            
         if table_name not in self.db.table_names():
             raise FileNotFoundError(
                 f"LanceDB table {table_name} not found in {self.db_uri}. "
@@ -293,6 +301,9 @@ class LanceDBVectorIndexer:
         return results
 
     def get_table_info(self, dataset_name: str) -> Dict[str, Any]:
+        # Force refresh connection to see newly created tables
+        self._refresh_connection()
+            
         table = self.open_table(dataset_name)
         return {
             "table_name": table.name,

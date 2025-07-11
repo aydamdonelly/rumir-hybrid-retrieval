@@ -76,6 +76,14 @@ class LanceDBVectorIndexer:
                     seen.add(n)
                     unique_names.append(n)
 
+            # Filesystem fallback: add any *_vector.lance directories not yet registered
+            lance_paths = Path(self.db_uri).glob("*_vector.lance")
+            for p in lance_paths:
+                base = p.stem
+                if base not in seen:
+                    seen.add(base)
+                    unique_names.append(base)
+
             return unique_names
         except Exception as e:
             logger.error(f"Failed to list tables: {e}")

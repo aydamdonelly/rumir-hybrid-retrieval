@@ -309,6 +309,19 @@ class BM25Indexer:
                     seen.add(n)
                     unique_names.append(n)
 
+            # ------------------------------------------------------------------
+            # Filesystem fallback: include any *.lance datasets on disk that the
+            # current LanceDB connection has not yet registered. This happens
+            # right after index creation in a fresh connection.
+            # ------------------------------------------------------------------
+
+            lance_paths = Path(self.db_uri).glob("*_bm25.lance")
+            for p in lance_paths:
+                base = p.stem  # remove suffix .lance
+                if base not in seen:
+                    seen.add(base)
+                    unique_names.append(base)
+
             return [name for name in unique_names if "_bm25" in name]
         except Exception as e:
             logger.error(f"Failed to list tables: {e}")

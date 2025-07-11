@@ -277,17 +277,25 @@ class LanceDBVectorIndexer:
     # ------------------------------------------------------------------
 
     def open_table(self, dataset_name: str):
-        table_name = self._table_name(dataset_name)
-        
+        base_name = self._table_name(dataset_name)
+
         # Force refresh connection to see newly created tables
         self._refresh_connection()
-            
-        if table_name not in self.db.table_names():
+
+        names = set(self.db.table_names())
+        resolved_name = None
+        if base_name in names:
+            resolved_name = base_name
+        elif f"{base_name}.lance" in names:
+            resolved_name = f"{base_name}.lance"
+
+        if resolved_name is None:
             raise FileNotFoundError(
-                f"LanceDB table {table_name} not found in {self.db_uri}. "
+                f"LanceDB table {base_name} not found in {self.db_uri}. "
                 "Run build_index first."
             )
-        return self.db.open_table(table_name)
+
+        return self.db.open_table(resolved_name)
 
     # ------------------------------------------------------------------
     # Search

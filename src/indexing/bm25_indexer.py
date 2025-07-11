@@ -178,13 +178,12 @@ class BM25Indexer:
         Returns:
             List of search results with scores
         """
-        # Force refresh connection to see newly created tables
-        self._refresh_connection()
-            
-        if table_name not in self.db.table_names():
+        # Resolve actual table name (with or without .lance)
+        resolved_name = self._get_existing_table_name(table_name)
+        if resolved_name is None:
             raise ValueError(f"Table {table_name} not found")
-            
-        table = self.db.open_table(table_name)
+
+        table = self.db.open_table(resolved_name)
         
         # Build FTS search query (not vector search)
         search_query = table.search(query, query_type="fts").limit(limit)
@@ -215,10 +214,11 @@ class BM25Indexer:
         Returns:
             List of search results
         """
-        if table_name not in self.db.table_names():
+        resolved_name = self._get_existing_table_name(table_name)
+        if resolved_name is None:
             raise ValueError(f"Table {table_name} not found")
-            
-        table = self.db.open_table(table_name)
+
+        table = self.db.open_table(resolved_name)
         
         # Use phrase query syntax with explicit FTS
         phrase_query = f'"{query}"'
@@ -237,13 +237,11 @@ class BM25Indexer:
         Returns:
             Dictionary with table statistics
         """
-        # Force refresh connection to see newly created tables
-        self._refresh_connection()
-            
-        if table_name not in self.db.table_names():
+        resolved_name = self._get_existing_table_name(table_name)
+        if resolved_name is None:
             raise ValueError(f"Table {table_name} not found")
-            
-        table = self.db.open_table(table_name)
+
+        table = self.db.open_table(resolved_name)
         
         # Get basic statistics without pandas
         all_data = table.to_list()
@@ -307,3 +305,22 @@ class BM25Indexer:
         except Exception as e:
             logger.error(f"Failed to list tables: {e}")
             return [] 
+
+    # ------------------------------------------------------------------
+    # Internal helpers
+    # ------------------------------------------------------------------
+
+    def _get_existing_table_name(self, candidate: str) -> Optional[str]:
+        """Return the actual table name stored in LanceDB that matches *candidate*.
+
+        It will return *candidate* if present, otherwise *candidate + '.lance'* if
+        that variant exists. Returns None if neither exists.
+        """
+        self._refresh_connection()
+        names = set(self.db.table_names())
+        if candidate in names:
+            return candidate
+        ext_variant = f"{candidate}.lance"
+        if ext_variant in names:
+            return ext_variant
+        return None 

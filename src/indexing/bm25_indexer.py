@@ -187,7 +187,9 @@ class BM25Indexer:
         if resolved_name is None:
             raise ValueError(f"Table {table_name} not found")
 
-        table = self.db.open_table(resolved_name)
+        # Always open using the base table name (without extension)
+        base_name = resolved_name[:-6] if resolved_name.endswith(".lance") else resolved_name
+        table = self.db.open_table(base_name)
         
         # Build FTS search query (not vector search)
         search_query = table.search(query, query_type="fts").limit(limit)
@@ -222,7 +224,8 @@ class BM25Indexer:
         if resolved_name is None:
             raise ValueError(f"Table {table_name} not found")
 
-        table = self.db.open_table(resolved_name)
+        base_name = resolved_name[:-6] if resolved_name.endswith(".lance") else resolved_name
+        table = self.db.open_table(base_name)
         
         # Use phrase query syntax with explicit FTS
         phrase_query = f'"{query}"'
@@ -245,7 +248,8 @@ class BM25Indexer:
         if resolved_name is None:
             raise ValueError(f"Table {table_name} not found")
 
-        table = self.db.open_table(resolved_name)
+        base_name = resolved_name[:-6] if resolved_name.endswith(".lance") else resolved_name
+        table = self.db.open_table(base_name)
         
         # Get basic statistics without pandas
         all_data = table.to_list()
@@ -323,11 +327,16 @@ class BM25Indexer:
         self._refresh_connection()
         names = set(self.db.table_names())
         if candidate in names:
-            return candidate  # exact match
+            return candidate  # exact match (preferred)
 
-        # .lance variant present
+        # .lance directory present but not yet registered → still return *base* name.
         ext_variant = f"{candidate}.lance"
         if ext_variant in names:
-            return ext_variant
+            return candidate
+
+        # Filesystem fallback: directory exists but DB not refreshed yet
+        candidate_path = Path(self.db_uri) / ext_variant
+        if candidate_path.exists():
+            return candidate
 
         return None 

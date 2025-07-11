@@ -292,6 +292,11 @@ class LanceDBVectorIndexer:
 
         names = set(self.db.table_names())
         if base_name not in names and f"{base_name}.lance" not in names:
+            # Filesystem fallback: attempt to open dataset directly if directory exists
+            candidate_path = Path(self.db_uri) / f"{base_name}.lance"
+            if candidate_path.exists():
+                # After opening once LanceDB will register it; proceed to open
+                return self.db.open_table(base_name)
             raise FileNotFoundError(
                 f"LanceDB table {base_name} not found in {self.db_uri}. "
                 "Run build_index first."
@@ -301,7 +306,7 @@ class LanceDBVectorIndexer:
         if base_name in names:
             return self.db.open_table(base_name)
         else:
-            return self.db.open_table(f"{base_name}.lance")
+            return self.db.open_table(base_name)
 
     # ------------------------------------------------------------------
     # Search

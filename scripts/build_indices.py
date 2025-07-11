@@ -257,9 +257,8 @@ def main():
         if "bm25" in first_results:
             try:
                 bm25_indexer = BM25Indexer()
-                # Force refresh the connection to see newly created tables
-                import lancedb
-                bm25_indexer.db = lancedb.connect(bm25_indexer.db_uri)
+                # Use the proper refresh method
+                bm25_indexer._refresh_connection()
                 bm25_results = bm25_indexer.search(test_query, first_results["bm25"], limit=3)
                 print(f"✅ BM25 test: {len(bm25_results)} results")
             except Exception as e:
@@ -297,9 +296,8 @@ def main():
             try:
                 from src.indexing import LanceDBVectorIndexer
                 vect_indexer = LanceDBVectorIndexer()
-                # Force refresh the connection to see newly created tables
-                import lancedb
-                vect_indexer.db = lancedb.connect(vect_indexer.db_uri)
+                # Use the proper refresh method
+                vect_indexer._refresh_connection()
                 dataset_dir = RESULTS_DIR / first_dataset
                 embeddings_file = dataset_dir / "chunk_embeddings.pkl"
                 if embeddings_file.exists():

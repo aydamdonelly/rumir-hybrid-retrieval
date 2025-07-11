@@ -120,12 +120,8 @@ class RetrieverRegistry:
                 try:
                     from ..indexing import BM25Indexer
                     indexer = BM25Indexer()
-                    # Force refresh connection to detect new tables
-                    try:
-                        import lancedb
-                        indexer.db = lancedb.connect(indexer.db_uri)
-                    except:
-                        pass
+                    # Use the proper refresh method for dependency checking
+                    indexer._refresh_connection()
                     tables = indexer.list_tables()
                     expected_table = f"{dataset_name}_bm25"
                     status[dep] = expected_table in tables
@@ -141,12 +137,8 @@ class RetrieverRegistry:
                 try:
                     from ..indexing import LanceDBVectorIndexer
                     vector_indexer = LanceDBVectorIndexer()
-                    # Force refresh connection to detect new tables
-                    try:
-                        import lancedb
-                        vector_indexer.db = lancedb.connect(vector_indexer.db_uri)
-                    except:
-                        pass
+                    # Use the proper refresh method for dependency checking
+                    vector_indexer._refresh_connection()
                     vector_tables = vector_indexer.list_tables()
                     expected_vector_table = f"{dataset_name}_vector"
                     if expected_vector_table in vector_tables:
@@ -188,12 +180,8 @@ class RetrieverRegistry:
                         try:
                             from ..indexing import LanceDBVectorIndexer
                             vector_indexer = LanceDBVectorIndexer()
-                            # Force refresh connection
-                            try:
-                                import lancedb
-                                vector_indexer.db = lancedb.connect(vector_indexer.db_uri)
-                            except:
-                                pass
+                            # Use the proper refresh method
+                            vector_indexer._refresh_connection()
                             vector_tables = vector_indexer.list_tables()
                             expected_vector_table = f"{dataset_name}_vector"
                             status[dep] = expected_vector_table in vector_tables
@@ -204,12 +192,8 @@ class RetrieverRegistry:
                     try:
                         from ..indexing import LanceDBVectorIndexer
                         vector_indexer = LanceDBVectorIndexer()
-                        # Force refresh connection
-                        try:
-                            import lancedb
-                            vector_indexer.db = lancedb.connect(vector_indexer.db_uri)
-                        except:
-                            pass
+                        # Use the proper refresh method
+                        vector_indexer._refresh_connection()
                         vector_tables = vector_indexer.list_tables()
                         expected_vector_table = f"{dataset_name}_vector"
                         status[dep] = expected_vector_table in vector_tables
@@ -220,12 +204,8 @@ class RetrieverRegistry:
                 try:
                     from ..indexing import LanceDBVectorIndexer
                     vector_indexer = LanceDBVectorIndexer()
-                    # Force refresh connection
-                    try:
-                        import lancedb
-                        vector_indexer.db = lancedb.connect(vector_indexer.db_uri)
-                    except:
-                        pass
+                    # Use the proper refresh method
+                    vector_indexer._refresh_connection()
                     vector_tables = vector_indexer.list_tables()
                     expected_vector_table = f"{dataset_name}_vector"
                     status[dep] = expected_vector_table in vector_tables
@@ -246,12 +226,8 @@ class RetrieverRegistry:
                         try:
                             from ..indexing import LanceDBVectorIndexer
                             vector_indexer = LanceDBVectorIndexer()
-                            # Force refresh connection
-                            try:
-                                import lancedb
-                                vector_indexer.db = lancedb.connect(vector_indexer.db_uri)
-                            except:
-                                pass
+                            # Use the proper refresh method
+                            vector_indexer._refresh_connection()
                             vector_tables = vector_indexer.list_tables()
                             expected_vector_table = f"{dataset_name}_vector"
                             status[dep] = expected_vector_table in vector_tables

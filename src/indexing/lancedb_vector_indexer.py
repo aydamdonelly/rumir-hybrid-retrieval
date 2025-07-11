@@ -115,27 +115,31 @@ class LanceDBVectorIndexer:
 
         table_name = self._table_name(dataset_name)
 
-        # Remove existing table if requested and it exists
-        max_retries = INDEXING_CONFIG.get("lancedb_operation_retries", 3)
-        retry_delay = INDEXING_CONFIG.get("lancedb_retry_delay", 1.0)
-        
-        if replace and table_name in self.db.table_names():
-            logger.info(f"Dropping existing LanceDB table {table_name}")
-            for attempt in range(max_retries):
-                try:
-                    self.db.drop_table(table_name)
-                    logger.info(f"Successfully dropped existing table {table_name}")
-                    # Always refresh connection after dropping
-                    self._refresh_connection()
-                    break
-                except Exception as e:
-                    logger.warning(f"drop_table() attempt {attempt + 1}/{max_retries} failed for {table_name}: {e}")
-                    if attempt == max_retries - 1:  # Last attempt
-                        logger.warning(f"All drop attempts failed, will try to create anyway")
-                    else:
-                        # Refresh connection and try again after delay
+        if replace:
+            existing_name = None
+            names = set(self.db.table_names())
+            if table_name in names:
+                existing_name = table_name
+            elif f"{table_name}.lance" in names:
+                existing_name = f"{table_name}.lance"
+
+            if existing_name is not None:
+                logger.info(f"Dropping existing LanceDB table {existing_name}")
+                for attempt in range(max_retries):
+                    try:
+                        self.db.drop_table(existing_name)
+                        logger.info(f"Successfully dropped existing table {existing_name}")
                         self._refresh_connection()
-                        time.sleep(retry_delay)
+                        break
+                    except Exception as e:
+                        logger.warning(
+                            f"drop_table() attempt {attempt + 1}/{max_retries} failed for {existing_name}: {e}"
+                        )
+                        if attempt == max_retries - 1:
+                            logger.warning("All drop attempts failed, will try to create anyway")
+                        else:
+                            self._refresh_connection()
+                            time.sleep(retry_delay)
 
         # For large datasets, create table in batches to avoid memory issues
         num_vectors = len(embeddings)

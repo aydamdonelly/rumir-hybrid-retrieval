@@ -335,6 +335,17 @@ def register_default_retrievers():
         category="semantic",
         dependencies=["lancedb_vector", "embeddings"]
     )
+
+    # Semantic LanceDB variant *with* cross-encoder reranking
+    retriever_registry.register(
+        name="semantic_lancedb_reranked",
+        retriever_class=lambda dataset_name, **kwargs: RerankedRetriever(
+            SemanticRetriever(dataset_name, index_type="LanceDB"), **kwargs
+        ),
+        description="Semantic (LanceDB IVF_PQ) results reranked by cross-encoder",
+        category="neural",
+        dependencies=["lancedb_vector", "embeddings"]
+    )
     
     retriever_registry.register(
         name="rrf",

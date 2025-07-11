@@ -120,10 +120,18 @@ class RetrieverRegistry:
                 try:
                     from ..indexing import BM25Indexer
                     indexer = BM25Indexer()
+                    # Force refresh connection to detect new tables
+                    try:
+                        import lancedb
+                        indexer.db = lancedb.connect(indexer.db_uri)
+                    except:
+                        pass
                     tables = indexer.list_tables()
                     expected_table = f"{dataset_name}_bm25"
                     status[dep] = expected_table in tables
-                except:
+                    logger.debug(f"BM25 dependency check for {dataset_name}: {expected_table in tables} (available tables: {tables})")
+                except Exception as e:
+                    logger.debug(f"BM25 dependency check failed: {e}")
                     status[dep] = False
             elif "vector_index" in dep.lower():
                 # Generic vector index - check both FAISS and LanceDB
@@ -133,12 +141,21 @@ class RetrieverRegistry:
                 try:
                     from ..indexing import LanceDBVectorIndexer
                     vector_indexer = LanceDBVectorIndexer()
+                    # Force refresh connection to detect new tables
+                    try:
+                        import lancedb
+                        vector_indexer.db = lancedb.connect(vector_indexer.db_uri)
+                    except:
+                        pass
                     vector_tables = vector_indexer.list_tables()
                     expected_vector_table = f"{dataset_name}_vector"
                     if expected_vector_table in vector_tables:
                         has_vector_index = True
-                except:
-                    pass
+                        logger.debug(f"LanceDB vector dependency found for {dataset_name}")
+                    else:
+                        logger.debug(f"LanceDB vector table {expected_vector_table} not found in: {vector_tables}")
+                except Exception as e:
+                    logger.debug(f"LanceDB vector check failed: {e}")
                 
                 # Check FAISS if LanceDB not found
                 if not has_vector_index:
@@ -147,8 +164,12 @@ class RetrieverRegistry:
                         indexer = FAISSIndexer()
                         indices = indexer.list_indices()
                         has_vector_index = any(dataset_name in index for index in indices)
-                    except:
-                        pass
+                        if has_vector_index:
+                            logger.debug(f"FAISS vector dependency found for {dataset_name}")
+                        else:
+                            logger.debug(f"No FAISS indices found for {dataset_name}")
+                    except Exception as e:
+                        logger.debug(f"FAISS check failed: {e}")
                 
                 status[dep] = has_vector_index
             elif "faiss" in dep.lower():
@@ -167,6 +188,12 @@ class RetrieverRegistry:
                         try:
                             from ..indexing import LanceDBVectorIndexer
                             vector_indexer = LanceDBVectorIndexer()
+                            # Force refresh connection
+                            try:
+                                import lancedb
+                                vector_indexer.db = lancedb.connect(vector_indexer.db_uri)
+                            except:
+                                pass
                             vector_tables = vector_indexer.list_tables()
                             expected_vector_table = f"{dataset_name}_vector"
                             status[dep] = expected_vector_table in vector_tables
@@ -177,6 +204,12 @@ class RetrieverRegistry:
                     try:
                         from ..indexing import LanceDBVectorIndexer
                         vector_indexer = LanceDBVectorIndexer()
+                        # Force refresh connection
+                        try:
+                            import lancedb
+                            vector_indexer.db = lancedb.connect(vector_indexer.db_uri)
+                        except:
+                            pass
                         vector_tables = vector_indexer.list_tables()
                         expected_vector_table = f"{dataset_name}_vector"
                         status[dep] = expected_vector_table in vector_tables
@@ -187,6 +220,12 @@ class RetrieverRegistry:
                 try:
                     from ..indexing import LanceDBVectorIndexer
                     vector_indexer = LanceDBVectorIndexer()
+                    # Force refresh connection
+                    try:
+                        import lancedb
+                        vector_indexer.db = lancedb.connect(vector_indexer.db_uri)
+                    except:
+                        pass
                     vector_tables = vector_indexer.list_tables()
                     expected_vector_table = f"{dataset_name}_vector"
                     status[dep] = expected_vector_table in vector_tables
@@ -207,6 +246,12 @@ class RetrieverRegistry:
                         try:
                             from ..indexing import LanceDBVectorIndexer
                             vector_indexer = LanceDBVectorIndexer()
+                            # Force refresh connection
+                            try:
+                                import lancedb
+                                vector_indexer.db = lancedb.connect(vector_indexer.db_uri)
+                            except:
+                                pass
                             vector_tables = vector_indexer.list_tables()
                             expected_vector_table = f"{dataset_name}_vector"
                             status[dep] = expected_vector_table in vector_tables

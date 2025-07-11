@@ -256,8 +256,13 @@ class BM25Indexer:
         """
         # Force refresh connection to detect new tables
         try:
+            import lancedb
             self.db = lancedb.connect(self.db_uri)
-        except:
-            pass  # Keep existing connection if refresh fails
+        except Exception as e:
+            logger.warning(f"Failed to refresh LanceDB connection: {e}")
             
-        return [name for name in self.db.table_names() if "_bm25" in name] 
+        try:
+            return [name for name in self.db.table_names() if "_bm25" in name]
+        except Exception as e:
+            logger.error(f"Failed to list tables: {e}")
+            return [] 

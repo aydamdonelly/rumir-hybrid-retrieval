@@ -46,11 +46,16 @@ class LanceDBVectorIndexer:
         """Return all tables inside the current LanceDB database."""
         # Force refresh connection to detect new tables
         try:
+            import lancedb
             self.db = lancedb.connect(self.db_uri)
-        except:
-            pass  # Keep existing connection if refresh fails
+        except Exception as e:
+            logger.warning(f"Failed to refresh LanceDB connection: {e}")
             
-        return self.db.table_names()
+        try:
+            return self.db.table_names()
+        except Exception as e:
+            logger.error(f"Failed to list tables: {e}")
+            return []
 
     # ---------------------------------------------------------------------
     # Build index

@@ -1,9 +1,11 @@
 """
 BM25 Indexer using LanceDB with Tantivy Full-Text Search
 Uses enhanced analyzer with stemming and stopword removal.
+Robust handling for /tmp/ storage environments.
 """
 
 import logging
+import time
 from typing import List, Dict, Any, Optional
 from pathlib import Path
 
@@ -79,57 +81,56 @@ class BM25Indexer:
                 "vector": [0.0] * 10  # Dummy vector for LanceDB compatibility
             })
         
-        # Create or replace table with better error handling
+        # Create or replace table with robust retry handling
+        max_retries = INDEXING_CONFIG.get("lancedb_operation_retries", 3)
+        retry_delay = INDEXING_CONFIG.get("lancedb_retry_delay", 1.0)
+        
         if replace and table_name in self.db.table_names():
             logger.info(f"Replacing existing table {table_name}")
-            try:
-                self.db.drop_table(table_name)
-                logger.info(f"Successfully dropped existing table {table_name}")
-            except Exception as e:
-                logger.warning(f"drop_table() failed for {table_name}: {e}")
-                # LanceDB's drop_table sometimes fails to remove files properly
-                # Try to remove the underlying Lance dataset files manually
+            for attempt in range(max_retries):
                 try:
-                    import shutil
-                    from pathlib import Path
-                    lance_path = Path(self.db_uri) / f"{table_name}.lance"
-                    if lance_path.exists():
-                        shutil.rmtree(lance_path)
-                        logger.info(f"Manually removed Lance dataset: {lance_path}")
-                        
-                        # CRITICAL: Refresh connection after manual file removal
-                        logger.info("Refreshing LanceDB connection after early cleanup...")
-                        self._refresh_connection()
-                except Exception as e2:
-                    logger.warning(f"Manual file removal failed: {e2}")
-        
-        # Create table with retry logic
-        try:
-            table = self.db.create_table(table_name, data=data)
-            logger.info(f"Successfully created table {table_name}")
-        except Exception as e:
-            logger.error(f"Failed to create table {table_name}: {e}")
-            # If it still fails due to existing files, try force cleanup
-            try:
-                import shutil
-                from pathlib import Path
-                lance_path = Path(self.db_uri) / f"{table_name}.lance"
-                if lance_path.exists():
-                    logger.info(f"Force removing existing Lance dataset: {lance_path}")
-                    shutil.rmtree(lance_path)
-                    
-                    # CRITICAL: Refresh connection after manual file removal
-                    logger.info("Refreshing LanceDB connection after manual file removal...")
+                    self.db.drop_table(table_name)
+                    logger.info(f"Successfully dropped existing table {table_name}")
+                    # Always refresh connection after dropping
                     self._refresh_connection()
-                    
-                    # Try creating table again
-                    table = self.db.create_table(table_name, data=data)
-                    logger.info(f"Successfully created table after force cleanup: {table_name}")
+                    break
+                except Exception as e:
+                    logger.warning(f"drop_table() attempt {attempt + 1}/{max_retries} failed for {table_name}: {e}")
+                    if attempt == max_retries - 1:  # Last attempt
+                        logger.warning(f"All drop attempts failed, will try to create anyway")
+                    else:
+                        # Refresh connection and try again after delay
+                        self._refresh_connection()
+                        time.sleep(retry_delay)
+        
+        # Create table with robust retry logic
+        table = None
+        for attempt in range(max_retries):
+            try:
+                table = self.db.create_table(table_name, data=data)
+                logger.info(f"Successfully created table {table_name} on attempt {attempt + 1}/{max_retries}")
+                break
+            except Exception as e:
+                logger.warning(f"create_table() attempt {attempt + 1}/{max_retries} failed for {table_name}: {e}")
+                
+                if attempt < max_retries - 1:  # Not the last attempt
+                    # Try to drop and refresh before retry
+                    try:
+                        if table_name in self.db.table_names():
+                            self.db.drop_table(table_name)
+                            logger.info(f"Dropped conflicting table {table_name} before retry")
+                        self._refresh_connection()
+                        time.sleep(retry_delay)
+                    except Exception as e2:
+                        logger.warning(f"Cleanup before retry failed: {e2}")
+                        time.sleep(retry_delay)
                 else:
+                    # Last attempt failed
+                    logger.error(f"Failed to create table {table_name} after {max_retries} attempts")
                     raise e
-            except Exception as e2:
-                logger.error(f"Force cleanup failed for {table_name}: {e2}")
-                raise e
+        
+        if table is None:
+            raise RuntimeError(f"Failed to create table {table_name} - unexpected state")
         
         # Create enhanced FTS index
         self._create_enhanced_fts_index(table)

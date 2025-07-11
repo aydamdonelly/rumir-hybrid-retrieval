@@ -82,6 +82,12 @@ INDEXING_CONFIG = {
     "tokenizer_name": "en_stem",  # English stemming tokenizer
     "writer_heap_size": 1024 * 1024 * 512,  # 512MB heap for indexing
     
+    # LanceDB reliability settings for /tmp/ environment
+    "lancedb_connection_retries": 3,      # Retry connections up to 3 times
+    "lancedb_operation_retries": 3,       # Retry table operations up to 3 times
+    "lancedb_retry_delay": 1.0,           # Delay between retries (seconds)
+    "lancedb_force_refresh_connections": True,  # Always refresh connections for reliability
+    
     # FAISS settings (FlatL2 only - simple and fast)
     "faiss_index_dir": RESULTS_DIR / "faiss_indices",
     "faiss_use_gpu": True,  # Use GPU if available

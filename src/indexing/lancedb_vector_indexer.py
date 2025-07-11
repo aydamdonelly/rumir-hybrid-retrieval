@@ -291,19 +291,14 @@ class LanceDBVectorIndexer:
         self._refresh_connection()
 
         names = set(self.db.table_names())
-        resolved_name = None
-        if base_name in names:
-            resolved_name = base_name
-        elif f"{base_name}.lance" in names:
-            resolved_name = f"{base_name}.lance"
-
-        if resolved_name is None:
+        if base_name not in names and f"{base_name}.lance" not in names:
             raise FileNotFoundError(
                 f"LanceDB table {base_name} not found in {self.db_uri}. "
                 "Run build_index first."
             )
 
-        return self.db.open_table(resolved_name)
+        # Always pass base_name to LanceDB API (it accepts without extension)
+        return self.db.open_table(base_name)
 
     # ------------------------------------------------------------------
     # Search

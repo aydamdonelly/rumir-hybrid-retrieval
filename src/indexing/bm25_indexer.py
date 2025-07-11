@@ -323,8 +323,11 @@ class BM25Indexer:
         self._refresh_connection()
         names = set(self.db.table_names())
         if candidate in names:
-            return candidate
+            return candidate  # exact match
+
+        # Only .lance variant present
         ext_variant = f"{candidate}.lance"
         if ext_variant in names:
-            return ext_variant
+            return candidate  # return base name for LanceDB API
+
         return None 

@@ -96,6 +96,10 @@ class BM25Indexer:
                     if lance_path.exists():
                         shutil.rmtree(lance_path)
                         logger.info(f"Manually removed Lance dataset: {lance_path}")
+                        
+                        # CRITICAL: Refresh connection after manual file removal
+                        logger.info("Refreshing LanceDB connection after early cleanup...")
+                        self._refresh_connection()
                 except Exception as e2:
                     logger.warning(f"Manual file removal failed: {e2}")
         
@@ -113,6 +117,11 @@ class BM25Indexer:
                 if lance_path.exists():
                     logger.info(f"Force removing existing Lance dataset: {lance_path}")
                     shutil.rmtree(lance_path)
+                    
+                    # CRITICAL: Refresh connection after manual file removal
+                    logger.info("Refreshing LanceDB connection after manual file removal...")
+                    self._refresh_connection()
+                    
                     # Try creating table again
                     table = self.db.create_table(table_name, data=data)
                     logger.info(f"Successfully created table after force cleanup: {table_name}")

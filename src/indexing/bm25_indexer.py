@@ -282,7 +282,28 @@ class BM25Indexer:
         self._refresh_connection()
             
         try:
-            return [name for name in self.db.table_names() if "_bm25" in name]
+            raw_names = self.db.table_names()
+
+            # Include both raw names and versions without the `.lance` extension so that
+            # dependency checks work regardless of how LanceDB returns table names.
+            normalized_names = []
+            for n in raw_names:
+                # Add the original name
+                normalized_names.append(n)
+
+                # If the name ends with the `.lance` extension, also add the basename
+                if n.endswith(".lance"):
+                    normalized_names.append(n[:-6])  # strip the trailing ".lance"
+
+            # Keep only unique names while preserving order
+            seen = set()
+            unique_names = []
+            for n in normalized_names:
+                if n not in seen:
+                    seen.add(n)
+                    unique_names.append(n)
+
+            return [name for name in unique_names if "_bm25" in name]
         except Exception as e:
             logger.error(f"Failed to list tables: {e}")
             return [] 

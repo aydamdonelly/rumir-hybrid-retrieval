@@ -58,7 +58,25 @@ class LanceDBVectorIndexer:
         self._refresh_connection()
             
         try:
-            return self.db.table_names()
+            raw_names = self.db.table_names()
+
+            # Include both raw names and versions without the `.lance` extension so that
+            # dependency checks work regardless of the exact format returned by LanceDB.
+            normalized_names = []
+            for n in raw_names:
+                normalized_names.append(n)
+                if n.endswith(".lance"):
+                    normalized_names.append(n[:-6])  # strip ".lance"
+
+            # Deduplicate while preserving order
+            seen = set()
+            unique_names = []
+            for n in normalized_names:
+                if n not in seen:
+                    seen.add(n)
+                    unique_names.append(n)
+
+            return unique_names
         except Exception as e:
             logger.error(f"Failed to list tables: {e}")
             return []

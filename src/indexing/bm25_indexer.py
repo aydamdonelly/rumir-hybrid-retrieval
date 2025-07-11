@@ -325,9 +325,9 @@ class BM25Indexer:
         if candidate in names:
             return candidate  # exact match
 
-        # Only .lance variant present
+        # .lance variant present
         ext_variant = f"{candidate}.lance"
         if ext_variant in names:
-            return candidate  # return base name for LanceDB API
+            return ext_variant
 
         return None 

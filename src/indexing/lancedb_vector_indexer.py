@@ -297,8 +297,11 @@ class LanceDBVectorIndexer:
                 "Run build_index first."
             )
 
-        # Always pass base_name to LanceDB API (it accepts without extension)
-        return self.db.open_table(base_name)
+        # Determine name to open
+        if base_name in names:
+            return self.db.open_table(base_name)
+        else:
+            return self.db.open_table(f"{base_name}.lance")
 
     # ------------------------------------------------------------------
     # Search

@@ -19,7 +19,7 @@ def create_leaf_index_writer(index_path: str):
     schema_builder.add_integer_field("doc_id", stored=True)
     schema = schema_builder.build()
     index = tantivy.Index(schema, index_path)
-    return index.writer(10_000_000)  # Reduced heap size
+    return index.writer(15_000_000)  # Minimum required heap size
 
 def main():
     parser = argparse.ArgumentParser(description="Ingest corpus and build leaf indices for HBM25.")

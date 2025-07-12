@@ -19,7 +19,7 @@ def create_leaf_index_writer(index_path: str):
     schema_builder.add_integer_field("doc_id", stored=True)
     schema = schema_builder.build()
     index = tantivy.Index(schema, index_path)
-    return index.writer(50_000_000)
+    return index.writer(10_000_000)  # Reduced heap size
 
 def main():
     parser = argparse.ArgumentParser(description="Ingest corpus and build leaf indices for HBM25.")
@@ -36,10 +36,10 @@ def main():
     if not vectorizer or not kmeans_model:
         sys.exit("Could not load clustering models. Exiting.")
 
-    print(f"Creating {args.num_clusters} leaf index writers...")
-    writers = [create_leaf_index_writer(f"{args.leaf_prefix}{i}") for i in range(args.num_clusters)]
-
-    print(f"Processing documents from {args.corpus_path}...")
+    print(f"Processing documents from {args.corpus_path} with on-demand index creation...")
+    writers = {}  # Only create writers as needed
+    document_buffers = {i: [] for i in range(args.num_clusters)}  # Buffer documents per cluster
+    
     with open(args.corpus_path, "r", encoding="utf-8") as f:
         for i, line in enumerate(f):
             doc_text = line.strip()
@@ -50,18 +50,45 @@ def main():
             cluster_id = predict_cluster_for_document(doc_text, vectorizer, kmeans_model)
             
             if cluster_id is not None and 0 <= cluster_id < args.num_clusters:
-                doc = tantivy.Document()
-                doc.add_text("body", doc_text)
-                doc.add_integer("doc_id", i)
-                writers[cluster_id].add_document(doc)
+                doc_data = {"text": doc_text, "doc_id": i}
+                document_buffers[cluster_id].append(doc_data)
+                
+                # Create writer and flush buffer when it gets large enough
+                if len(document_buffers[cluster_id]) >= 5000:
+                    if cluster_id not in writers:
+                        writers[cluster_id] = create_leaf_index_writer(f"{args.leaf_prefix}{cluster_id}")
+                        print(f"Created writer for cluster {cluster_id}")
+                    
+                    # Add buffered documents to the index
+                    for doc_data in document_buffers[cluster_id]:
+                        doc = tantivy.Document()
+                        doc.add_text("body", doc_data["text"])
+                        doc.add_integer("doc_id", doc_data["doc_id"])
+                        writers[cluster_id].add_document(doc)
+                    
+                    document_buffers[cluster_id].clear()
 
             if (i + 1) % 10000 == 0:
                 print(f"Processed {i+1} documents...")
 
+    print("Processing remaining buffered documents...")
+    # Process remaining documents in buffers
+    for cluster_id, docs in document_buffers.items():
+        if docs:
+            if cluster_id not in writers:
+                writers[cluster_id] = create_leaf_index_writer(f"{args.leaf_prefix}{cluster_id}")
+                print(f"Created writer for cluster {cluster_id}")
+            
+            for doc_data in docs:
+                doc = tantivy.Document()
+                doc.add_text("body", doc_data["text"])
+                doc.add_integer("doc_id", doc_data["doc_id"])
+                writers[cluster_id].add_document(doc)
+
     print("Committing all leaf indices...")
-    for i, writer in enumerate(writers):
+    for cluster_id, writer in writers.items():
         writer.commit()
-        print(f"Committed leaf index {i}.")
+        print(f"Committed leaf index {cluster_id}.")
 
     print("✅ Leaf index creation complete.")
 

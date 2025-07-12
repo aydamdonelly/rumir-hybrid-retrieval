@@ -5,10 +5,10 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.cluster import MiniBatchKMeans
 import numpy as np
 
-def cluster_with_saved_tfidf(input_filepath, vectorizer_path, n_clusters, chunk_size=1000, max_iter=100, random_state=42):
+def cluster_with_saved_tfidf(input_filepath, vectorizer_path, n_clusters, chunk_size=5000, max_iter=300, random_state=42):
     """
     Loads a pre-trained TF-IDF vectorizer, transforms documents in chunks (not all may fit in RAM),
-    and performs MiniBatchKMeans clustering.
+    and performs MiniBatchKMeans clustering with rebalancing to ensure more even cluster distribution.
 
     Args:
         input_filepath (str): Path to the text corpus where each line is a document.
@@ -34,7 +34,8 @@ def cluster_with_saved_tfidf(input_filepath, vectorizer_path, n_clusters, chunk_
 
     minibatch_kmeans = MiniBatchKMeans(n_clusters=n_clusters, init='k-means++',
                                       max_iter=max_iter, batch_size=chunk_size,
-                                       random_state=random_state, reassignment_ratio=0.02) #was 0.1
+                                       random_state=random_state, reassignment_ratio=0.15, 
+                                       n_init=3)
 
     cluster_assignments = {i: [] for i in range(n_clusters)}
     processed_count = 0
@@ -72,6 +73,11 @@ def cluster_with_saved_tfidf(input_filepath, vectorizer_path, n_clusters, chunk_
         return None, None, None
 
     print("\nMiniBatchKMeans training complete.")
+    
+    # Rebalance clusters to ensure more even distribution
+    print("Rebalancing clusters...")
+    cluster_assignments = rebalance_clusters(cluster_assignments, n_clusters)
+    
     # let's save the model
     model_path = "kmeans_model.pkl"
     try:
@@ -80,6 +86,73 @@ def cluster_with_saved_tfidf(input_filepath, vectorizer_path, n_clusters, chunk_
         print(f"Trained KMeans model saved to: {model_path}")
     except Exception as e:
         print(f"Error saving KMeans model: {e}")
+    
+    return cluster_assignments
+
+
+def rebalance_clusters(cluster_assignments, n_clusters, balance_threshold=3.0):
+    """
+    Rebalances cluster assignments to ensure more even distribution.
+    Moves documents from oversized clusters to undersized ones.
+    
+    Args:
+        cluster_assignments: Dict mapping cluster_id to list of document_ids
+        n_clusters: Number of clusters
+        balance_threshold: Maximum ratio between largest and smallest cluster
+    
+    Returns:
+        Rebalanced cluster assignments
+    """
+    import random
+    
+    # Calculate current cluster sizes
+    cluster_sizes = [len(cluster_assignments[i]) for i in range(n_clusters)]
+    total_docs = sum(cluster_sizes)
+    target_size = total_docs // n_clusters
+    
+    print(f"Total documents: {total_docs}, Target cluster size: {target_size}")
+    
+    # Find oversized and undersized clusters
+    oversized = []
+    undersized = []
+    
+    for i in range(n_clusters):
+        size = len(cluster_assignments[i])
+        if size > target_size * balance_threshold:
+            oversized.append((i, size))
+        elif size < target_size // balance_threshold:
+            undersized.append((i, size))
+    
+    print(f"Found {len(oversized)} oversized and {len(undersized)} undersized clusters")
+    
+    # Redistribute documents from oversized to undersized clusters
+    oversized.sort(key=lambda x: x[1], reverse=True)  # Largest first
+    undersized.sort(key=lambda x: x[1])  # Smallest first
+    
+    for oversized_cluster, oversized_size in oversized:
+        excess = oversized_size - target_size
+        docs_to_move = cluster_assignments[oversized_cluster][-excess:]
+        cluster_assignments[oversized_cluster] = cluster_assignments[oversized_cluster][:-excess]
+        
+        # Distribute excess documents to undersized clusters
+        for doc_id in docs_to_move:
+            if undersized:
+                target_cluster, target_size = undersized[0]
+                cluster_assignments[target_cluster].append(doc_id)
+                
+                # Update undersized list
+                undersized[0] = (target_cluster, target_size + 1)
+                if target_size + 1 >= target_size // balance_threshold:
+                    undersized.pop(0)
+                undersized.sort(key=lambda x: x[1])
+            else:
+                # If no undersized clusters left, distribute randomly
+                target_cluster = random.randint(0, n_clusters - 1)
+                cluster_assignments[target_cluster].append(doc_id)
+    
+    # Print rebalanced sizes
+    new_sizes = [len(cluster_assignments[i]) for i in range(n_clusters)]
+    print(f"Rebalanced cluster sizes - Min: {min(new_sizes)}, Max: {max(new_sizes)}, Ratio: {max(new_sizes)/max(min(new_sizes), 1):.2f}")
     
     return cluster_assignments
 
@@ -112,7 +185,7 @@ if __name__ == "__main__":
     input_file = "corpus.txt"  # Replace with your actual file path    
     vectorizer_file = "tfidf_vectorizer.pkl"  # Use the correct filename
     num_clusters = 100
-    chunk_size = 1000  # Smaller chunk size to match function default
+    chunk_size = 5000  # Larger chunk size for better convergence
     output_plot_file = "cluster_distribution.png"
 
     # Cluster the documents using the existing function

@@ -124,7 +124,7 @@ RETRIEVAL_CONFIG = {
     "semantic_top_k": 10,
     
     # Reciprocal Rank Fusion (RRF) settings
-    "rrf_final_top_k": 10,          # Final top-k after fusion
+    "rrf_final_top_k": 100,          # Final top-k after fusion
     "rrf_alpha": 60,                # RRF parameter (higher = more conservative)
     
     # Weighted Fusion settings

@@ -216,7 +216,7 @@ class RUMIREvaluator:
                 logger.error(f"Failed to initialize {retriever_name} for {dataset_name}: {e}")
                 continue
         
-        # Add reranked variants if cross-encoders are enabled
+        # Add reranked variants if cross-encoders are enabled AND auto variants are allowed
         if self.use_cross_encoders and self.cross_encoder_evaluator and self._include_auto_variants:
             base_retrievers_to_rerank = ["bm25", "semantic", "rrf"]
             
@@ -235,7 +235,7 @@ class RUMIREvaluator:
                         except Exception as e:
                             logger.error(f"Failed to create reranked variant {reranked_name}: {e}")
             
-            # Add advanced fusion methods
+            # Add advanced fusion methods ONLY when auto variants are enabled
             try:
                 # RRF after reranking (balanced)
                 from ..retrieval.rrf_after_reranking_retriever import RRFAfterRerankingRetriever
@@ -311,6 +311,14 @@ class RUMIREvaluator:
                 
             except Exception as e:
                 logger.error(f"Failed to create CE score fusion variants: {e}")
+        else:
+            # When auto variants are disabled, log what we're doing
+            if self.use_cross_encoders and self.cross_encoder_evaluator:
+                logger.info("Auto variants disabled - using only explicitly specified retrievers")
+            elif not self.use_cross_encoders:
+                logger.info("Cross-encoders disabled - skipping auto variants")
+            elif not self.cross_encoder_evaluator:
+                logger.info("Cross-encoder evaluator not available - skipping auto variants")
         
         if not retrievers:
             raise RuntimeError(f"No retrievers could be initialized for {dataset_name}")

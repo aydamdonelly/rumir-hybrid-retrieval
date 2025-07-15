@@ -49,7 +49,8 @@ class CEScoreFusionRetriever(BaseRetriever):
         
         # Initialize component retrievers
         self.bm25_retriever = BM25Retriever(dataset_name=dataset_name)
-        self.semantic_retriever = SemanticRetriever(dataset_name=dataset_name, index_type=index_type)
+        # Force LanceDB for semantic retrieval since that's what we have
+        self.semantic_retriever = SemanticRetriever(dataset_name=dataset_name, index_type="LanceDB")
         
         # Initialize cross-encoder evaluator if not provided
         if cross_encoder_evaluator is None:

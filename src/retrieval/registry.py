@@ -315,12 +315,12 @@ def register_default_retrievers():
         name="configurable_rrf_ce",
         retriever_class=lambda dataset_name, **kwargs: ConfigurableRRFCERetriever(
             dataset_name, 
-            bm25_candidates=kwargs.get("bm25_candidates", 1000),
-            semantic_candidates=kwargs.get("semantic_candidates", 1000),
+            bm25_candidates=kwargs.get("bm25_candidates", 500),
+            semantic_candidates=kwargs.get("semantic_candidates", 500),
             final_k=kwargs.get("final_k", 100),
             **{k: v for k, v in kwargs.items() if k not in ["bm25_candidates", "semantic_candidates", "final_k"]}
         ),
-        description="Configurable RRF (1000+1000 candidates) + Cross-Encoder reranking (top-100)",
+        description="Configurable RRF (500+500 candidates) + Cross-Encoder reranking (top-100)",
         category="neural",
         dependencies=["bm25_index", "vector_index"]
     )

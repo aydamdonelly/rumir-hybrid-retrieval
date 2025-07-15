@@ -345,7 +345,7 @@ def register_default_retrievers():
         ),
         description="Cross-encoder score fusion (highest CE scores from BM25 + semantic, 100/100)",
         category="neural",
-        dependencies=["bm25_index", "vector_index"]
+        dependencies=[]
     )
     
     

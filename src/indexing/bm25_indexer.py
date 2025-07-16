@@ -5,7 +5,6 @@ Robust handling for /tmp/ storage environments.
 """
 
 import logging
-import time
 from typing import List, Dict, Any, Optional
 from pathlib import Path
 
@@ -13,6 +12,7 @@ import lancedb
 import tantivy
 
 from ..config import INDEXING_CONFIG
+from ..utils.retry_utils import with_lancedb_retry
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +35,9 @@ class BM25Indexer:
         # Connect to LanceDB
         self.db = lancedb.connect(self.db_uri)
         
+        # Initialize retry helper
+        self.retry_helper = with_lancedb_retry(self.db, INDEXING_CONFIG)
+        
         logger.info(f"BM25Indexer initialized: {self.db_uri}")
         logger.info("Using enhanced analyzer with stemming and stopword removal")
     
@@ -43,6 +46,8 @@ class BM25Indexer:
         try:
             import lancedb
             self.db = lancedb.connect(self.db_uri)
+            # Update retry helper with new connection
+            self.retry_helper = with_lancedb_retry(self.db, INDEXING_CONFIG)
         except Exception as e:
             logger.warning(f"Failed to refresh LanceDB connection: {e}")
     
@@ -82,59 +87,12 @@ class BM25Indexer:
             })
         
         # Create or replace table with robust retry handling
-        max_retries = INDEXING_CONFIG.get("lancedb_operation_retries", 3)
-        retry_delay = INDEXING_CONFIG.get("lancedb_retry_delay", 1.0)
-        
         if replace:
-            # Resolve actual existing name (with or without extension)
-            existing_name = self._get_existing_table_name(table_name)
-            if existing_name is not None:
-                logger.info(f"Replacing existing table {existing_name}")
-                for attempt in range(max_retries):
-                    try:
-                        self.db.drop_table(existing_name)
-                        logger.info(f"Successfully dropped existing table {existing_name}")
-                        # Refresh connection after dropping
-                        self._refresh_connection()
-                        break
-                    except Exception as e:
-                        logger.warning(
-                            f"drop_table() attempt {attempt + 1}/{max_retries} failed for {existing_name}: {e}"
-                        )
-                        if attempt == max_retries - 1:
-                            logger.warning("All drop attempts failed, will try to create anyway")
-                        else:
-                            self._refresh_connection()
-                            time.sleep(retry_delay)
+            # Drop existing table if present
+            self.retry_helper.drop_table_with_retry(table_name)
         
         # Create table with robust retry logic
-        table = None
-        for attempt in range(max_retries):
-            try:
-                table = self.db.create_table(table_name, data=data, mode="overwrite")
-                logger.info(f"Successfully created table {table_name} on attempt {attempt + 1}/{max_retries}")
-                break
-            except Exception as e:
-                logger.warning(f"create_table() attempt {attempt + 1}/{max_retries} failed for {table_name}: {e}")
-                
-                if attempt < max_retries - 1:  # Not the last attempt
-                    # Try to drop and refresh before retry
-                    try:
-                        if table_name in self.db.table_names():
-                            self.db.drop_table(table_name)
-                            logger.info(f"Dropped conflicting table {table_name} before retry")
-                        self._refresh_connection()
-                        time.sleep(retry_delay)
-                    except Exception as e2:
-                        logger.warning(f"Cleanup before retry failed: {e2}")
-                        time.sleep(retry_delay)
-                else:
-                    # Last attempt failed
-                    logger.error(f"Failed to create table {table_name} after {max_retries} attempts")
-                    raise e
-        
-        if table is None:
-            raise RuntimeError(f"Failed to create table {table_name} - unexpected state")
+        table = self.retry_helper.create_table_with_retry(table_name, data)
         
         # Create enhanced FTS index
         self._create_enhanced_fts_index(table)

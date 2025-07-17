@@ -228,7 +228,8 @@ def analyze_overlap_vs_fullce(dataset_name: str,
     print(f"\n💡 KEY INSIGHTS:")
     print(f"{'='*50}")
     total_query_time = sum(consensus_query_times)
-    print(f"Consensus approach: {avg_consensus_time:.3f}s avg per query ({total_query_time:.2f}s total)")
+    queries_per_second = len(consensus_query_times) / total_query_time if total_query_time > 0 else 0
+    print(f"Consensus approach: {avg_consensus_time:.3f}s avg per query ({total_query_time:.2f}s total, {queries_per_second:.1f} queries/sec)")
     print(f"Overlap prioritization value:")
     for k in [10, 50, 100]:
         if k in overlap_recovery_stats and overlap_recovery_stats[k]:

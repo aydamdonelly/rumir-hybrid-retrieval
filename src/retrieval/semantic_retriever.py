@@ -91,13 +91,50 @@ class SemanticRetriever(BaseRetriever):
             
             self.table, self.chunks, self.metadata = self._index_cache[cache_key]
         else:
-            # FAISS path - strict loading, no fallback
+            # FAISS path - try requested type first, then fallback
             try:
                 available_indices = self.faiss_indexer.list_indices(dataset_name)
                 expected_index = f"{dataset_name}_{self.index_type}"
                 
                 if expected_index not in available_indices:
-                    raise ValueError(f"FAISS {self.index_type} index not found for {dataset_name}")
+                    # Try fallback to auto-detection
+                    logger.warning(f"FAISS {self.index_type} index not found for {dataset_name}, trying auto-detection...")
+                    fallback_type = self._auto_detect_index_type(dataset_name)
+                    
+                    if fallback_type == "LanceDB":
+                        # Switch to LanceDB
+                        logger.info(f"Falling back to LanceDB for {dataset_name}")
+                        self.index_type = "LanceDB"
+                        self.vector_indexer = LanceDBVectorIndexer()
+                        
+                        # Verify LanceDB table exists
+                        table_name = f"{dataset_name}_vector"
+                        available_tables = self.vector_indexer.list_tables()
+                        if table_name not in available_tables:
+                            raise ValueError(
+                                f"No vector indices found for {dataset_name}. "
+                                f"Please run: python scripts/build_indices.py --datasets {dataset_name}"
+                            )
+                        
+                        cache_key = f"{dataset_name}_LanceDB"
+                        if cache_key not in self._index_cache:
+                            logger.info(f"Caching LanceDB vector table for {dataset_name} (fallback)...")
+                            table = self.vector_indexer.open_table(dataset_name)
+                            self._index_cache[cache_key] = (table, None, {})
+                        
+                        self.table, self.chunks, self.metadata = self._index_cache[cache_key]
+                        return  # Exit early for LanceDB path
+                    
+                    elif fallback_type != self.index_type:
+                        # Try different FAISS index type
+                        logger.info(f"Trying FAISS {fallback_type} index instead of {self.index_type}")
+                        self.index_type = fallback_type
+                        expected_index = f"{dataset_name}_{self.index_type}"
+                        
+                        if expected_index not in available_indices:
+                            raise ValueError(f"FAISS {self.index_type} index not found for {dataset_name}")
+                    else:
+                        raise ValueError(f"FAISS {self.index_type} index not found for {dataset_name}")
                 
                 cache_key = f"{dataset_name}_{self.index_type}"
                 if cache_key not in self._index_cache:
@@ -154,9 +191,9 @@ class SemanticRetriever(BaseRetriever):
         except Exception as e:
             logger.debug(f"FAISS check failed: {e}")
         
-        # Default fallback
-        logger.warning(f"No vector indices found for {dataset_name}, defaulting to IVFPQ")
-        return "IVFPQ"
+        # Default fallback to LanceDB (easier to create on-demand)
+        logger.warning(f"No vector indices found for {dataset_name}, defaulting to LanceDB")
+        return "LanceDB"
     
     def search(self, 
                query: str, 

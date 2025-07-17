@@ -27,7 +27,7 @@ class ConsensusRetriever(BaseRetriever):
     def __init__(self, 
                  dataset_name: str,
                  cross_encoder_evaluator = None,
-                 index_type: str = "IVFPQ",
+                 index_type: str = None,
                  **kwargs):
         """
         Initialize consensus retriever.
@@ -35,7 +35,7 @@ class ConsensusRetriever(BaseRetriever):
         Args:
             dataset_name: Dataset name
             cross_encoder_evaluator: Cross-encoder for scoring non-consensus chunks
-            index_type: Type of semantic index to use (IVFPQ, FlatL2, etc.)
+            index_type: Type of semantic index to use (auto-detect if None)
         """
         super().__init__(dataset_name, **kwargs)
         

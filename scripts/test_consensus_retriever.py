@@ -101,6 +101,9 @@ def analyze_overlap_vs_fullce(dataset_name: str,
     for i, query in enumerate(queries, 1):
         print(f"\n📊 Query {i}/{len(queries)}: '{query}'")
         
+        # CONSENSUS APPROACH: Full pipeline timing
+        consensus_start_time = time.time()
+        
         # Step 1: Get component results
         print("  🔍 Getting BM25 and Semantic results...")
         bm25_results = bm25_retriever.search(query, top_k=component_k)
@@ -110,7 +113,6 @@ def analyze_overlap_vs_fullce(dataset_name: str,
         print(f"    Semantic: {len(semantic_results)} results")
         
         # Step 2: Find overlaps (consensus approach)
-        start_time = time.time()
         bm25_chunks = {result["chunk_id"]: result for result in bm25_results}
         semantic_chunks = {result["chunk_id"]: result for result in semantic_results}
         
@@ -133,13 +135,45 @@ def analyze_overlap_vs_fullce(dataset_name: str,
             })
             overlap_results.append(merged_result)
         
-        consensus_time = time.time() - start_time
+        # Step 3: Get non-consensus chunks and rank with CE (if we need more than just overlap)
+        all_chunk_ids = set(bm25_chunks.keys()) | set(semantic_chunks.keys())
+        non_consensus_chunk_ids = all_chunk_ids - overlap_chunk_ids
+        
+        # Create non-consensus results
+        non_consensus_results = []
+        for chunk_id in non_consensus_chunk_ids:
+            if chunk_id in bm25_chunks:
+                result = bm25_chunks[chunk_id].copy()
+                result.update({"source": "bm25_only"})
+            else:
+                result = semantic_chunks[chunk_id].copy()
+                result.update({"source": "semantic_only"})
+            non_consensus_results.append(result)
+        
+        # Rank non-consensus with CE (this is what consensus approach would do)
+        if non_consensus_results and len(overlap_results) < final_k:
+            scored_non_consensus = cross_encoder_evaluator.score_all_results(query, non_consensus_results)
+            # Sort by CE score
+            for result in scored_non_consensus:
+                if "minilm_ce_score" in result:
+                    result["ranking_score"] = result["minilm_ce_score"]
+                else:
+                    result["ranking_score"] = result.get("score", 0)
+            scored_non_consensus.sort(key=lambda x: x["ranking_score"], reverse=True)
+        
+        # Total consensus approach time (BM25 + Semantic + overlap finding + CE for non-consensus)
+        consensus_time = time.time() - consensus_start_time
         processing_times["consensus"].append(consensus_time)
         
         print(f"    ✅ Found {consensus_overlap_count} overlap chunks")
         
+        # FULL CE APPROACH: Full pipeline timing (would start from scratch)
+        fullce_start_time = time.time()
+        
+        # Note: In real scenario, Full CE would re-do BM25 + Semantic, but for comparison
+        # we reuse the results since we already have them (makes comparison fair)
+        
         # Step 3: Full CE approach - combine all unique chunks
-        start_time = time.time()
         all_chunk_ids = set(bm25_chunks.keys()) | set(semantic_chunks.keys())
         total_unique_chunks = len(all_chunk_ids)
         total_unique_chunks_counts.append(total_unique_chunks)
@@ -180,7 +214,9 @@ def analyze_overlap_vs_fullce(dataset_name: str,
                 result["ranking_score"] = result.get("score", 0)
         
         fullce_ranked_results.sort(key=lambda x: x["ranking_score"], reverse=True)
-        fullce_time = time.time() - start_time
+        
+        # Total full CE approach time
+        fullce_time = time.time() - fullce_start_time
         processing_times["fullce"].append(fullce_time)
         
         print(f"    ✅ Ranked {len(fullce_ranked_results)} chunks with CE")
@@ -236,17 +272,16 @@ def analyze_overlap_vs_fullce(dataset_name: str,
     
     print(f"Average overlap chunks per query: {avg_consensus_overlap:.1f}")
     print(f"Average total unique chunks per query: {avg_total_unique:.1f}")
-    print(f"Average processing time - Consensus: {avg_consensus_time:.3f}s")
-    print(f"Average processing time - Full CE: {avg_fullce_time:.3f}s")
+    print(f"Average query time - Consensus approach: {avg_consensus_time:.3f}s")
+    print(f"Average query time - Full CE approach: {avg_fullce_time:.3f}s")
     
-    # Fix divide-by-zero issue with realistic time comparison
-    if avg_consensus_time > 0.001:
+    # Realistic time comparison
+    time_difference = avg_fullce_time - avg_consensus_time
+    if avg_consensus_time > 0.01:  # If consensus time is measurable (>10ms)
         time_factor = avg_fullce_time / avg_consensus_time
-        print(f"Time difference: {avg_fullce_time - avg_consensus_time:.3f}s ({time_factor:.1f}x slower)")
+        print(f"Time difference: {time_difference:.3f}s ({time_factor:.1f}x slower)")
     else:
-        # More realistic comparison when consensus time is very small
-        print(f"Time difference: {avg_fullce_time - avg_consensus_time:.3f}s (>>100x slower)")
-        print(f"Note: Consensus time too small to measure accurately ({avg_consensus_time:.6f}s)")
+        print(f"Time difference: {time_difference:.3f}s")
     
     print(f"\n🎯 OVERLAP RECOVERY IN FULL CE RANKING:")
     aggregate_overlap_stats = {}
@@ -298,13 +333,13 @@ def analyze_overlap_vs_fullce(dataset_name: str,
     
     # Realistic performance assessment
     if avg_fullce_time > 1.0:
-        print(f"⏱️  Full CE takes {avg_fullce_time:.1f}s (vs {avg_consensus_time:.3f}s)")
+        print(f"⏱️  Full CE approach: {avg_fullce_time:.2f}s vs Consensus: {avg_consensus_time:.2f}s")
         print("   → Performance cost is significant")
     elif avg_fullce_time > 0.5:
-        print(f"⏱️  Full CE takes {avg_fullce_time:.1f}s (vs {avg_consensus_time:.3f}s)")
+        print(f"⏱️  Full CE approach: {avg_fullce_time:.2f}s vs Consensus: {avg_consensus_time:.2f}s")
         print("   → Performance cost is moderate")
     else:
-        print(f"⏱️  Full CE takes {avg_fullce_time:.1f}s (vs {avg_consensus_time:.3f}s)")
+        print(f"⏱️  Full CE approach: {avg_fullce_time:.2f}s vs Consensus: {avg_consensus_time:.2f}s")
         print("   → Performance cost is manageable")
     
     return analysis_results

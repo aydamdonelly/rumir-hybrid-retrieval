@@ -31,32 +31,34 @@ DEFAULT_CONFIG = {
     'datasets': ['scidocs'],
     'max_queries': 200,
     'top_k': 100,
-    'component_k': 100
+    'component_k': 100,
+    'ce_analysis_ranges': [10, 30, 50, 100]
 }
 
 
-def evaluate_consensus_retriever(dataset_name: str, 
-                               max_queries: int = 200,
-                               component_k: int = 100,
-                               final_k: int = 100) -> Dict[str, Any]:
+def analyze_overlap_vs_fullce(dataset_name: str, 
+                            max_queries: int = 200,
+                            component_k: int = 100,
+                            final_k: int = 100,
+                            ce_analysis_ranges: List[int] = [10, 30, 50, 100]) -> Dict[str, Any]:
     """
-    Evaluate ConsensusRetriever on actual dataset queries with proper metrics.
+    CORE ANALYSIS: Overlap-first vs Full Cross-Encoder approach.
     
-    Measures:
-    1. Query processing time for each query
-    2. Overlap statistics 
-    3. Recall@100, nDCG@100, Precision@100 using qrels
+    Answers: "How many overlap chunks would appear in top-K if we just ranked everything with CE?"
+    
+    Key insight: Should we prioritize overlap chunks, or just rank all with cross-encoder?
     """
     print(f"\n{'='*80}")
-    print(f"📊 CONSENSUS RETRIEVER EVALUATION")
+    print(f"🔬 OVERLAP vs FULL CROSS-ENCODER ANALYSIS")
     print(f"{'='*80}")
     print(f"Dataset: {dataset_name}")
     print(f"Max queries: {max_queries}")
     print(f"Component K: {component_k} (BM25 + Semantic each)")
     print(f"Final K: {final_k}")
+    print(f"CE Analysis Ranges: {ce_analysis_ranges}")
     print(f"{'='*80}")
     
-    # Load dataset data (queries and qrels)
+    # Load dataset data 
     print("📂 Loading dataset...")
     data_loader = BEIRDataLoader()
     try:
@@ -76,131 +78,201 @@ def evaluate_consensus_retriever(dataset_name: str,
     
     eval_queries = {qid: queries[qid] for qid in query_ids}
     
-    # Initialize consensus retriever
-    print("🔧 Initializing ConsensusRetriever...")
+    # Initialize components
+    print("🔧 Initializing retrievers...")
     try:
+        bm25_retriever = BM25Retriever(dataset_name=dataset_name)
+        semantic_retriever = SemanticRetriever(dataset_name=dataset_name, index_type="IVFPQ")
         cross_encoder_evaluator = CrossEncoderEvaluator(
             nvidia_api_key=None,
             use_nvidia=False,
             use_minilm=True
         )
-        
-        consensus_retriever = ConsensusRetriever(
-            dataset_name=dataset_name,
-            cross_encoder_evaluator=cross_encoder_evaluator,
-            index_type="IVFPQ"
-        )
-        print("✅ ConsensusRetriever initialized with cross-encoder")
+        print("✅ All components initialized")
     except Exception as e:
-        print(f"❌ Retriever initialization failed: {e}")
+        print(f"❌ Component initialization failed: {e}")
         return {"error": str(e)}
     
-    # Process queries and collect results
+    # Process queries and collect analysis data
     print(f"\n🔍 Processing {len(eval_queries)} queries...")
     
-    query_times = []
+    consensus_query_times = []
     overlap_counts = []
-    all_results = {}
+    total_unique_chunks_counts = []
+    overlap_recovery_stats = {k: [] for k in ce_analysis_ranges}
+    
+    consensus_results_all = {}
     
     for i, (query_id, query_text) in enumerate(eval_queries.items(), 1):
         if i % 50 == 0 or i <= 10:
             print(f"  📊 Query {i}/{len(eval_queries)}: '{query_text[:50]}...'")
         
-        # Time the consensus retriever
+        # Step 1: Get BM25 and Semantic results
+        bm25_results = bm25_retriever.search(query_text, top_k=component_k)
+        semantic_results = semantic_retriever.search(query_text, top_k=component_k)
+        
+        # Step 2: Consensus Approach (TIMED - only the overlap finding + ranking)
         start_time = time.time()
-        results = consensus_retriever.search(query_text, top_k=final_k, component_k=component_k)
-        query_time = time.time() - start_time
         
-        query_times.append(query_time)
-        all_results[query_id] = results
+        # Find overlap chunks (consensus)
+        bm25_chunks = {result["chunk_id"]: result for result in bm25_results}
+        semantic_chunks = {result["chunk_id"]: result for result in semantic_results}
+        overlap_chunk_ids = set(bm25_chunks.keys()) & set(semantic_chunks.keys())
+        overlap_count = len(overlap_chunk_ids)
         
-        # Count overlap chunks
-        overlap_count = sum(1 for r in results if r.get("source") == "consensus")
+        # Create consensus results (overlap first, then fill rest)
+        consensus_chunks = []
+        
+        # Add overlap chunks first
+        for chunk_id in overlap_chunk_ids:
+            chunk = bm25_chunks[chunk_id].copy()
+            chunk["source"] = "consensus"
+            chunk["bm25_score"] = bm25_chunks[chunk_id].get("score", 0)
+            chunk["semantic_score"] = semantic_chunks[chunk_id].get("score", 0)
+            consensus_chunks.append(chunk)
+        
+        # Add non-overlap chunks (just collect, don't CE rank yet for timing)
+        non_overlap_chunks = []
+        all_chunk_ids = set(bm25_chunks.keys()) | set(semantic_chunks.keys())
+        non_overlap_ids = all_chunk_ids - overlap_chunk_ids
+        
+        for chunk_id in non_overlap_ids:
+            if chunk_id in bm25_chunks:
+                chunk = bm25_chunks[chunk_id].copy()
+                chunk["source"] = "bm25_only"
+            else:
+                chunk = semantic_chunks[chunk_id].copy()
+                chunk["source"] = "semantic_only"
+            non_overlap_chunks.append(chunk)
+        
+        # NOW time ends here for "consensus approach" - just the finding and organizing
+        consensus_time = time.time() - start_time
+        consensus_query_times.append(consensus_time)
+        
+        # Complete the consensus approach (CE rank non-overlap chunks and combine)
+        if non_overlap_chunks:
+            # Cross-encoder rank the non-overlap chunks
+            ce_ranked_non_overlap = cross_encoder_evaluator.score_all_results(query_text, non_overlap_chunks)
+            ce_ranked_non_overlap.sort(key=lambda x: x.get("minilm_ce_score", 0), reverse=True)
+        else:
+            ce_ranked_non_overlap = []
+        
+        # Combine: overlap first + top CE non-overlap to reach final_k
+        final_consensus_results = consensus_chunks.copy()
+        needed = final_k - len(consensus_chunks)
+        if needed > 0:
+            final_consensus_results.extend(ce_ranked_non_overlap[:needed])
+        
+        consensus_results_all[query_id] = final_consensus_results[:final_k]
+        
+        # Step 3: Full CE Analysis (NOT TIMED - this is just for comparison)
+        # Combine ALL unique chunks and rank with CE
+        all_unique_chunks = []
+        for chunk_id in all_chunk_ids:
+            if chunk_id in bm25_chunks and chunk_id in semantic_chunks:
+                # In both - use merged version
+                chunk = bm25_chunks[chunk_id].copy()
+                chunk.update({
+                    "bm25_score": bm25_chunks[chunk_id].get("score", 0),
+                    "semantic_score": semantic_chunks[chunk_id].get("score", 0),
+                    "source": "both"
+                })
+            elif chunk_id in bm25_chunks:
+                chunk = bm25_chunks[chunk_id].copy()
+                chunk["source"] = "bm25_only"
+            else:
+                chunk = semantic_chunks[chunk_id].copy()
+                chunk["source"] = "semantic_only"
+            all_unique_chunks.append(chunk)
+        
+        # Rank ALL chunks with cross-encoder
+        all_ce_ranked = cross_encoder_evaluator.score_all_results(query_text, all_unique_chunks)
+        all_ce_ranked.sort(key=lambda x: x.get("minilm_ce_score", 0), reverse=True)
+        
+        # Analyze overlap recovery in different CE top-K ranges
+        overlap_chunk_ids_set = set(overlap_chunk_ids)
+        for k in ce_analysis_ranges:
+            if k <= len(all_ce_ranked):
+                top_k_ce_chunk_ids = {chunk["chunk_id"] for chunk in all_ce_ranked[:k]}
+                recovered_overlap = len(overlap_chunk_ids_set & top_k_ce_chunk_ids)
+                recovery_percentage = (recovered_overlap / len(overlap_chunk_ids_set)) * 100 if overlap_chunk_ids_set else 0
+                overlap_recovery_stats[k].append(recovery_percentage)
+        
+        # Store stats
         overlap_counts.append(overlap_count)
+        total_unique_chunks_counts.append(len(all_unique_chunks))
         
         if i % 50 == 0 or i <= 10:
-            print(f"    ⏱️  Time: {query_time:.3f}s | Overlap: {overlap_count}/{len(results)} | Total: {len(results)}")
+            print(f"    ⏱️  Consensus time: {consensus_time:.3f}s | Overlap: {overlap_count} | Total unique: {len(all_unique_chunks)}")
     
-    # Calculate timing statistics
-    avg_time = sum(query_times) / len(query_times)
-    min_time = min(query_times)
-    max_time = max(query_times)
-    
-    # Calculate overlap statistics  
+    # Calculate statistics
+    avg_consensus_time = sum(consensus_query_times) / len(consensus_query_times)
     avg_overlap = sum(overlap_counts) / len(overlap_counts)
-    min_overlap = min(overlap_counts)
-    max_overlap = max(overlap_counts)
+    avg_total_unique = sum(total_unique_chunks_counts) / len(total_unique_chunks_counts)
     
-    print(f"\n⏱️  TIMING RESULTS:")
-    print(f"{'='*50}")
-    print(f"Average time per query: {avg_time:.3f}s")
-    print(f"Min time: {min_time:.3f}s")
-    print(f"Max time: {max_time:.3f}s")
-    print(f"Total time: {sum(query_times):.2f}s")
-    print(f"Queries per second: {len(query_times) / sum(query_times):.2f}")
-    
-    print(f"\n📊 OVERLAP STATISTICS:")
+    print(f"\n📊 ANALYSIS RESULTS:")
     print(f"{'='*50}")
     print(f"Average overlap chunks per query: {avg_overlap:.1f}")
-    print(f"Min overlap: {min_overlap}")
-    print(f"Max overlap: {max_overlap}")
-    print(f"Overlap percentage: {avg_overlap / final_k * 100:.1f}%")
+    print(f"Average total unique chunks per query: {avg_total_unique:.1f}")
+    print(f"Average consensus processing time: {avg_consensus_time:.3f}s")
     
-    # Calculate IR metrics
-    print(f"\n📈 CALCULATING IR METRICS...")
-    from src.evaluation.metrics import IRMetrics
-    
-    # Compute standard IR metrics
-    metrics = IRMetrics.compute_all_metrics(qrels, all_results, k_values=[100])
-    
-    print(f"\n🎯 EVALUATION RESULTS:")
+    # Show overlap recovery analysis
+    print(f"\n🎯 OVERLAP RECOVERY IN FULL CE RANKING:")
     print(f"{'='*50}")
-    print(f"Recall@100:    {metrics.get('Recall@100', 0):.4f}")
-    print(f"nDCG@100:      {metrics.get('NDCG@100', 0):.4f}")
-    print(f"Precision@100: {metrics.get('Precision@100', 0):.4f}")
-    print(f"MRR@100:       {metrics.get('MRR@100', 0):.4f}")
+    for k in ce_analysis_ranges:
+        if overlap_recovery_stats[k]:
+            avg_recovery = sum(overlap_recovery_stats[k]) / len(overlap_recovery_stats[k])
+            print(f"Top-{k:>3}: {avg_recovery:>5.1f}% → Only ~{avg_recovery * avg_overlap / 100:.0f} of {avg_overlap:.0f} overlap chunks in CE top-{k}")
     
-    # Also show document-level metrics if available
-    if 'Recall_Doc@100' in metrics:
-        print(f"\n📄 DOCUMENT-LEVEL METRICS:")
-        print(f"Doc Recall@100:    {metrics.get('Recall_Doc@100', 0):.4f}")
-        print(f"Doc Precision@100: {metrics.get('Precision_Doc@100', 0):.4f}")
+    # Performance assessment
+    print(f"\n💡 KEY INSIGHTS:")
+    print(f"{'='*50}")
+    total_query_time = sum(consensus_query_times)
+    print(f"Consensus approach: {avg_consensus_time:.3f}s avg per query ({total_query_time:.2f}s total)")
+    print(f"Overlap prioritization value:")
+    for k in [10, 50, 100]:
+        if k in overlap_recovery_stats and overlap_recovery_stats[k]:
+            avg_recovery = sum(overlap_recovery_stats[k]) / len(overlap_recovery_stats[k])
+            if avg_recovery < 70:
+                print(f"  Top-{k}: {avg_recovery:.1f}% recovery → Overlap prioritization IS valuable!")
+            else:
+                print(f"  Top-{k}: {avg_recovery:.1f}% recovery → Could skip overlap, use full CE")
     
-    # Prepare results summary
-    results_summary = {
+    # Calculate IR metrics for consensus approach
+    print(f"\n📈 CONSENSUS APPROACH IR METRICS:")
+    from src.evaluation.metrics import IRMetrics
+    metrics = IRMetrics.compute_all_metrics(qrels, consensus_results_all, k_values=[final_k])
+    
+    print(f"Recall@{final_k}:    {metrics.get(f'Recall@{final_k}', 0):.4f}")
+    print(f"nDCG@{final_k}:      {metrics.get(f'NDCG@{final_k}', 0):.4f}")
+    print(f"Precision@{final_k}: {metrics.get(f'Precision@{final_k}', 0):.4f}")
+    print(f"MRR@{final_k}:       {metrics.get(f'MRR@{final_k}', 0):.4f}")
+    
+    return {
         "dataset": dataset_name,
         "queries_processed": len(eval_queries),
         "component_k": component_k,
         "final_k": final_k,
         "timing": {
-            "avg_time_per_query": avg_time,
-            "min_time": min_time,
-            "max_time": max_time,
-            "total_time": sum(query_times),
-            "queries_per_second": len(query_times) / sum(query_times),
-            "individual_times": query_times
+            "avg_consensus_time": avg_consensus_time,
+            "total_time": total_query_time,
+            "queries_per_second": len(consensus_query_times) / total_query_time,
+            "individual_times": consensus_query_times
         },
-        "overlap_stats": {
+        "overlap_analysis": {
             "avg_overlap": avg_overlap,
-            "min_overlap": min_overlap,
-            "max_overlap": max_overlap,
-            "overlap_percentage": avg_overlap / final_k * 100,
-            "individual_overlaps": overlap_counts
+            "avg_total_unique": avg_total_unique,
+            "overlap_recovery": {str(k): sum(overlap_recovery_stats[k]) / len(overlap_recovery_stats[k]) 
+                               if overlap_recovery_stats[k] else 0 
+                               for k in ce_analysis_ranges}
         },
         "ir_metrics": {
-            "recall_100": metrics.get('Recall@100', 0),
-            "ndcg_100": metrics.get('NDCG@100', 0),
-            "precision_100": metrics.get('Precision@100', 0),
-            "mrr_100": metrics.get('MRR@100', 0)
+            f"recall_{final_k}": metrics.get(f'Recall@{final_k}', 0),
+            f"ndcg_{final_k}": metrics.get(f'NDCG@{final_k}', 0),
+            f"precision_{final_k}": metrics.get(f'Precision@{final_k}', 0),
+            f"mrr_{final_k}": metrics.get(f'MRR@{final_k}', 0)
         }
     }
-    
-    # Add document-level metrics if available
-    if 'Recall_Doc@100' in metrics:
-        results_summary["ir_metrics"]["doc_recall_100"] = metrics.get('Recall_Doc@100', 0)
-        results_summary["ir_metrics"]["doc_precision_100"] = metrics.get('Precision_Doc@100', 0)
-    
-    return results_summary
 
 
 def test_consensus_retriever(dataset_name: str = "scidocs", query: str = "machine learning algorithms"):
@@ -396,13 +468,14 @@ def run_comprehensive_analysis(config: Dict[str, Any]):
         print(f"\n🔍 ANALYZING DATASET: {dataset_name.upper()}")
         print(f"{'='*60}")
         
-        # Run consensus retriever evaluation
+        # Run overlap vs full CE analysis
         try:
-            analysis_result = evaluate_consensus_retriever(
+            analysis_result = analyze_overlap_vs_fullce(
                 dataset_name=dataset_name,
                 max_queries=config['max_queries'],
                 component_k=config['component_k'],
-                final_k=config['top_k']
+                final_k=config['top_k'],
+                ce_analysis_ranges=config['ce_analysis_ranges']
             )
             
             all_results[dataset_name] = analysis_result
@@ -422,11 +495,15 @@ def run_comprehensive_analysis(config: Dict[str, Any]):
             if "error" not in results:
                 print(f"\n📁 {dataset_name.upper()}:")
                 print(f"  Queries processed: {results['queries_processed']}")
-                print(f"  Avg time per query: {results['timing']['avg_time_per_query']:.3f}s")
-                print(f"  Avg overlap chunks: {results['overlap_stats']['avg_overlap']:.1f}")
-                print(f"  Recall@100: {results['ir_metrics']['recall_100']:.4f}")
-                print(f"  nDCG@100: {results['ir_metrics']['ndcg_100']:.4f}")
-                print(f"  Precision@100: {results['ir_metrics']['precision_100']:.4f}")
+                print(f"  Avg consensus time: {results['timing']['avg_consensus_time']:.3f}s")
+                print(f"  Avg overlap chunks: {results['overlap_analysis']['avg_overlap']:.1f}")
+                final_k = results['final_k']
+                print(f"  Recall@{final_k}: {results['ir_metrics'][f'recall_{final_k}']:.4f}")
+                print(f"  nDCG@{final_k}: {results['ir_metrics'][f'ndcg_{final_k}']:.4f}")
+                print(f"  Precision@{final_k}: {results['ir_metrics'][f'precision_{final_k}']:.4f}")
+                # Show key overlap recovery insights
+                overlap_recovery = results['overlap_analysis']['overlap_recovery']
+                print(f"  Overlap recovery @ Top-100: {overlap_recovery.get('100', 0):.1f}%")
     
     return all_results
 
@@ -495,6 +572,14 @@ This tool measures query processing time and retrieval effectiveness using actua
         help='Component top-K (BM25 + Semantic each) (default: 200)'
     )
     
+    parser.add_argument(
+        '--ce-ranges', 
+        nargs='+', 
+        type=int, 
+        default=[10, 30, 50, 100],
+        help='CE analysis ranges (default: 10 30 50 100)'
+    )
+    
 
     
     parser.add_argument(
@@ -535,7 +620,8 @@ def main():
             'datasets': available_datasets,
             'max_queries': args.max_queries,
             'top_k': args.top_k,
-            'component_k': args.component_k
+            'component_k': args.component_k,
+            'ce_analysis_ranges': args.ce_ranges
         }
         
         results = run_comprehensive_analysis(config)
@@ -579,7 +665,8 @@ def main():
             'datasets': [dataset_name],
             'max_queries': 10,  # Quick test with 10 queries
             'top_k': 100,
-            'component_k': 100
+            'component_k': 100,
+            'ce_analysis_ranges': [10, 30, 50, 100]
         }
         
         run_comprehensive_analysis(config)

@@ -238,7 +238,15 @@ def analyze_overlap_vs_fullce(dataset_name: str,
     print(f"Average total unique chunks per query: {avg_total_unique:.1f}")
     print(f"Average processing time - Consensus: {avg_consensus_time:.3f}s")
     print(f"Average processing time - Full CE: {avg_fullce_time:.3f}s")
-    print(f"Time difference: {avg_fullce_time - avg_consensus_time:.3f}s ({(avg_fullce_time/avg_consensus_time):.1f}x slower)")
+    
+    # Fix divide-by-zero issue with realistic time comparison
+    if avg_consensus_time > 0.001:
+        time_factor = avg_fullce_time / avg_consensus_time
+        print(f"Time difference: {avg_fullce_time - avg_consensus_time:.3f}s ({time_factor:.1f}x slower)")
+    else:
+        # More realistic comparison when consensus time is very small
+        print(f"Time difference: {avg_fullce_time - avg_consensus_time:.3f}s (>>100x slower)")
+        print(f"Note: Consensus time too small to measure accurately ({avg_consensus_time:.6f}s)")
     
     print(f"\n🎯 OVERLAP RECOVERY IN FULL CE RANKING:")
     aggregate_overlap_stats = {}
@@ -288,12 +296,15 @@ def analyze_overlap_vs_fullce(dataset_name: str,
         print("   → Overlap approach is valuable!")
         print("   → Keep consensus-first strategy")
     
-    time_factor = avg_fullce_time / avg_consensus_time if avg_consensus_time > 0 else 1
-    if time_factor > 3:
-        print(f"⏱️  Full CE is {time_factor:.1f}x slower")
+    # Realistic performance assessment
+    if avg_fullce_time > 1.0:
+        print(f"⏱️  Full CE takes {avg_fullce_time:.1f}s (vs {avg_consensus_time:.3f}s)")
         print("   → Performance cost is significant")
+    elif avg_fullce_time > 0.5:
+        print(f"⏱️  Full CE takes {avg_fullce_time:.1f}s (vs {avg_consensus_time:.3f}s)")
+        print("   → Performance cost is moderate")
     else:
-        print(f"⏱️  Full CE is {time_factor:.1f}x slower")
+        print(f"⏱️  Full CE takes {avg_fullce_time:.1f}s (vs {avg_consensus_time:.3f}s)")
         print("   → Performance cost is manageable")
     
     return analysis_results

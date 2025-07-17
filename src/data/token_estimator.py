@@ -38,7 +38,7 @@ class SimpleTokenEstimator(TokenEstimator):
             tokens_per_word: Average tokens per word ratio (default from config)
         """
         config = get_config()
-        self.tokens_per_word = tokens_per_word or config.chunking.estimate_tokens_per_word
+        self.tokens_per_word = tokens_per_word or config.chunking.tokens_per_word
         
         logger.debug(f"SimpleTokenEstimator initialized with tokens_per_word={self.tokens_per_word}")
     
@@ -301,7 +301,7 @@ class ChunkingDecisionMaker:
         
         config = get_config()
         self.max_sequence_length = max_sequence_length or config.chunking.max_sequence_length
-        self.only_when_necessary = only_when_necessary if only_when_necessary is not None else config.chunking.only_when_necessary
+        self.only_when_necessary = only_when_necessary if only_when_necessary is not None else (config.chunking.strategy == "conditional")
         
         logger.debug(f"ChunkingDecisionMaker initialized: max_seq_len={self.max_sequence_length}, "
                     f"only_when_necessary={self.only_when_necessary}")

@@ -423,10 +423,11 @@ class ChunkingStrategyFactory:
     
     @staticmethod
     def get_default_strategy() -> ChunkingStrategy:
-        """Get the default chunking strategy from config"""
-        config = get_config()
-        strategy_type = getattr(config.chunking, 'strategy', 'overlap')
-        return ChunkingStrategyFactory.create_strategy(strategy_type)
+        """Get the default chunking strategy"""
+        # Always use overlap as the default chunking strategy
+        # Note: config.chunking.strategy is about WHEN to chunk (conditional vs always),
+        # not WHICH strategy to use (overlap, sentence_aware, etc.)
+        return ChunkingStrategyFactory.create_strategy("overlap")
     
     @staticmethod
     def list_strategies() -> List[str]:

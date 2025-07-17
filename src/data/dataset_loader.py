@@ -44,7 +44,7 @@ class DatasetLoader:
         
         # Load dataset configuration
         config = get_config()
-        self.all_datasets = config.datasets.beir_datasets
+        self.all_datasets = config.datasets.get_all_datasets()
         
         logger.info(f"DatasetLoader initialized with {len(self.all_datasets)} available datasets")
         logger.info(f"Auto-validation: {self.auto_validate}")

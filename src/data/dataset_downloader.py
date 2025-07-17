@@ -36,7 +36,7 @@ class DatasetDownloader:
             data_dir: Directory to store downloaded datasets (defaults to config)
         """
         config = get_config()
-        self.data_dir = data_dir or config.directories.datasets_dir
+        self.data_dir = data_dir or config.directories.datasets
         self.data_dir.mkdir(parents=True, exist_ok=True)
         
         logger.info(f"DatasetDownloader initialized with data_dir: {self.data_dir}")

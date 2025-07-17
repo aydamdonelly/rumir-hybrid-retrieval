@@ -175,7 +175,7 @@ class EmbeddingCache:
         """
         config = get_config()
         
-        self.cache_dir = cache_dir or config.directories.cache_dir / "embeddings"
+        self.cache_dir = cache_dir or config.directories.cache / "embeddings"
         self.policy = policy
         self.ttl_seconds = ttl_seconds
         self.max_cache_size_mb = max_cache_size_mb
@@ -532,7 +532,7 @@ class CacheManager:
             cache_dir: Base cache directory
         """
         config = get_config()
-        base_cache_dir = cache_dir or config.directories.cache_dir / "embeddings"
+        base_cache_dir = cache_dir or config.directories.cache / "embeddings"
         
         # Create different cache instances for different policies
         self.persistent_cache = EmbeddingCache(

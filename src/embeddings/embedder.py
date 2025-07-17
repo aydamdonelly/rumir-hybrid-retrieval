@@ -50,7 +50,7 @@ class GraniteEmbedder:
         # Model configuration
         self.model_name = model_name or config.embeddings.model.get("name", "BAAI/bge-small-en-v1.5")
         self.batch_size = batch_size or config.embeddings.batch_size
-        self.max_seq_length = max_seq_length or config.embeddings.max_seq_length
+        self.max_seq_length = max_seq_length or config.embeddings.model.get("max_sequence_length", 512)
         
         # Set device
         if device == "auto" or device is None:

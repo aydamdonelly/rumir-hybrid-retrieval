@@ -508,7 +508,11 @@ def compare_retrieval_methods(dataset_name: str = "scidocs",
             # Time the query
             start_time = time.time()
             try:
-                query_results = retriever.search(query_text, top_k=top_k)
+                # For semantic_reranked, retrieve top_k * 2 initially, then rerank to top_k
+                if method_name == "semantic_reranked":
+                    query_results = retriever.search(query_text, top_k=top_k, rerank_k=top_k * 2)
+                else:
+                    query_results = retriever.search(query_text, top_k=top_k)
                 query_time = time.time() - start_time
                 query_times.append(query_time)
                 method_results[query_id] = query_results

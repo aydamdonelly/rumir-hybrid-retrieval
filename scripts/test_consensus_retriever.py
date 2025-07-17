@@ -53,7 +53,7 @@ def analyze_overlap_vs_fullce(dataset_name: str,
     print(f"{'='*80}")
     print(f"Dataset: {dataset_name}")
     print(f"Max queries: {max_queries}")
-    print(f"Component K: {component_k} (BM25 + Semantic each)")
+    print(f"Component K: {component_k} (BM25 + LanceDB Semantic each)")
     print(f"Final K: {final_k}")
     print(f"CE Analysis Ranges: {ce_analysis_ranges}")
     print(f"{'='*80}")
@@ -82,7 +82,7 @@ def analyze_overlap_vs_fullce(dataset_name: str,
     print("🔧 Initializing retrievers...")
     try:
         bm25_retriever = BM25Retriever(dataset_name=dataset_name)
-        semantic_retriever = SemanticRetriever(dataset_name=dataset_name, index_type="IVFPQ")
+        semantic_retriever = SemanticRetriever(dataset_name=dataset_name, index_type="LanceDB")
         cross_encoder_evaluator = CrossEncoderEvaluator(
             nvidia_api_key=None,
             use_nvidia=False,
@@ -310,7 +310,7 @@ def test_consensus_retriever(dataset_name: str = "scidocs", query: str = "machin
         consensus_retriever = ConsensusRetriever(
             dataset_name=dataset_name,
             cross_encoder_evaluator=cross_encoder_evaluator,
-            index_type="IVFPQ"  # Use IVFPQ since that's what you have
+            index_type="LanceDB"  # Use LanceDB vector indexing
         )
         print("✅ ConsensusRetriever initialized successfully")
         
@@ -384,11 +384,246 @@ def test_consensus_retriever(dataset_name: str = "scidocs", query: str = "machin
         return None
 
 
+def compare_retrieval_methods(dataset_name: str = "scidocs", 
+                            max_queries: int = 100,
+                            top_k: int = 100) -> Dict[str, Any]:
+    """
+    Compare consensus/overlap method against other advanced retrievers.
+    
+    Compares:
+    - Consensus (overlap prioritization)
+    - Semantic + Reranked  
+    - RRF + Reranked
+    - CE Score Fusion
+    
+    Returns performance metrics and timing for each method.
+    """
+    print(f"\n{'='*80}")
+    print(f"🚀 RETRIEVAL METHODS COMPARISON")
+    print(f"{'='*80}")
+    print(f"Dataset: {dataset_name}")
+    print(f"Max queries: {max_queries}")
+    print(f"Top-K: {top_k}")
+    print(f"{'='*80}")
+    
+    # Load dataset data 
+    print("📂 Loading dataset...")
+    data_loader = BEIRDataLoader()
+    try:
+        corpus, queries, qrels = data_loader.load_dataset(dataset_name)
+        print(f"✅ Loaded {dataset_name}: {len(corpus)} docs, {len(queries)} queries, {len(qrels)} qrels")
+    except Exception as e:
+        print(f"❌ Failed to load dataset: {e}")
+        return {"error": str(e)}
+    
+    # Sample queries if needed
+    query_ids = list(queries.keys())
+    if max_queries and len(query_ids) > max_queries:
+        import random
+        random.seed(42)  # For reproducibility
+        query_ids = random.sample(query_ids, max_queries)
+        print(f"📝 Sampled {max_queries} queries from {len(queries)} total")
+    
+    eval_queries = {qid: queries[qid] for qid in query_ids}
+    
+    # Initialize cross-encoder evaluator
+    print("🔧 Initializing cross-encoder evaluator...")
+    try:
+        cross_encoder_evaluator = CrossEncoderEvaluator(
+            nvidia_api_key=None,
+            use_nvidia=False,
+            use_minilm=True
+        )
+        print("✅ Cross-encoder evaluator ready")
+    except Exception as e:
+        print(f"❌ Cross-encoder init failed: {e}")
+        return {"error": f"Cross-encoder initialization failed: {e}"}
+    
+    # Initialize all retrievers
+    print("🔧 Initializing retrievers...")
+    retrievers = {}
+    
+    try:
+        # 1. Consensus (overlap prioritization)
+        retrievers["consensus"] = ConsensusRetriever(
+            dataset_name=dataset_name,
+            cross_encoder_evaluator=cross_encoder_evaluator,
+            index_type="LanceDB"
+        )
+        print("✅ Consensus retriever initialized")
+        
+        # 2. Semantic + Reranked
+        from src.retrieval.reranked_retriever import RerankedRetriever
+        from src.retrieval.semantic_retriever import SemanticRetriever
+        base_semantic = SemanticRetriever(dataset_name=dataset_name, index_type="LanceDB")
+        retrievers["semantic_reranked"] = RerankedRetriever(
+            base_retriever=base_semantic,
+            cross_encoder_evaluator=cross_encoder_evaluator,
+            ce_model="minilm"
+        )
+        print("✅ Semantic + Reranked retriever initialized")
+        
+        # 3. RRF + Reranked  
+        from src.retrieval.fusion_retriever import RRFRetriever
+        base_rrf = RRFRetriever(dataset_name=dataset_name, index_type="LanceDB")
+        retrievers["rrf_reranked"] = RerankedRetriever(
+            base_retriever=base_rrf,
+            cross_encoder_evaluator=cross_encoder_evaluator,
+            ce_model="minilm"
+        )
+        print("✅ RRF + Reranked retriever initialized")
+        
+        # 4. CE Score Fusion
+        from src.retrieval.ce_score_fusion_retriever import CEScoreFusionRetriever
+        retrievers["ce_score_fusion"] = CEScoreFusionRetriever(
+            dataset_name=dataset_name,
+            cross_encoder_evaluator=cross_encoder_evaluator,
+            bm25_k=100,
+            semantic_k=100,
+            index_type="LanceDB"
+        )
+        print("✅ CE Score Fusion retriever initialized")
+        
+    except Exception as e:
+        print(f"❌ Retriever initialization failed: {e}")
+        return {"error": f"Retriever initialization failed: {e}"}
+    
+    # Run comparison
+    print(f"\n🔍 Running comparison on {len(eval_queries)} queries...")
+    
+    results = {}
+    timing_stats = {}
+    
+    for method_name, retriever in retrievers.items():
+        print(f"\n📊 Testing {method_name}...")
+        
+        method_results = {}
+        query_times = []
+        
+        # Process queries and time each one
+        for i, (query_id, query_text) in enumerate(eval_queries.items(), 1):
+            if i % 50 == 0 or i <= 5:
+                print(f"  Query {i}/{len(eval_queries)}: {method_name}")
+            
+            # Time the query
+            start_time = time.time()
+            try:
+                query_results = retriever.search(query_text, top_k=top_k)
+                query_time = time.time() - start_time
+                query_times.append(query_time)
+                method_results[query_id] = query_results
+                
+            except Exception as e:
+                print(f"    ❌ Query failed: {e}")
+                query_time = 0
+                query_times.append(query_time)
+                method_results[query_id] = []
+        
+        results[method_name] = method_results
+        
+        # Calculate timing statistics
+        total_time = sum(query_times)
+        avg_time_per_query = total_time / len(query_times) if query_times else 0
+        queries_per_second = len(query_times) / total_time if total_time > 0 else 0
+        
+        timing_stats[method_name] = {
+            "total_time": total_time,
+            "avg_time_per_query": avg_time_per_query,
+            "queries_per_second": queries_per_second,
+            "individual_times": query_times
+        }
+        
+        print(f"  ✅ {method_name}: {avg_time_per_query:.3f}s/query, {queries_per_second:.1f} q/s")
+    
+    # Calculate IR metrics for each method
+    print(f"\n📈 Calculating IR metrics...")
+    
+    ir_metrics = {}
+    k_values = [top_k]  # Focus on the target top_k
+    
+    for method_name, method_results in results.items():
+        if method_results:
+            from src.evaluation.metrics import IRMetrics
+            metrics = IRMetrics.compute_all_metrics(qrels, method_results, k_values=k_values)
+            ir_metrics[method_name] = metrics
+            print(f"  ✅ {method_name} metrics calculated")
+    
+    # Display comparison table
+    print(f"\n📊 PERFORMANCE COMPARISON TABLE")
+    print(f"{'='*100}")
+    
+    # Table headers
+    headers = ["Method", f"Recall@{top_k}", f"nDCG@{top_k}", f"Precision@{top_k}", f"MRR@{top_k}", "Avg Time (ms)", "Queries/sec"]
+    col_widths = [20, 12, 12, 15, 12, 12, 11]
+    
+    # Print header
+    header_line = "  ".join(f"{header:<{width}}" for header, width in zip(headers, col_widths))
+    print(header_line)
+    print("-" * len(header_line))
+    
+    # Print data for each method
+    for method_name in ["consensus", "semantic_reranked", "rrf_reranked", "ce_score_fusion"]:
+        if method_name in results:
+            metrics = ir_metrics.get(method_name, {})
+            timing = timing_stats.get(method_name, {})
+            
+            row_data = [
+                method_name,
+                f"{metrics.get(f'Recall@{top_k}', 0):.4f}",
+                f"{metrics.get(f'NDCG@{top_k}', 0):.4f}",
+                f"{metrics.get(f'Precision@{top_k}', 0):.4f}",
+                f"{metrics.get(f'MRR@{top_k}', 0):.4f}",
+                f"{timing.get('avg_time_per_query', 0) * 1000:.1f}",
+                f"{timing.get('queries_per_second', 0):.1f}"
+            ]
+            
+            row_line = "  ".join(f"{data:<{width}}" for data, width in zip(row_data, col_widths))
+            print(row_line)
+    
+    # Performance insights
+    print(f"\n💡 PERFORMANCE INSIGHTS")
+    print(f"{'='*50}")
+    
+    # Find fastest and slowest
+    if timing_stats:
+        method_times = [(name, stats["avg_time_per_query"]) for name, stats in timing_stats.items()]
+        method_times.sort(key=lambda x: x[1])
+        
+        fastest_method, fastest_time = method_times[0]
+        slowest_method, slowest_time = method_times[-1]
+        
+        print(f"🏃 Fastest: {fastest_method} ({fastest_time*1000:.1f}ms/query)")
+        print(f"🐌 Slowest: {slowest_method} ({slowest_time*1000:.1f}ms/query)")
+        
+        if fastest_time > 0:
+            speedup = slowest_time / fastest_time
+            print(f"⚡ Speed difference: {speedup:.1f}x")
+    
+    # Find best performers for each metric
+    if ir_metrics:
+        for metric in [f"Recall@{top_k}", f"NDCG@{top_k}", f"Precision@{top_k}", f"MRR@{top_k}"]:
+            method_scores = [(name, metrics.get(metric, 0)) for name, metrics in ir_metrics.items()]
+            method_scores.sort(key=lambda x: x[1], reverse=True)
+            
+            if method_scores:
+                best_method, best_score = method_scores[0]
+                print(f"🏆 Best {metric}: {best_method} ({best_score:.4f})")
+    
+    return {
+        "dataset": dataset_name,
+        "queries_processed": len(eval_queries),
+        "top_k": top_k,
+        "timing_stats": timing_stats,
+        "ir_metrics": ir_metrics,
+        "results": results
+    }
+
+
 def compare_consensus_vs_rrf(dataset_name: str = "scidocs", query: str = "deep learning"):
-    """Compare consensus retriever with traditional RRF."""
+    """Compare consensus retriever with traditional RRF (single query test)."""
     
     print(f"\n{'='*80}")
-    print(f"CONSENSUS vs RRF COMPARISON")
+    print(f"CONSENSUS vs RRF COMPARISON (Single Query)")
     print(f"{'='*80}")
     
     try:
@@ -396,12 +631,12 @@ def compare_consensus_vs_rrf(dataset_name: str = "scidocs", query: str = "deep l
         consensus_retriever = ConsensusRetriever(
             dataset_name=dataset_name,
             cross_encoder_evaluator=None,  # Disable CE for fair comparison
-            index_type="IVFPQ"
+            index_type="LanceDB"
         )
         
         # Initialize RRF retriever for comparison
         from src.retrieval.fusion_retriever import RRFRetriever
-        rrf_retriever = RRFRetriever(dataset_name=dataset_name, index_type="IVFPQ")
+        rrf_retriever = RRFRetriever(dataset_name=dataset_name, index_type="LanceDB")
         
         # Get results from both
         consensus_results = consensus_retriever.search(query, top_k=20)
@@ -522,7 +757,10 @@ This tool measures query processing time and retrieval effectiveness using actua
   # Quick default test
   python test_consensus_retriever.py
   
-  # Full evaluation on multiple datasets with 200 queries each
+  # Compare consensus vs other advanced methods (100 queries)
+  python test_consensus_retriever.py --compare-methods --datasets scidocs --max-queries 100
+  
+  # Full overlap analysis on multiple datasets with 200 queries each
   python test_consensus_retriever.py --analysis --datasets scidocs fiqa trec-covid --max-queries 200
   
   # Custom evaluation configuration  
@@ -532,10 +770,10 @@ This tool measures query processing time and retrieval effectiveness using actua
   python test_consensus_retriever.py --basic-test --datasets scidocs --query "machine learning"
 
 📊 What you get:
-  - Processing time per query (individual + average)
+  - Processing time per query (individual + average + queries/sec)
   - Overlap statistics (consensus vs non-consensus chunks)
   - IR metrics: Recall@100, nDCG@100, Precision@100, MRR@100
-  - Document-level metrics when available
+  - Method comparison: consensus vs semantic_reranked vs rrf_reranked vs ce_score_fusion
         """
     )
     
@@ -581,7 +819,11 @@ This tool measures query processing time and retrieval effectiveness using actua
         help='CE analysis ranges (default: 10 30 50 100)'
     )
     
-
+    parser.add_argument(
+        '--compare-methods', 
+        action='store_true',
+        help='Compare consensus vs semantic_reranked, rrf_reranked, ce_score_fusion'
+    )
     
     parser.add_argument(
         '--basic-test', 
@@ -629,6 +871,26 @@ def main():
         
         print(f"\n🎉 ANALYSIS COMPLETED!")
         print(f"Analyzed {len(results)} datasets with {args.max_queries} queries each")
+        
+    elif args.compare_methods:
+        # Compare retrieval methods
+        print(f"🚀 RETRIEVAL METHODS COMPARISON")
+        print(f"{'='*50}")
+        
+        for dataset_name in available_datasets:
+            print(f"\n📁 Comparing methods on {dataset_name}:")
+            comparison_results = compare_retrieval_methods(
+                dataset_name=dataset_name,
+                max_queries=args.max_queries,
+                top_k=args.top_k
+            )
+            
+            if "error" not in comparison_results:
+                print(f"✅ Comparison completed for {dataset_name}")
+            else:
+                print(f"❌ Comparison failed for {dataset_name}: {comparison_results['error']}")
+        
+        print(f"\n🎉 METHODS COMPARISON COMPLETED!")
         
     elif args.basic_test:
         # Basic functionality tests

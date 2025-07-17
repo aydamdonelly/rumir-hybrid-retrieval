@@ -1,0 +1,261 @@
+/data/user_data/adam/rumir/rumir_venv/lib/python3.10/site-packages/transformers/utils/hub.py:127: FutureWarning: Using `TRANSFORMERS_CACHE` is deprecated and will be removed in v5 of Transformers. Use `HF_HOME` instead.
+  warnings.warn(
+Building indices for dataset(s): nq, fever, hotpotqa
+BM25 (Enhanced): True
+FAISS: False
+LanceDB Semantic: True
+Note: Using conditional chunking (only when >512 tokens)
+============================================================
+
+🔄 PROCESSING DATASET: NQ
+============================================================
+
+📂 Loading processed data...
+✅ Loaded 2685382 chunks
+✅ Loaded embeddings: (2685382, 384)
+
+🔍 Building BM25 index (enhanced analyzer)...
+2025-07-10 23:37:20,397 - src.indexing.bm25_indexer - INFO - BM25Indexer initialized: /tmp/rumir_lancedb
+2025-07-10 23:37:20,397 - src.indexing.bm25_indexer - INFO - Using enhanced analyzer with stemming and stopword removal
+2025-07-10 23:37:20,397 - src.indexing.bm25_indexer - INFO - Building BM25 index: nq_bm25
+2025-07-10 23:37:36,477 - src.indexing.bm25_indexer - INFO - Successfully created table nq_bm25
+2025-07-10 23:38:13,114 - src.indexing.bm25_indexer - INFO - Created enhanced FTS index with stemming and stopword removal
+2025-07-10 23:38:13,126 - src.indexing.bm25_indexer - INFO - Built BM25 index: nq_bm25 with 2685382 chunks
+✅ Built BM25 index: nq_bm25 (54.34s)
+
+🚀 Building LanceDB vector index...
+2025-07-10 23:38:14,736 - src.indexing.lancedb_vector_indexer - INFO - LanceDBVectorIndexer connected to /tmp/rumir_lancedb
+2025-07-10 23:38:14,736 - src.indexing.lancedb_vector_indexer - INFO - IVFPQ parameters: nlist=4096, m=32, nbits=8, nprobe=128
+2025-07-10 23:38:14,738 - src.indexing.lancedb_vector_indexer - INFO - Large dataset detected (2,685,382 vectors)
+2025-07-10 23:38:14,738 - src.indexing.lancedb_vector_indexer - INFO - Processing in batches of 100,000 to avoid memory issues
+2025-07-10 23:38:17,296 - src.indexing.lancedb_vector_indexer - INFO - Created table with first batch: 100,000 vectors
+2025-07-10 23:38:19,768 - src.indexing.lancedb_vector_indexer - INFO - Added batch 100,000-200,000: 100,000 vectors
+2025-07-10 23:38:22,666 - src.indexing.lancedb_vector_indexer - INFO - Added batch 200,000-300,000: 100,000 vectors
+2025-07-10 23:38:26,393 - src.indexing.lancedb_vector_indexer - INFO - Added batch 300,000-400,000: 100,000 vectors
+2025-07-10 23:38:29,959 - src.indexing.lancedb_vector_indexer - INFO - Added batch 400,000-500,000: 100,000 vectors
+2025-07-10 23:38:34,019 - src.indexing.lancedb_vector_indexer - INFO - Added batch 500,000-600,000: 100,000 vectors
+2025-07-10 23:38:37,758 - src.indexing.lancedb_vector_indexer - INFO - Added batch 600,000-700,000: 100,000 vectors
+2025-07-10 23:38:41,406 - src.indexing.lancedb_vector_indexer - INFO - Added batch 700,000-800,000: 100,000 vectors
+2025-07-10 23:38:48,405 - src.indexing.lancedb_vector_indexer - INFO - Added batch 800,000-900,000: 100,000 vectors
+2025-07-10 23:38:51,735 - src.indexing.lancedb_vector_indexer - INFO - Added batch 900,000-1,000,000: 100,000 vectors
+2025-07-10 23:38:55,796 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,000,000-1,100,000: 100,000 vectors
+2025-07-10 23:38:59,333 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,100,000-1,200,000: 100,000 vectors
+2025-07-10 23:39:02,823 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,200,000-1,300,000: 100,000 vectors
+2025-07-10 23:39:06,882 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,300,000-1,400,000: 100,000 vectors
+2025-07-10 23:39:10,299 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,400,000-1,500,000: 100,000 vectors
+2025-07-10 23:39:13,769 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,500,000-1,600,000: 100,000 vectors
+2025-07-10 23:39:17,157 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,600,000-1,700,000: 100,000 vectors
+2025-07-10 23:39:21,269 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,700,000-1,800,000: 100,000 vectors
+2025-07-10 23:39:24,771 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,800,000-1,900,000: 100,000 vectors
+2025-07-10 23:39:28,143 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,900,000-2,000,000: 100,000 vectors
+2025-07-10 23:39:32,149 - src.indexing.lancedb_vector_indexer - INFO - Added batch 2,000,000-2,100,000: 100,000 vectors
+2025-07-10 23:39:35,618 - src.indexing.lancedb_vector_indexer - INFO - Added batch 2,100,000-2,200,000: 100,000 vectors
+2025-07-10 23:39:39,145 - src.indexing.lancedb_vector_indexer - INFO - Added batch 2,200,000-2,300,000: 100,000 vectors
+2025-07-10 23:39:42,608 - src.indexing.lancedb_vector_indexer - INFO - Added batch 2,300,000-2,400,000: 100,000 vectors
+2025-07-10 23:39:46,808 - src.indexing.lancedb_vector_indexer - INFO - Added batch 2,400,000-2,500,000: 100,000 vectors
+2025-07-10 23:39:50,340 - src.indexing.lancedb_vector_indexer - INFO - Added batch 2,500,000-2,600,000: 100,000 vectors
+2025-07-10 23:39:53,499 - src.indexing.lancedb_vector_indexer - INFO - Added batch 2,600,000-2,685,382: 85,382 vectors
+2025-07-10 23:39:53,500 - src.indexing.lancedb_vector_indexer - INFO - Creating LanceDB IVF_PQ index with parameters from config:
+2025-07-10 23:39:53,500 - src.indexing.lancedb_vector_indexer - INFO -   num_partitions=4096 (nlist), num_sub_vectors=32 (m)
+2025-07-10 23:39:53,500 - src.indexing.lancedb_vector_indexer - INFO -   Using cosine metric for L2-normalized embeddings
+2025-07-10 23:56:58,099 - src.indexing.lancedb_vector_indexer - INFO - Built LanceDB vector index 'nq_vector' with 2685382 vectors
+✅ Built LanceDB vector index: nq_vector (1124.69s)
+
+✅ Completed nq: 2 indices built
+
+🔄 PROCESSING DATASET: FEVER
+============================================================
+
+📂 Loading processed data...
+✅ Loaded 5507143 chunks
+✅ Loaded embeddings: (5507143, 384)
+
+🔍 Building BM25 index (enhanced analyzer)...
+2025-07-10 23:58:20,090 - src.indexing.bm25_indexer - INFO - BM25Indexer initialized: /tmp/rumir_lancedb
+2025-07-10 23:58:20,090 - src.indexing.bm25_indexer - INFO - Using enhanced analyzer with stemming and stopword removal
+2025-07-10 23:58:20,090 - src.indexing.bm25_indexer - INFO - Building BM25 index: fever_bm25
+2025-07-10 23:59:02,436 - src.indexing.bm25_indexer - INFO - Successfully created table fever_bm25
+2025-07-11 00:00:25,918 - src.indexing.bm25_indexer - INFO - Created enhanced FTS index with stemming and stopword removal
+2025-07-11 00:00:25,919 - src.indexing.bm25_indexer - INFO - Built BM25 index: fever_bm25 with 5507143 chunks
+✅ Built BM25 index: fever_bm25 (130.10s)
+
+🚀 Building LanceDB vector index...
+2025-07-11 00:00:30,195 - src.indexing.lancedb_vector_indexer - INFO - LanceDBVectorIndexer connected to /tmp/rumir_lancedb
+2025-07-11 00:00:30,195 - src.indexing.lancedb_vector_indexer - INFO - IVFPQ parameters: nlist=4096, m=32, nbits=8, nprobe=128
+2025-07-11 00:00:30,197 - src.indexing.lancedb_vector_indexer - INFO - Large dataset detected (5,507,143 vectors)
+2025-07-11 00:00:30,197 - src.indexing.lancedb_vector_indexer - INFO - Processing in batches of 100,000 to avoid memory issues
+2025-07-11 00:00:32,789 - src.indexing.lancedb_vector_indexer - INFO - Created table with first batch: 100,000 vectors
+2025-07-11 00:00:35,353 - src.indexing.lancedb_vector_indexer - INFO - Added batch 100,000-200,000: 100,000 vectors
+2025-07-11 00:00:38,344 - src.indexing.lancedb_vector_indexer - INFO - Added batch 200,000-300,000: 100,000 vectors
+2025-07-11 00:00:41,322 - src.indexing.lancedb_vector_indexer - INFO - Added batch 300,000-400,000: 100,000 vectors
+2025-07-11 00:00:44,419 - src.indexing.lancedb_vector_indexer - INFO - Added batch 400,000-500,000: 100,000 vectors
+2025-07-11 00:00:47,417 - src.indexing.lancedb_vector_indexer - INFO - Added batch 500,000-600,000: 100,000 vectors
+2025-07-11 00:00:50,261 - src.indexing.lancedb_vector_indexer - INFO - Added batch 600,000-700,000: 100,000 vectors
+2025-07-11 00:00:53,089 - src.indexing.lancedb_vector_indexer - INFO - Added batch 700,000-800,000: 100,000 vectors
+2025-07-11 00:00:56,008 - src.indexing.lancedb_vector_indexer - INFO - Added batch 800,000-900,000: 100,000 vectors
+2025-07-11 00:00:58,854 - src.indexing.lancedb_vector_indexer - INFO - Added batch 900,000-1,000,000: 100,000 vectors
+2025-07-11 00:01:01,674 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,000,000-1,100,000: 100,000 vectors
+2025-07-11 00:01:05,857 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,100,000-1,200,000: 100,000 vectors
+2025-07-11 00:01:09,602 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,200,000-1,300,000: 100,000 vectors
+2025-07-11 00:01:13,068 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,300,000-1,400,000: 100,000 vectors
+2025-07-11 00:01:17,124 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,400,000-1,500,000: 100,000 vectors
+2025-07-11 00:01:20,877 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,500,000-1,600,000: 100,000 vectors
+2025-07-11 00:01:24,634 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,600,000-1,700,000: 100,000 vectors
+2025-07-11 00:01:28,040 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,700,000-1,800,000: 100,000 vectors
+2025-07-11 00:01:32,016 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,800,000-1,900,000: 100,000 vectors
+2025-07-11 00:01:35,431 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,900,000-2,000,000: 100,000 vectors
+2025-07-11 00:01:38,935 - src.indexing.lancedb_vector_indexer - INFO - Added batch 2,000,000-2,100,000: 100,000 vectors
+2025-07-11 00:01:43,429 - src.indexing.lancedb_vector_indexer - INFO - Added batch 2,100,000-2,200,000: 100,000 vectors
+2025-07-11 00:01:46,991 - src.indexing.lancedb_vector_indexer - INFO - Added batch 2,200,000-2,300,000: 100,000 vectors
+2025-07-11 00:01:50,481 - src.indexing.lancedb_vector_indexer - INFO - Added batch 2,300,000-2,400,000: 100,000 vectors
+2025-07-11 00:01:53,848 - src.indexing.lancedb_vector_indexer - INFO - Added batch 2,400,000-2,500,000: 100,000 vectors
+2025-07-11 00:01:57,886 - src.indexing.lancedb_vector_indexer - INFO - Added batch 2,500,000-2,600,000: 100,000 vectors
+2025-07-11 00:02:01,403 - src.indexing.lancedb_vector_indexer - INFO - Added batch 2,600,000-2,700,000: 100,000 vectors
+2025-07-11 00:02:05,072 - src.indexing.lancedb_vector_indexer - INFO - Added batch 2,700,000-2,800,000: 100,000 vectors
+2025-07-11 00:02:09,313 - src.indexing.lancedb_vector_indexer - INFO - Added batch 2,800,000-2,900,000: 100,000 vectors
+2025-07-11 00:02:12,844 - src.indexing.lancedb_vector_indexer - INFO - Added batch 2,900,000-3,000,000: 100,000 vectors
+2025-07-11 00:02:16,296 - src.indexing.lancedb_vector_indexer - INFO - Added batch 3,000,000-3,100,000: 100,000 vectors
+2025-07-11 00:02:19,689 - src.indexing.lancedb_vector_indexer - INFO - Added batch 3,100,000-3,200,000: 100,000 vectors
+2025-07-11 00:02:23,757 - src.indexing.lancedb_vector_indexer - INFO - Added batch 3,200,000-3,300,000: 100,000 vectors
+2025-07-11 00:02:27,302 - src.indexing.lancedb_vector_indexer - INFO - Added batch 3,300,000-3,400,000: 100,000 vectors
+2025-07-11 00:02:31,014 - src.indexing.lancedb_vector_indexer - INFO - Added batch 3,400,000-3,500,000: 100,000 vectors
+2025-07-11 00:02:34,712 - src.indexing.lancedb_vector_indexer - INFO - Added batch 3,500,000-3,600,000: 100,000 vectors
+2025-07-11 00:02:38,162 - src.indexing.lancedb_vector_indexer - INFO - Added batch 3,600,000-3,700,000: 100,000 vectors
+2025-07-11 00:02:42,314 - src.indexing.lancedb_vector_indexer - INFO - Added batch 3,700,000-3,800,000: 100,000 vectors
+2025-07-11 00:02:45,829 - src.indexing.lancedb_vector_indexer - INFO - Added batch 3,800,000-3,900,000: 100,000 vectors
+2025-07-11 00:02:49,282 - src.indexing.lancedb_vector_indexer - INFO - Added batch 3,900,000-4,000,000: 100,000 vectors
+2025-07-11 00:02:52,730 - src.indexing.lancedb_vector_indexer - INFO - Added batch 4,000,000-4,100,000: 100,000 vectors
+2025-07-11 00:02:56,084 - src.indexing.lancedb_vector_indexer - INFO - Added batch 4,100,000-4,200,000: 100,000 vectors
+2025-07-11 00:03:00,143 - src.indexing.lancedb_vector_indexer - INFO - Added batch 4,200,000-4,300,000: 100,000 vectors
+2025-07-11 00:03:03,693 - src.indexing.lancedb_vector_indexer - INFO - Added batch 4,300,000-4,400,000: 100,000 vectors
+2025-07-11 00:03:07,341 - src.indexing.lancedb_vector_indexer - INFO - Added batch 4,400,000-4,500,000: 100,000 vectors
+2025-07-11 00:03:10,988 - src.indexing.lancedb_vector_indexer - INFO - Added batch 4,500,000-4,600,000: 100,000 vectors
+2025-07-11 00:03:14,342 - src.indexing.lancedb_vector_indexer - INFO - Added batch 4,600,000-4,700,000: 100,000 vectors
+2025-07-11 00:03:18,351 - src.indexing.lancedb_vector_indexer - INFO - Added batch 4,700,000-4,800,000: 100,000 vectors
+2025-07-11 00:03:21,808 - src.indexing.lancedb_vector_indexer - INFO - Added batch 4,800,000-4,900,000: 100,000 vectors
+2025-07-11 00:03:25,191 - src.indexing.lancedb_vector_indexer - INFO - Added batch 4,900,000-5,000,000: 100,000 vectors
+2025-07-11 00:03:29,244 - src.indexing.lancedb_vector_indexer - INFO - Added batch 5,000,000-5,100,000: 100,000 vectors
+2025-07-11 00:03:32,736 - src.indexing.lancedb_vector_indexer - INFO - Added batch 5,100,000-5,200,000: 100,000 vectors
+2025-07-11 00:03:36,199 - src.indexing.lancedb_vector_indexer - INFO - Added batch 5,200,000-5,300,000: 100,000 vectors
+2025-07-11 00:03:39,564 - src.indexing.lancedb_vector_indexer - INFO - Added batch 5,300,000-5,400,000: 100,000 vectors
+2025-07-11 00:03:43,580 - src.indexing.lancedb_vector_indexer - INFO - Added batch 5,400,000-5,500,000: 100,000 vectors
+2025-07-11 00:03:44,055 - src.indexing.lancedb_vector_indexer - INFO - Added batch 5,500,000-5,507,143: 7,143 vectors
+2025-07-11 00:03:44,055 - src.indexing.lancedb_vector_indexer - INFO - Creating LanceDB IVF_PQ index with parameters from config:
+2025-07-11 00:03:44,055 - src.indexing.lancedb_vector_indexer - INFO -   num_partitions=4096 (nlist), num_sub_vectors=32 (m)
+2025-07-11 00:03:44,055 - src.indexing.lancedb_vector_indexer - INFO -   Using cosine metric for L2-normalized embeddings
+2025-07-11 00:20:53,911 - src.indexing.lancedb_vector_indexer - INFO - Built LanceDB vector index 'fever_vector' with 5507143 vectors
+✅ Built LanceDB vector index: fever_vector (1224.38s)
+
+✅ Completed fever: 2 indices built
+
+🔄 PROCESSING DATASET: HOTPOTQA
+============================================================
+
+📂 Loading processed data...
+✅ Loaded 5233538 chunks
+✅ Loaded embeddings: (5233538, 384)
+
+🔍 Building BM25 index (enhanced analyzer)...
+2025-07-11 00:21:45,181 - src.indexing.bm25_indexer - INFO - BM25Indexer initialized: /tmp/rumir_lancedb
+2025-07-11 00:21:45,181 - src.indexing.bm25_indexer - INFO - Using enhanced analyzer with stemming and stopword removal
+2025-07-11 00:21:45,181 - src.indexing.bm25_indexer - INFO - Building BM25 index: hotpotqa_bm25
+2025-07-11 00:22:13,604 - src.indexing.bm25_indexer - INFO - Successfully created table hotpotqa_bm25
+2025-07-11 00:23:27,906 - src.indexing.bm25_indexer - INFO - Created enhanced FTS index with stemming and stopword removal
+2025-07-11 00:23:27,907 - src.indexing.bm25_indexer - INFO - Built BM25 index: hotpotqa_bm25 with 5233538 chunks
+✅ Built BM25 index: hotpotqa_bm25 (105.41s)
+
+🚀 Building LanceDB vector index...
+2025-07-11 00:23:30,591 - src.indexing.lancedb_vector_indexer - INFO - LanceDBVectorIndexer connected to /tmp/rumir_lancedb
+2025-07-11 00:23:30,592 - src.indexing.lancedb_vector_indexer - INFO - IVFPQ parameters: nlist=4096, m=32, nbits=8, nprobe=128
+2025-07-11 00:23:30,593 - src.indexing.lancedb_vector_indexer - INFO - Large dataset detected (5,233,538 vectors)
+2025-07-11 00:23:30,593 - src.indexing.lancedb_vector_indexer - INFO - Processing in batches of 100,000 to avoid memory issues
+2025-07-11 00:23:33,057 - src.indexing.lancedb_vector_indexer - INFO - Created table with first batch: 100,000 vectors
+2025-07-11 00:23:35,486 - src.indexing.lancedb_vector_indexer - INFO - Added batch 100,000-200,000: 100,000 vectors
+2025-07-11 00:23:38,185 - src.indexing.lancedb_vector_indexer - INFO - Added batch 200,000-300,000: 100,000 vectors
+2025-07-11 00:23:40,914 - src.indexing.lancedb_vector_indexer - INFO - Added batch 300,000-400,000: 100,000 vectors
+2025-07-11 00:23:43,724 - src.indexing.lancedb_vector_indexer - INFO - Added batch 400,000-500,000: 100,000 vectors
+2025-07-11 00:23:46,410 - src.indexing.lancedb_vector_indexer - INFO - Added batch 500,000-600,000: 100,000 vectors
+2025-07-11 00:23:49,109 - src.indexing.lancedb_vector_indexer - INFO - Added batch 600,000-700,000: 100,000 vectors
+2025-07-11 00:23:51,786 - src.indexing.lancedb_vector_indexer - INFO - Added batch 700,000-800,000: 100,000 vectors
+2025-07-11 00:23:55,610 - src.indexing.lancedb_vector_indexer - INFO - Added batch 800,000-900,000: 100,000 vectors
+2025-07-11 00:23:58,940 - src.indexing.lancedb_vector_indexer - INFO - Added batch 900,000-1,000,000: 100,000 vectors
+2025-07-11 00:24:02,940 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,000,000-1,100,000: 100,000 vectors
+2025-07-11 00:24:06,363 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,100,000-1,200,000: 100,000 vectors
+2025-07-11 00:24:09,717 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,200,000-1,300,000: 100,000 vectors
+2025-07-11 00:24:13,028 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,300,000-1,400,000: 100,000 vectors
+2025-07-11 00:24:17,013 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,400,000-1,500,000: 100,000 vectors
+2025-07-11 00:24:20,407 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,500,000-1,600,000: 100,000 vectors
+2025-07-11 00:24:23,740 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,600,000-1,700,000: 100,000 vectors
+2025-07-11 00:24:27,821 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,700,000-1,800,000: 100,000 vectors
+2025-07-11 00:24:31,271 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,800,000-1,900,000: 100,000 vectors
+2025-07-11 00:24:34,685 - src.indexing.lancedb_vector_indexer - INFO - Added batch 1,900,000-2,000,000: 100,000 vectors
+2025-07-11 00:24:38,077 - src.indexing.lancedb_vector_indexer - INFO - Added batch 2,000,000-2,100,000: 100,000 vectors
+2025-07-11 00:24:41,480 - src.indexing.lancedb_vector_indexer - INFO - Added batch 2,100,000-2,200,000: 100,000 vectors
+2025-07-11 00:24:45,669 - src.indexing.lancedb_vector_indexer - INFO - Added batch 2,200,000-2,300,000: 100,000 vectors
+2025-07-11 00:24:49,211 - src.indexing.lancedb_vector_indexer - INFO - Added batch 2,300,000-2,400,000: 100,000 vectors
+2025-07-11 00:24:52,662 - src.indexing.lancedb_vector_indexer - INFO - Added batch 2,400,000-2,500,000: 100,000 vectors
+2025-07-11 00:24:56,134 - src.indexing.lancedb_vector_indexer - INFO - Added batch 2,500,000-2,600,000: 100,000 vectors
+2025-07-11 00:24:59,461 - src.indexing.lancedb_vector_indexer - INFO - Added batch 2,600,000-2,700,000: 100,000 vectors
+2025-07-11 00:25:03,419 - src.indexing.lancedb_vector_indexer - INFO - Added batch 2,700,000-2,800,000: 100,000 vectors
+2025-07-11 00:25:06,778 - src.indexing.lancedb_vector_indexer - INFO - Added batch 2,800,000-2,900,000: 100,000 vectors
+2025-07-11 00:25:10,083 - src.indexing.lancedb_vector_indexer - INFO - Added batch 2,900,000-3,000,000: 100,000 vectors
+2025-07-11 00:25:14,062 - src.indexing.lancedb_vector_indexer - INFO - Added batch 3,000,000-3,100,000: 100,000 vectors
+2025-07-11 00:25:17,458 - src.indexing.lancedb_vector_indexer - INFO - Added batch 3,100,000-3,200,000: 100,000 vectors
+2025-07-11 00:25:20,809 - src.indexing.lancedb_vector_indexer - INFO - Added batch 3,200,000-3,300,000: 100,000 vectors
+2025-07-11 00:25:24,161 - src.indexing.lancedb_vector_indexer - INFO - Added batch 3,300,000-3,400,000: 100,000 vectors
+2025-07-11 00:25:28,266 - src.indexing.lancedb_vector_indexer - INFO - Added batch 3,400,000-3,500,000: 100,000 vectors
+2025-07-11 00:25:31,794 - src.indexing.lancedb_vector_indexer - INFO - Added batch 3,500,000-3,600,000: 100,000 vectors
+2025-07-11 00:25:35,235 - src.indexing.lancedb_vector_indexer - INFO - Added batch 3,600,000-3,700,000: 100,000 vectors
+2025-07-11 00:25:39,338 - src.indexing.lancedb_vector_indexer - INFO - Added batch 3,700,000-3,800,000: 100,000 vectors
+2025-07-11 00:25:42,788 - src.indexing.lancedb_vector_indexer - INFO - Added batch 3,800,000-3,900,000: 100,000 vectors
+2025-07-11 00:25:46,174 - src.indexing.lancedb_vector_indexer - INFO - Added batch 3,900,000-4,000,000: 100,000 vectors
+2025-07-11 00:25:49,503 - src.indexing.lancedb_vector_indexer - INFO - Added batch 4,000,000-4,100,000: 100,000 vectors
+2025-07-11 00:25:53,569 - src.indexing.lancedb_vector_indexer - INFO - Added batch 4,100,000-4,200,000: 100,000 vectors
+2025-07-11 00:25:57,027 - src.indexing.lancedb_vector_indexer - INFO - Added batch 4,200,000-4,300,000: 100,000 vectors
+2025-07-11 00:26:00,447 - src.indexing.lancedb_vector_indexer - INFO - Added batch 4,300,000-4,400,000: 100,000 vectors
+2025-07-11 00:26:03,816 - src.indexing.lancedb_vector_indexer - INFO - Added batch 4,400,000-4,500,000: 100,000 vectors
+2025-07-11 00:26:07,275 - src.indexing.lancedb_vector_indexer - INFO - Added batch 4,500,000-4,600,000: 100,000 vectors
+2025-07-11 00:26:11,572 - src.indexing.lancedb_vector_indexer - INFO - Added batch 4,600,000-4,700,000: 100,000 vectors
+2025-07-11 00:26:15,151 - src.indexing.lancedb_vector_indexer - INFO - Added batch 4,700,000-4,800,000: 100,000 vectors
+2025-07-11 00:26:18,650 - src.indexing.lancedb_vector_indexer - INFO - Added batch 4,800,000-4,900,000: 100,000 vectors
+2025-07-11 00:26:22,094 - src.indexing.lancedb_vector_indexer - INFO - Added batch 4,900,000-5,000,000: 100,000 vectors
+2025-07-11 00:26:25,417 - src.indexing.lancedb_vector_indexer - INFO - Added batch 5,000,000-5,100,000: 100,000 vectors
+2025-07-11 00:26:29,476 - src.indexing.lancedb_vector_indexer - INFO - Added batch 5,100,000-5,200,000: 100,000 vectors
+2025-07-11 00:26:30,591 - src.indexing.lancedb_vector_indexer - INFO - Added batch 5,200,000-5,233,538: 33,538 vectors
+2025-07-11 00:26:30,591 - src.indexing.lancedb_vector_indexer - INFO - Creating LanceDB IVF_PQ index with parameters from config:
+2025-07-11 00:26:30,591 - src.indexing.lancedb_vector_indexer - INFO -   num_partitions=4096 (nlist), num_sub_vectors=32 (m)
+2025-07-11 00:26:30,591 - src.indexing.lancedb_vector_indexer - INFO -   Using cosine metric for L2-normalized embeddings
+2025-07-11 00:43:01,758 - src.indexing.lancedb_vector_indexer - INFO - Built LanceDB vector index 'hotpotqa_vector' with 5233538 vectors
+✅ Built LanceDB vector index: hotpotqa_vector (1171.96s)
+
+✅ Completed hotpotqa: 2 indices built
+
+================================================================================
+INDEX BUILDING COMPLETE
+================================================================================
+Processed datasets: 3
+Successful: 3
+Failed: 0
+
+✅ Successfully built indices:
+
+  📁 nq:
+    - bm25: nq_bm25
+    - lancedb_vector: nq_vector
+
+  📁 fever:
+    - bm25: fever_bm25
+    - lancedb_vector: fever_vector
+
+  📁 hotpotqa:
+    - bm25: hotpotqa_bm25
+    - lancedb_vector: hotpotqa_vector
+
+🧪 Testing indices (using nq)...
+2025-07-11 00:43:02,556 - src.indexing.bm25_indexer - INFO - BM25Indexer initialized: /tmp/rumir_lancedb
+2025-07-11 00:43:02,558 - src.indexing.bm25_indexer - INFO - Using enhanced analyzer with stemming and stopword removal
+2025-07-11 00:43:02,574 - src.indexing.bm25_indexer - INFO - BM25 search returned 3 results for: covid vaccine effectiveness
+✅ BM25 test: 3 results
+2025-07-11 00:43:02,575 - src.indexing.lancedb_vector_indexer - INFO - LanceDBVectorIndexer connected to /tmp/rumir_lancedb
+2025-07-11 00:43:02,575 - src.indexing.lancedb_vector_indexer - INFO - IVFPQ parameters: nlist=4096, m=32, nbits=8, nprobe=128
+✅ LanceDB vector test: 3 results

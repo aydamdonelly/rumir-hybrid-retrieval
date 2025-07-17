@@ -7,7 +7,7 @@ import logging
 from typing import List, Dict, Any, Optional, Union
 from .base import BaseRetriever
 from .components import RetrievalComponent
-from .fusion_strategies import FusionStrategy, NoOpFusionStrategy
+from .fusion_strategies import FusionStrategy
 from .reranking_strategies import RerankingStrategy, NoOpRerankingStrategy
 from ..config import get_config
 

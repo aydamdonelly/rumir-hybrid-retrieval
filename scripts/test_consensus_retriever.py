@@ -384,6 +384,245 @@ def test_consensus_retriever(dataset_name: str = "scidocs", query: str = "machin
         return None
 
 
+def compare_rrf_k_values(dataset_name: str = "scidocs", 
+                       max_queries: int = 100,
+                       top_k: int = 100,
+                       k_values: List[int] = [10, 30, 60, 120, 150, 180]) -> Dict[str, Any]:
+    """
+    Compare RRF performance with different k values to analyze overlap reward.
+    
+    Args:
+        dataset_name: Dataset to test on
+        max_queries: Maximum queries to evaluate 
+        top_k: Number of results to retrieve
+        k_values: Different k values to test
+        
+    Returns:
+        Performance comparison results
+    """
+    print(f"\n{'='*80}")
+    print(f"🔬 RRF K-VALUE COMPARISON (Overlap Reward Analysis)")
+    print(f"{'='*80}")
+    print(f"Dataset: {dataset_name}")
+    print(f"Max queries: {max_queries}")
+    print(f"Top-K: {top_k}")
+    print(f"K values: {k_values}")
+    print(f"{'='*80}")
+    
+    # Load dataset data 
+    print("📂 Loading dataset...")
+    data_loader = BEIRDataLoader()
+    try:
+        corpus, queries, qrels = data_loader.load_dataset(dataset_name)
+        print(f"✅ Loaded {dataset_name}: {len(corpus)} docs, {len(queries)} queries, {len(qrels)} qrels")
+    except Exception as e:
+        print(f"❌ Failed to load dataset: {e}")
+        return {"error": str(e)}
+    
+    # Sample queries if needed
+    query_ids = list(queries.keys())
+    if max_queries and len(query_ids) > max_queries:
+        import random
+        random.seed(42)  # For reproducibility
+        query_ids = random.sample(query_ids, max_queries)
+        print(f"📝 Sampled {max_queries} queries from {len(queries)} total")
+    
+    eval_queries = {qid: queries[qid] for qid in query_ids}
+    
+    # Initialize RRF retrievers with different k values
+    print("🔧 Initializing RRF retrievers with different k values...")
+    retrievers = {}
+    
+    for k in k_values:
+        try:
+            from src.retrieval.fusion_retriever import RRFRetriever
+            retrievers[f"rrf_k{k}"] = RRFRetriever(
+                dataset_name=dataset_name,
+                rrf_alpha=k,
+                index_type="LanceDB"
+            )
+            print(f"✅ RRF k={k} retriever initialized")
+        except Exception as e:
+            print(f"❌ RRF k={k} init failed: {e}")
+            
+    if not retrievers:
+        print("❌ No RRF retrievers initialized")
+        return {"error": "No retrievers initialized"}
+    
+    # Run comparison
+    print(f"\n🔍 Running RRF k-value comparison on {len(eval_queries)} queries...")
+    
+    results = {}
+    timing_stats = {}
+    overlap_stats = {}
+    
+    for method_name, retriever in retrievers.items():
+        print(f"\n📊 Testing {method_name}...")
+        
+        method_results = {}
+        query_times = []
+        overlap_counts = []
+        total_unique_counts = []
+        
+        # Process queries and time each one
+        for i, (query_id, query_text) in enumerate(eval_queries.items(), 1):
+            if i % 50 == 0 or i <= 5:
+                print(f"  Query {i}/{len(eval_queries)}: {method_name}")
+            
+            # Time the query
+            start_time = time.time()
+            try:
+                query_results = retriever.search(query_text, top_k=top_k)
+                query_time = time.time() - start_time
+                query_times.append(query_time)
+                method_results[query_id] = query_results
+                
+                # Analyze overlap for this query
+                component_results = retriever.get_component_results(query_text, top_k=200)  # Get more for analysis
+                bm25_chunk_ids = {r["chunk_id"] for r in component_results["bm25"]}
+                semantic_chunk_ids = {r["chunk_id"] for r in component_results["semantic"]}
+                overlap_chunk_ids = bm25_chunk_ids & semantic_chunk_ids
+                total_unique = len(bm25_chunk_ids | semantic_chunk_ids)
+                
+                overlap_counts.append(len(overlap_chunk_ids))
+                total_unique_counts.append(total_unique)
+                
+            except Exception as e:
+                print(f"    ❌ Query failed: {e}")
+                query_time = 0
+                query_times.append(query_time)
+                method_results[query_id] = []
+                overlap_counts.append(0)
+                total_unique_counts.append(0)
+        
+        results[method_name] = method_results
+        
+        # Calculate timing statistics
+        total_time = sum(query_times)
+        avg_time_per_query = total_time / len(query_times) if query_times else 0
+        queries_per_second = len(query_times) / total_time if total_time > 0 else 0
+        
+        timing_stats[method_name] = {
+            "total_time": total_time,
+            "avg_time_per_query": avg_time_per_query,
+            "queries_per_second": queries_per_second,
+            "individual_times": query_times
+        }
+        
+        # Calculate overlap statistics
+        avg_overlap = sum(overlap_counts) / len(overlap_counts) if overlap_counts else 0
+        avg_total_unique = sum(total_unique_counts) / len(total_unique_counts) if total_unique_counts else 0
+        overlap_percentage = (avg_overlap / avg_total_unique * 100) if avg_total_unique > 0 else 0
+        
+        overlap_stats[method_name] = {
+            "avg_overlap": avg_overlap,
+            "avg_total_unique": avg_total_unique,
+            "overlap_percentage": overlap_percentage,
+            "overlap_counts": overlap_counts,
+            "total_unique_counts": total_unique_counts
+        }
+        
+        k_value = int(method_name.split('k')[1])
+        print(f"  ✅ {method_name}: {avg_time_per_query:.3f}s/query, {queries_per_second:.1f} q/s")
+        print(f"     Avg overlap: {avg_overlap:.1f} chunks ({overlap_percentage:.1f}% of unique)")
+    
+    # Calculate IR metrics for each method
+    print(f"\n📈 Calculating IR metrics...")
+    
+    ir_metrics = {}
+    k_values_for_metrics = [top_k]  # Focus on the target top_k
+    
+    for method_name, method_results in results.items():
+        if method_results:
+            from src.evaluation.metrics import IRMetrics
+            metrics = IRMetrics.compute_all_metrics(qrels, method_results, k_values=k_values_for_metrics)
+            ir_metrics[method_name] = metrics
+            print(f"  ✅ {method_name} metrics calculated")
+    
+    # Display comparison table
+    print(f"\n📊 RRF K-VALUE COMPARISON TABLE")
+    print(f"{'='*120}")
+    
+    # Table headers
+    headers = ["K Value", f"Recall@{top_k}", f"nDCG@{top_k}", f"Precision@{top_k}", f"MRR@{top_k}", "Avg Time (ms)", "Avg Overlap", "Overlap %"]
+    col_widths = [8, 12, 12, 15, 12, 12, 11, 10]
+    
+    # Print header
+    header_line = "  ".join(f"{header:<{width}}" for header, width in zip(headers, col_widths))
+    print(header_line)
+    print("-" * len(header_line))
+    
+    # Print data for each k value
+    for k in k_values:
+        method_name = f"rrf_k{k}"
+        if method_name in results:
+            metrics = ir_metrics.get(method_name, {})
+            timing = timing_stats.get(method_name, {})
+            overlap = overlap_stats.get(method_name, {})
+            
+            row_data = [
+                f"k={k}",
+                f"{metrics.get(f'Recall@{top_k}', 0):.4f}",
+                f"{metrics.get(f'NDCG@{top_k}', 0):.4f}",
+                f"{metrics.get(f'Precision@{top_k}', 0):.4f}",
+                f"{metrics.get(f'MRR@{top_k}', 0):.4f}",
+                f"{timing.get('avg_time_per_query', 0) * 1000:.1f}",
+                f"{overlap.get('avg_overlap', 0):.1f}",
+                f"{overlap.get('overlap_percentage', 0):.1f}%"
+            ]
+            
+            row_line = "  ".join(f"{data:<{width}}" for data, width in zip(row_data, col_widths))
+            print(row_line)
+    
+    # Analysis insights
+    print(f"\n💡 RRF K-VALUE INSIGHTS")
+    print(f"{'='*60}")
+    
+    # Find best performers for each metric
+    if ir_metrics:
+        for metric in [f"Recall@{top_k}", f"NDCG@{top_k}", f"Precision@{top_k}", f"MRR@{top_k}"]:
+            method_scores = [(name, metrics.get(metric, 0)) for name, metrics in ir_metrics.items()]
+            method_scores.sort(key=lambda x: x[1], reverse=True)
+            
+            if method_scores:
+                best_method, best_score = method_scores[0]
+                k_val = best_method.split('k')[1]
+                print(f"🏆 Best {metric}: k={k_val} ({best_score:.4f})")
+    
+    # Show overlap reward effect
+    print(f"\n🔗 OVERLAP REWARD ANALYSIS:")
+    overlap_by_k = [(k, overlap_stats.get(f"rrf_k{k}", {}).get("avg_overlap", 0)) for k in k_values if f"rrf_k{k}" in overlap_stats]
+    if overlap_by_k:
+        print(f"Lower k = higher overlap reward:")
+        for k, avg_overlap in overlap_by_k:
+            reward_level = "Very High" if k <= 20 else "High" if k <= 40 else "Medium" if k <= 80 else "Low" if k <= 120 else "Very Low"
+            print(f"  k={k:3d}: {avg_overlap:.1f} avg overlap chunks ({reward_level} reward)")
+    
+    # Timing comparison
+    if timing_stats:
+        fastest_k = min(k_values, key=lambda k: timing_stats.get(f"rrf_k{k}", {}).get("avg_time_per_query", float('inf')))
+        slowest_k = max(k_values, key=lambda k: timing_stats.get(f"rrf_k{k}", {}).get("avg_time_per_query", 0))
+        print(f"\n⚡ TIMING:")
+        print(f"Fastest: k={fastest_k} ({timing_stats.get(f'rrf_k{fastest_k}', {}).get('avg_time_per_query', 0)*1000:.1f}ms/query)")
+        print(f"Slowest: k={slowest_k} ({timing_stats.get(f'rrf_k{slowest_k}', {}).get('avg_time_per_query', 0)*1000:.1f}ms/query)")
+    
+    print(f"\n🎯 RECOMMENDATION:")
+    print(f"• Lower k values (10-30) give higher reward to overlapping chunks")
+    print(f"• Higher k values (120-180) treat all ranks more equally")
+    print(f"• Choose k based on whether you trust overlap as a quality signal")
+    
+    return {
+        "dataset": dataset_name,
+        "queries_processed": len(eval_queries),
+        "top_k": top_k,
+        "k_values_tested": k_values,
+        "timing_stats": timing_stats,
+        "overlap_stats": overlap_stats,
+        "ir_metrics": ir_metrics,
+        "results": results
+    }
+
+
 def compare_retrieval_methods(dataset_name: str = "scidocs", 
                             max_queries: int = 100,
                             top_k: int = 100) -> Dict[str, Any]:
@@ -764,6 +1003,12 @@ This tool measures query processing time and retrieval effectiveness using actua
   # Compare consensus vs other advanced methods (100 queries)
   python test_consensus_retriever.py --compare-methods --datasets scidocs --max-queries 100
   
+  # Compare RRF with different k values (overlap reward analysis)
+  python test_consensus_retriever.py --compare-rrf-k --datasets scidocs --max-queries 100
+  
+  # Custom RRF k values
+  python test_consensus_retriever.py --compare-rrf-k --rrf-k-values 5 15 30 60 100 200 --max-queries 50
+  
   # Full overlap analysis on multiple datasets with 200 queries each
   python test_consensus_retriever.py --analysis --datasets scidocs fiqa trec-covid --max-queries 200
   
@@ -778,6 +1023,7 @@ This tool measures query processing time and retrieval effectiveness using actua
   - Overlap statistics (consensus vs non-consensus chunks)
   - IR metrics: Recall@100, nDCG@100, Precision@100, MRR@100
   - Method comparison: consensus vs semantic_reranked vs rrf_reranked vs ce_score_fusion
+  - RRF k-value analysis: How different k values affect overlap reward and performance
         """
     )
     
@@ -827,6 +1073,20 @@ This tool measures query processing time and retrieval effectiveness using actua
         '--compare-methods', 
         action='store_true',
         help='Compare consensus vs semantic_reranked, rrf_reranked, ce_score_fusion'
+    )
+    
+    parser.add_argument(
+        '--compare-rrf-k', 
+        action='store_true',
+        help='Compare RRF with different k values to analyze overlap reward'
+    )
+    
+    parser.add_argument(
+        '--rrf-k-values', 
+        nargs='+', 
+        type=int, 
+        default=[10, 30, 60, 120, 150, 180],
+        help='K values to test for RRF comparison (default: 10 30 60 120 150 180)'
     )
     
     parser.add_argument(
@@ -895,6 +1155,27 @@ def main():
                 print(f"❌ Comparison failed for {dataset_name}: {comparison_results['error']}")
         
         print(f"\n🎉 METHODS COMPARISON COMPLETED!")
+        
+    elif args.compare_rrf_k:
+        # Compare RRF k values
+        print(f"🔬 RRF K-VALUE COMPARISON")
+        print(f"{'='*50}")
+        
+        for dataset_name in available_datasets:
+            print(f"\n📁 Comparing RRF k values on {dataset_name}:")
+            k_comparison_results = compare_rrf_k_values(
+                dataset_name=dataset_name,
+                max_queries=args.max_queries,
+                top_k=args.top_k,
+                k_values=args.rrf_k_values
+            )
+            
+            if "error" not in k_comparison_results:
+                print(f"✅ RRF k-value comparison completed for {dataset_name}")
+            else:
+                print(f"❌ RRF k-value comparison failed for {dataset_name}: {k_comparison_results['error']}")
+        
+        print(f"\n🎉 RRF K-VALUE COMPARISON COMPLETED!")
         
     elif args.basic_test:
         # Basic functionality tests

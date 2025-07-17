@@ -306,7 +306,68 @@ def register_default_retrievers():
     retriever_registry.register(
         name="rrf",
         retriever_class=RRFRetriever,
-        description="Reciprocal Rank Fusion combining BM25 and semantic search",
+        description="Reciprocal Rank Fusion combining BM25 and semantic search (k=60, default)",
+        category="hybrid",
+        dependencies=["bm25_index", "vector_index"]
+    )
+    
+    # RRF variants with different k values (controls overlap reward)
+    retriever_registry.register(
+        name="rrf_k10",
+        retriever_class=lambda dataset_name, **kwargs: RRFRetriever(
+            dataset_name, rrf_alpha=10, **kwargs
+        ),
+        description="RRF with k=10 (high overlap reward, aggressive ranking)",
+        category="hybrid",
+        dependencies=["bm25_index", "vector_index"]
+    )
+    
+    retriever_registry.register(
+        name="rrf_k30",
+        retriever_class=lambda dataset_name, **kwargs: RRFRetriever(
+            dataset_name, rrf_alpha=30, **kwargs
+        ),
+        description="RRF with k=30 (medium-high overlap reward)",
+        category="hybrid",
+        dependencies=["bm25_index", "vector_index"]
+    )
+    
+    retriever_registry.register(
+        name="rrf_k60",
+        retriever_class=lambda dataset_name, **kwargs: RRFRetriever(
+            dataset_name, rrf_alpha=60, **kwargs
+        ),
+        description="RRF with k=60 (default overlap reward)",
+        category="hybrid",
+        dependencies=["bm25_index", "vector_index"]
+    )
+    
+    retriever_registry.register(
+        name="rrf_k120",
+        retriever_class=lambda dataset_name, **kwargs: RRFRetriever(
+            dataset_name, rrf_alpha=120, **kwargs
+        ),
+        description="RRF with k=120 (medium-low overlap reward)",
+        category="hybrid",
+        dependencies=["bm25_index", "vector_index"]
+    )
+    
+    retriever_registry.register(
+        name="rrf_k150",
+        retriever_class=lambda dataset_name, **kwargs: RRFRetriever(
+            dataset_name, rrf_alpha=150, **kwargs
+        ),
+        description="RRF with k=150 (low overlap reward)",
+        category="hybrid",
+        dependencies=["bm25_index", "vector_index"]
+    )
+    
+    retriever_registry.register(
+        name="rrf_k180",
+        retriever_class=lambda dataset_name, **kwargs: RRFRetriever(
+            dataset_name, rrf_alpha=180, **kwargs
+        ),
+        description="RRF with k=180 (very low overlap reward, gentle ranking)",
         category="hybrid",
         dependencies=["bm25_index", "vector_index"]
     )

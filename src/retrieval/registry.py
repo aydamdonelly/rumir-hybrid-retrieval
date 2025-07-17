@@ -281,6 +281,7 @@ def register_default_retrievers():
     from .ce_score_fusion_retriever import CEScoreFusionRetriever
     from .hierarchical_bm25_retriever import HierarchicalBM25Retriever
     from .configurable_rrf_ce_retriever import ConfigurableRRFCERetriever
+    from .consensus_retriever import ConsensusRetriever
     
     retriever_registry.register(
         name="bm25",
@@ -359,7 +360,18 @@ def register_default_retrievers():
         dependencies=["hbm25_index"] # This is a logical dependency
     )
     
-    logger.info("Registered default retrievers with cross-encoder and hybrid methods")
+    # Consensus Retriever - prioritizes overlapping chunks
+    retriever_registry.register(
+        name="consensus",
+        retriever_class=lambda dataset_name, **kwargs: ConsensusRetriever(
+            dataset_name, **kwargs
+        ),
+        description="Consensus retriever: BM25 + Semantic overlap prioritization with cross-encoder ranking",
+        category="hybrid",
+        dependencies=["bm25_index", "vector_index"]
+    )
+    
+    logger.info("Registered default retrievers with cross-encoder, hybrid methods, and consensus retriever")
 
 
 # Initialize default retrievers

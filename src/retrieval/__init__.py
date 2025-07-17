@@ -26,6 +26,7 @@ from .reranked_retriever import RerankedRetriever
 from .ce_score_fusion_retriever import CEScoreFusionRetriever
 from .hierarchical_bm25_retriever import HierarchicalBM25Retriever
 from .configurable_rrf_ce_retriever import ConfigurableRRFCERetriever
+from .consensus_retriever import ConsensusRetriever
 from .registry import retriever_registry, register_retriever
 from .normalization_utils import min_max_normalize
 
@@ -59,6 +60,7 @@ __all__ = [
     'CEScoreFusionRetriever',
     'HierarchicalBM25Retriever',
     'ConfigurableRRFCERetriever',
+    'ConsensusRetriever',
     'retriever_registry',
     'register_retriever',
     'min_max_normalize'

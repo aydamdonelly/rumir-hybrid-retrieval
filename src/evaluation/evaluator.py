@@ -100,9 +100,16 @@ class RUMIREvaluator:
                 raise ValueError(f"Invalid retrievers: {invalid_retrievers}. Available: {all_available}")
             self.retriever_names = retriever_names
             
-            # Check if user requested any reranked variants or advanced methods
-            requested_advanced = [r for r in retriever_names if r.endswith('_reranked') or 'ce_score_fusion' in r or 'rrf_after_reranking' in r]
-            self._include_auto_variants = len(requested_advanced) > 0  # Enable auto variants if user wants advanced methods
+            # Enable auto variants if user explicitly requests them OR they're in the list
+            has_reranked = any(r.endswith('_reranked') for r in retriever_names)
+            has_ce_fusion = any('ce_score_fusion' in r for r in retriever_names) 
+            has_rrf_reranking = any('rrf_after_reranking' in r for r in retriever_names)
+            self._include_auto_variants = has_reranked or has_ce_fusion or has_rrf_reranking
+            
+            logger.info(f"Auto variants check: has_reranked={has_reranked}, has_ce_fusion={has_ce_fusion}, auto_variants={self._include_auto_variants}")
+            if has_reranked:
+                reranked_methods = [r for r in retriever_names if r.endswith('_reranked')]
+                logger.info(f"Reranked methods requested: {reranked_methods}")
         
         # Load data for all datasets
         self.datasets_data = {}

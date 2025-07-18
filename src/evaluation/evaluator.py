@@ -82,15 +82,14 @@ class RUMIREvaluator:
         available_retrievers = list(retriever_registry._retrievers.keys())
         if retriever_names is None:
             self.retriever_names = available_retrievers
+            self._include_auto_variants = True  # Allow automatic variants (reranked etc.)
         else:
             # Validate retriever names
             invalid_retrievers = set(retriever_names) - set(available_retrievers)
             if invalid_retrievers:
                 raise ValueError(f"Invalid retrievers: {invalid_retrievers}. Available: {available_retrievers}")
             self.retriever_names = retriever_names
-        
-        # This flag is no longer needed as all retrievers are explicitly registered
-        self._include_auto_variants = False
+            self._include_auto_variants = False  # User wants explicit control
             
         logger.info(f"RUMIREvaluator initialized")
         logger.info(f"Datasets: {self.dataset_names}")
@@ -155,33 +154,180 @@ class RUMIREvaluator:
         # Set default index type for hybrid methods if not specified
         hybrid_index_type = self.faiss_index_type or "IVFPQ"
         
-        # Get all retrievers available in the registry for this dataset
-        # If user specified names, filter the list. Otherwise, use all available.
-        registry_retrievers = retriever_registry.get_all_retrievers(dataset_name)
-        retrievers_to_init = self.retriever_names or registry_retrievers
-        
-        for retriever_name in retrievers_to_init:
-            if retriever_name not in registry_retrievers:
-                logger.warning(f"Skipping '{retriever_name}': not available or dependencies not met for dataset '{dataset_name}'")
-                continue
+        for retriever_name in self.retriever_names:
             try:
-                # The registry now handles all creation logic, including for reranked variants
-                retriever = retriever_registry.get_retriever(
-                    retriever_name, 
-                    dataset_name,
-                    cross_encoder_evaluator=self.cross_encoder_evaluator,
-                    index_type=hybrid_index_type # Pass for semantic/hybrid methods
-                )
-                retrievers[retriever_name] = retriever
-                logger.info(f"Initialized {retriever_name} for {dataset_name}")
+                # Check dependencies
+                dependencies = retriever_registry.check_dependencies(retriever_name, dataset_name)
+                
+                missing_deps = [dep for dep, available in dependencies.items() if not available]
+                
+                if missing_deps:
+                    logger.warning(f"Skipping {retriever_name} for {dataset_name}: missing dependencies {missing_deps}")
+                    continue
+                
+                # Get retriever
+                # Check if this is a semantic-based retriever that needs index_type
+                # Retrievers that internally depend on a SemanticRetriever and therefore need to
+                # know which FAISS index type (FlatL2 vs. IVFPQ) to use. If the user specifies one
+                # of these retrievers explicitly we still want to propagate the chosen index_type –
+                # otherwise they will default to FlatL2 and fail when only IVFPQ indices exist.
+                semantic_based_retrievers = [
+                    # Direct semantic variants
+                    "semantic",
+                    # Classic fusion relying on semantic results
+                    "rrf",
+                    # Weighted fusion variants
+                    "weighted_fusion_balanced",
+                    "weighted_fusion_bm25_heavy",
+                    "weighted_fusion_semantic_heavy",
+                    # Cross-encoder score-fusion variants
+                    "ce_score_fusion",
+                    "ce_score_fusion_bm25_heavy",
+                    "ce_score_fusion_semantic_heavy",
+                    # RRF-after-reranking variants
+                    "rrf_after_reranking",
+                    "rrf_after_reranking_bm25_heavy",
+                    "rrf_after_reranking_semantic_heavy",
+                ]
+                
+                if retriever_name == "semantic":
+                    # Special handling for 'semantic': dynamically add both FlatL2 and IVFPQ variants
+                    from ..indexing import FAISSIndexer
+                    faiss_indexer = FAISSIndexer()
+                    available_types = faiss_indexer.get_available_index_types(dataset_name)
+
+                    for index_type in ["FlatL2", "IVFPQ"]:
+                        if index_type in available_types:
+                            variant_name = f"semantic_{index_type.lower()}"
+                            semantic_retriever = retriever_registry.get_retriever(
+                                "semantic", dataset_name, index_type=index_type
+                            )
+                            retrievers[variant_name] = semantic_retriever
+                            logger.info(f"Initialized {variant_name} for {dataset_name}")
+                        else:
+                            logger.warning(f"Skipping semantic_{index_type.lower()}: {index_type} index not available")
+                elif retriever_name in semantic_based_retrievers:
+                    # Hybrid methods use IVFPQ by default
+                    retriever = retriever_registry.get_retriever(
+                        retriever_name, dataset_name, index_type=hybrid_index_type
+                    )
+                    retrievers[retriever_name] = retriever
+                    logger.info(f"Initialized {retriever_name} for {dataset_name} (using {hybrid_index_type})")
+                else:
+                    retriever = retriever_registry.get_retriever(retriever_name, dataset_name)
+                    retrievers[retriever_name] = retriever
+                    logger.info(f"Initialized {retriever_name} for {dataset_name}")
+                
             except Exception as e:
                 logger.error(f"Failed to initialize {retriever_name} for {dataset_name}: {e}")
-                import traceback
-                traceback.print_exc()
                 continue
+ 
+        # Add reranked variants if cross-encoders are enabled AND auto variants are allowed
+        if self.use_cross_encoders and self.cross_encoder_evaluator and self._include_auto_variants:
+            base_retrievers_to_rerank = ["bm25", "semantic", "rrf"]
+            
+            for base_name in base_retrievers_to_rerank:
+                if base_name in retrievers:
+                    reranked_name = f"{base_name}_reranked"
+                    if reranked_name not in retrievers:  # Don't double-add
+                        try:
+                            from ..retrieval.reranked_retriever import RerankedRetriever
+                            reranked = RerankedRetriever(
+                                base_retriever=retrievers[base_name],
+                                cross_encoder_evaluator=self.cross_encoder_evaluator
+                            )
+                            retrievers[reranked_name] = reranked
+                            logger.info(f"Added reranked variant: {reranked_name}")
+                        except Exception as e:
+                            logger.error(f"Failed to create reranked variant {reranked_name}: {e}")
+            
+            # Add advanced fusion methods ONLY when auto variants are enabled
+            try:
+                # RRF after reranking (balanced)
+                from ..retrieval.rrf_after_reranking_retriever import RRFAfterRerankingRetriever
+                rrf_after_rerank = RRFAfterRerankingRetriever(
+                    dataset_name=dataset_name,
+                    cross_encoder_evaluator=self.cross_encoder_evaluator,
+                    bm25_k=100,
+                    semantic_k=100,
+                    index_type=hybrid_index_type
+                )
+                retrievers["rrf_after_reranking"] = rrf_after_rerank
+                logger.info("Added RRF after reranking (100/100)")
+                
+                # RRF after reranking (BM25 heavy - 1000/100)
+                rrf_after_rerank_bm25_heavy = RRFAfterRerankingRetriever(
+                    dataset_name=dataset_name,
+                    cross_encoder_evaluator=self.cross_encoder_evaluator,
+                    bm25_k=1000,
+                    semantic_k=100,
+                    index_type=hybrid_index_type
+                )
+                retrievers["rrf_after_reranking_bm25_heavy"] = rrf_after_rerank_bm25_heavy
+                logger.info("Added RRF after reranking (1000 BM25 / 100 Semantic)")
+                
+                # RRF after reranking (Semantic heavy - 100/1000)
+                rrf_after_rerank_semantic_heavy = RRFAfterRerankingRetriever(
+                    dataset_name=dataset_name,
+                    cross_encoder_evaluator=self.cross_encoder_evaluator,
+                    bm25_k=100,
+                    semantic_k=1000,
+                    index_type=hybrid_index_type
+                )
+                retrievers["rrf_after_reranking_semantic_heavy"] = rrf_after_rerank_semantic_heavy
+                logger.info("Added RRF after reranking (100 BM25 / 1000 Semantic)")
+                
+            except Exception as e:
+                logger.error(f"Failed to create RRF after reranking variants: {e}")
+            
+            try:
+                # CE score fusion (balanced - 100/100)
+                from ..retrieval.ce_score_fusion_retriever import CEScoreFusionRetriever
+                ce_fusion = CEScoreFusionRetriever(
+                    dataset_name=dataset_name,
+                    cross_encoder_evaluator=self.cross_encoder_evaluator,
+                    bm25_k=100,
+                    semantic_k=100,
+                    index_type=hybrid_index_type
+                )
+                retrievers["ce_score_fusion"] = ce_fusion
+                logger.info("Added CE score fusion (100/100)")
+                
+                # CE score fusion (BM25 heavy - 1000/100)
+                ce_fusion_bm25_heavy = CEScoreFusionRetriever(
+                    dataset_name=dataset_name,
+                    cross_encoder_evaluator=self.cross_encoder_evaluator,
+                    bm25_k=1000,
+                    semantic_k=100,
+                    index_type=hybrid_index_type
+                )
+                retrievers["ce_score_fusion_bm25_heavy"] = ce_fusion_bm25_heavy
+                logger.info("Added CE score fusion (1000 BM25 / 100 Semantic)")
+                
+                # CE score fusion (Semantic heavy - 100/1000)
+                ce_fusion_semantic_heavy = CEScoreFusionRetriever(
+                    dataset_name=dataset_name,
+                    cross_encoder_evaluator=self.cross_encoder_evaluator,
+                    bm25_k=100,
+                    semantic_k=1000,
+                    index_type=hybrid_index_type
+                )
+                retrievers["ce_score_fusion_semantic_heavy"] = ce_fusion_semantic_heavy
+                logger.info("Added CE score fusion (100 BM25 / 1000 Semantic)")
+                
+            except Exception as e:
+                logger.error(f"Failed to create CE score fusion variants: {e}")
+        else:
+            # When auto variants are disabled, log what we're doing
+            if self.use_cross_encoders and self.cross_encoder_evaluator:
+                logger.info("Auto variants disabled - using only explicitly specified retrievers")
+            elif not self.use_cross_encoders:
+                logger.info("Cross-encoders disabled - skipping auto variants")
+            elif not self.cross_encoder_evaluator:
+                logger.info("Cross-encoder evaluator not available - skipping auto variants")
 
         if not retrievers:
-            raise RuntimeError(f"No retrievers could be successfully initialized for {dataset_name}")
+            raise RuntimeError(f"No retrievers could be initialized for {dataset_name}")
             
         return retrievers
     

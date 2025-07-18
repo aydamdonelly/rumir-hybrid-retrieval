@@ -81,6 +81,54 @@ from src.evaluation import RUMIREvaluator
 from src.retrieval import retriever_registry
 from src.utils import setup_logging
 
+# Manually register reranked retrievers to ensure they are available to the script
+# This bypasses any potential import caching or environment issues.
+from src.retrieval import (
+    RerankedRetriever,
+    BM25Retriever,
+    SemanticRetriever,
+    RRFRetriever,
+)
+
+if "bm25_reranked" not in retriever_registry._retrievers:
+    retriever_registry.register(
+        name="bm25_reranked",
+        retriever_class=lambda dataset_name, **kwargs: RerankedRetriever(
+            base_retriever=BM25Retriever(dataset_name), **kwargs
+        ),
+        description="BM25 results reranked by cross-encoder",
+        category="neural",
+        dependencies=["bm25_index"],
+    )
+
+if "semantic_reranked" not in retriever_registry._retrievers:
+    retriever_registry.register(
+        name="semantic_reranked",
+        retriever_class=lambda dataset_name, **kwargs: RerankedRetriever(
+            base_retriever=SemanticRetriever(
+                dataset_name, index_type=kwargs.get("index_type", "LanceDB")
+            ),
+            **kwargs,
+        ),
+        description="Semantic results reranked by cross-encoder",
+        category="neural",
+        dependencies=["vector_index"],
+    )
+
+if "rrf_reranked" not in retriever_registry._retrievers:
+    retriever_registry.register(
+        name="rrf_reranked",
+        retriever_class=lambda dataset_name, **kwargs: RerankedRetriever(
+            base_retriever=RRFRetriever(
+                dataset_name, index_type=kwargs.get("index_type", "LanceDB")
+            ),
+            **kwargs,
+        ),
+        description="RRF results reranked by cross-encoder",
+        category="neural",
+        dependencies=["bm25_index", "vector_index"],
+    )
+    
 # NVIDIA API key - you can also set this as environment variable
 NVIDIA_API_KEY = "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"
 

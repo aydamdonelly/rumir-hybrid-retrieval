@@ -91,6 +91,19 @@ class RUMIREvaluator:
             self.retriever_names = retriever_names
             self._include_auto_variants = False  # User wants explicit control
             
+        # Load data for all datasets
+        self.datasets_data = {}
+        self._load_all_datasets()
+        
+        # Initialize cross-encoders
+        self.cross_encoder_evaluator = None
+        if use_cross_encoders:
+            self.cross_encoder_evaluator = CrossEncoderEvaluator(
+                nvidia_api_key=nvidia_api_key,
+                use_nvidia=nvidia_api_key is not None,
+                use_minilm=True
+            )
+            
         logger.info(f"RUMIREvaluator initialized")
         logger.info(f"Datasets: {self.dataset_names}")
         logger.info(f"Retrievers: {self.retriever_names}")

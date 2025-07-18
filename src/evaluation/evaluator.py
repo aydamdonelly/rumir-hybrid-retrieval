@@ -80,16 +80,29 @@ class RUMIREvaluator:
         
         # Determine which retrievers to use
         available_retrievers = list(retriever_registry._retrievers.keys())
+        
+        # Add potential reranked variants to available list for validation
+        potential_reranked_variants = []
+        if use_cross_encoders:
+            for base in ["bm25", "semantic", "rrf"]:
+                if base in available_retrievers:
+                    potential_reranked_variants.append(f"{base}_reranked")
+        
+        all_available = available_retrievers + potential_reranked_variants
+        
         if retriever_names is None:
             self.retriever_names = available_retrievers
             self._include_auto_variants = True  # Allow automatic variants (reranked etc.)
         else:
-            # Validate retriever names
-            invalid_retrievers = set(retriever_names) - set(available_retrievers)
+            # Validate retriever names (including potential reranked variants)
+            invalid_retrievers = set(retriever_names) - set(all_available)
             if invalid_retrievers:
-                raise ValueError(f"Invalid retrievers: {invalid_retrievers}. Available: {available_retrievers}")
+                raise ValueError(f"Invalid retrievers: {invalid_retrievers}. Available: {all_available}")
             self.retriever_names = retriever_names
-            self._include_auto_variants = False  # User wants explicit control
+            
+            # Check if user requested any reranked variants
+            requested_reranked = [r for r in retriever_names if r.endswith('_reranked')]
+            self._include_auto_variants = len(requested_reranked) > 0  # Enable auto variants if user wants reranked methods
         
         # Load data for all datasets
         self.datasets_data = {}

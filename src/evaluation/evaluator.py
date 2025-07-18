@@ -79,34 +79,12 @@ class RUMIREvaluator:
         from ..retrieval import retriever_registry
         
         # Determine which retrievers to use
-        available_retrievers = list(retriever_registry._retrievers.keys())
-        
-        # Add potential reranked variants to available list for validation
-        potential_reranked_variants = []
-        if use_cross_encoders:
-            # Check for bm25 and rrf directly
-            if "bm25" in available_retrievers:
-                potential_reranked_variants.append("bm25_reranked")
-            if "rrf" in available_retrievers:
-                potential_reranked_variants.append("rrf_reranked")
-            
-            # For semantic, check if any semantic variant exists in the registry
-            if any("semantic" in name for name in available_retrievers):
-                potential_reranked_variants.append("semantic_reranked")
-
-        all_available = available_retrievers + potential_reranked_variants
-        
         if retriever_names is None:
-            self.retriever_names = available_retrievers
-            self._include_auto_variants = True  # Allow automatic variants (reranked etc.)
+            self.retriever_names = None # Will use all available
+            self._include_auto_variants = True
         else:
-            # Validate retriever names (including potential reranked variants)
-            invalid_retrievers = set(retriever_names) - set(all_available)
-            if invalid_retrievers:
-                raise ValueError(f"Invalid retrievers: {invalid_retrievers}. Available: {all_available}")
             self.retriever_names = retriever_names
-            
-            # Enable auto variants if user explicitly requests them
+            # If user specifies, we only create the variants they explicitly ask for
             self._include_auto_variants = any(r.endswith('_reranked') for r in retriever_names)
             
             logger.info(f"Auto variants check: has_reranked={self._include_auto_variants}")
@@ -190,7 +168,11 @@ class RUMIREvaluator:
         # Set default index type for hybrid methods if not specified
         hybrid_index_type = self.faiss_index_type or "IVFPQ"
         
-        for retriever_name in self.retriever_names:
+        # Get all retrievers available in the registry for this dataset
+        registry_retrievers = retriever_registry.get_all_retrievers(dataset_name)
+
+        # First, initialize retrievers directly available in the registry
+        for retriever_name in registry_retrievers:
             try:
                 # Check dependencies
                 dependencies = retriever_registry.check_dependencies(retriever_name, dataset_name)
@@ -257,122 +239,47 @@ class RUMIREvaluator:
             except Exception as e:
                 logger.error(f"Failed to initialize {retriever_name} for {dataset_name}: {e}")
                 continue
-        
-        # Add reranked variants if cross-encoders are enabled AND auto variants are allowed
-        if self.use_cross_encoders and self.cross_encoder_evaluator and self._include_auto_variants:
-            # Create a mapping from base retriever names to their instances
-            base_retrievers = {"bm25": None, "semantic": None, "rrf": None}
-            
-            # Find available base retrievers from the already initialized ones
-            for name, retriever_instance in retrievers.items():
-                if name == "bm25":
-                    base_retrievers["bm25"] = retriever_instance
-                elif "semantic" in name: # Catches semantic_ivfpq, semantic_flatl2, etc.
-                    base_retrievers["semantic"] = retriever_instance
-                elif name == "rrf":
-                    base_retrievers["rrf"] = retriever_instance
 
-            # Now, create reranked variants if their base exists
-            for base_name, base_retriever in base_retrievers.items():
-                if base_retriever:
-                    reranked_name = f"{base_name}_reranked"
-                    if reranked_name not in retrievers:
-                        try:
-                            from ..retrieval.reranked_retriever import RerankedRetriever
-                            reranked = RerankedRetriever(
-                                base_retriever=base_retriever,
-                                cross_encoder_evaluator=self.cross_encoder_evaluator
-                            )
-                            retrievers[reranked_name] = reranked
-                            logger.info(f"Dynamically created reranked variant: {reranked_name}")
-                        except Exception as e:
-                            logger.error(f"Failed to create reranked variant {reranked_name}: {e}")
+        # Now, dynamically create reranked variants if requested or auto_variants is on
+        if self.use_cross_encoders and self.cross_encoder_evaluator and self._include_auto_variants:
+            base_retrievers_map = {
+                "bm25": retrievers.get("bm25"),
+                "semantic": retrievers.get("semantic_ivfpq") or retrievers.get("semantic_flatl2"),
+                "rrf": retrievers.get("rrf")
+            }
+
+            potential_reranked = ["bm25_reranked", "semantic_reranked", "rrf_reranked"]
             
-            # Add advanced fusion methods ONLY when auto variants are enabled
-            try:
-                # RRF after reranking (balanced)
-                from ..retrieval.rrf_after_reranking_retriever import RRFAfterRerankingRetriever
-                rrf_after_rerank = RRFAfterRerankingRetriever(
-                    dataset_name=dataset_name,
-                    cross_encoder_evaluator=self.cross_encoder_evaluator,
-                    bm25_k=100,
-                    semantic_k=100,
-                    index_type=hybrid_index_type
-                )
-                retrievers["rrf_after_reranking"] = rrf_after_rerank
-                logger.info("Added RRF after reranking (100/100)")
-                
-                # RRF after reranking (BM25 heavy - 1000/100)
-                rrf_after_rerank_bm25_heavy = RRFAfterRerankingRetriever(
-                    dataset_name=dataset_name,
-                    cross_encoder_evaluator=self.cross_encoder_evaluator,
-                    bm25_k=1000,
-                    semantic_k=100,
-                    index_type=hybrid_index_type
-                )
-                retrievers["rrf_after_reranking_bm25_heavy"] = rrf_after_rerank_bm25_heavy
-                logger.info("Added RRF after reranking (1000 BM25 / 100 Semantic)")
-                
-                # RRF after reranking (Semantic heavy - 100/1000)
-                rrf_after_rerank_semantic_heavy = RRFAfterRerankingRetriever(
-                    dataset_name=dataset_name,
-                    cross_encoder_evaluator=self.cross_encoder_evaluator,
-                    bm25_k=100,
-                    semantic_k=1000,
-                    index_type=hybrid_index_type
-                )
-                retrievers["rrf_after_reranking_semantic_heavy"] = rrf_after_rerank_semantic_heavy
-                logger.info("Added RRF after reranking (100 BM25 / 1000 Semantic)")
-                
-            except Exception as e:
-                logger.error(f"Failed to create RRF after reranking variants: {e}")
-            
-            try:
-                # CE score fusion (balanced - 100/100)
-                from ..retrieval.ce_score_fusion_retriever import CEScoreFusionRetriever
-                ce_fusion = CEScoreFusionRetriever(
-                    dataset_name=dataset_name,
-                    cross_encoder_evaluator=self.cross_encoder_evaluator,
-                    bm25_k=100,
-                    semantic_k=100,
-                    index_type=hybrid_index_type
-                )
-                retrievers["ce_score_fusion"] = ce_fusion
-                logger.info("Added CE score fusion (100/100)")
-                
-                # CE score fusion (BM25 heavy - 1000/100)
-                ce_fusion_bm25_heavy = CEScoreFusionRetriever(
-                    dataset_name=dataset_name,
-                    cross_encoder_evaluator=self.cross_encoder_evaluator,
-                    bm25_k=1000,
-                    semantic_k=100,
-                    index_type=hybrid_index_type
-                )
-                retrievers["ce_score_fusion_bm25_heavy"] = ce_fusion_bm25_heavy
-                logger.info("Added CE score fusion (1000 BM25 / 100 Semantic)")
-                
-                # CE score fusion (Semantic heavy - 100/1000)
-                ce_fusion_semantic_heavy = CEScoreFusionRetriever(
-                    dataset_name=dataset_name,
-                    cross_encoder_evaluator=self.cross_encoder_evaluator,
-                    bm25_k=100,
-                    semantic_k=1000,
-                    index_type=hybrid_index_type
-                )
-                retrievers["ce_score_fusion_semantic_heavy"] = ce_fusion_semantic_heavy
-                logger.info("Added CE score fusion (100 BM25 / 1000 Semantic)")
-                
-            except Exception as e:
-                logger.error(f"Failed to create CE score fusion variants: {e}")
-        else:
-            # When auto variants are disabled, log what we're doing
-            if self.use_cross_encoders and self.cross_encoder_evaluator:
-                logger.info("Auto variants disabled - using only explicitly specified retrievers")
-            elif not self.use_cross_encoders:
-                logger.info("Cross-encoders disabled - skipping auto variants")
-            elif not self.cross_encoder_evaluator:
-                logger.info("Cross-encoder evaluator not available - skipping auto variants")
-        
+            for reranked_name in potential_reranked:
+                # Only create if it's in the user's requested list, or if no list was provided (all)
+                if self.retriever_names is None or reranked_name in self.retriever_names:
+                    base_name = reranked_name.replace("_reranked", "")
+                    base_retriever = base_retrievers_map.get(base_name)
+                    
+                    if base_retriever:
+                        if reranked_name not in retrievers:
+                            try:
+                                from ..retrieval.reranked_retriever import RerankedRetriever
+                                reranked = RerankedRetriever(
+                                    base_retriever=base_retriever,
+                                    cross_encoder_evaluator=self.cross_encoder_evaluator
+                                )
+                                retrievers[reranked_name] = reranked
+                                logger.info(f"Dynamically created reranked variant: {reranked_name}")
+                            except Exception as e:
+                                logger.error(f"Failed to create reranked variant {reranked_name}: {e}")
+                    else:
+                        logger.warning(f"Cannot create '{reranked_name}': base retriever '{base_name}' not available.")
+
+        # FINAL VALIDATION: After all retrievers are created, check against the user's list
+        if self.retriever_names is not None:
+            final_retriever_names = list(retrievers.keys())
+            invalid_retrievers = set(self.retriever_names) - set(final_retriever_names)
+            if invalid_retrievers:
+                logger.error(f"Could not create the following requested retrievers: {invalid_retrievers}")
+                # Filter retrievers to only those the user requested AND were successfully created
+                retrievers = {name: rt for name, rt in retrievers.items() if name in self.retriever_names}
+
         if not retrievers:
             raise RuntimeError(f"No retrievers could be initialized for {dataset_name}")
             

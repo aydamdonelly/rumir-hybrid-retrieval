@@ -100,7 +100,7 @@ class RUMIREvaluator:
         if use_cross_encoders:
             self.cross_encoder_evaluator = CrossEncoderEvaluator(
                 nvidia_api_key=nvidia_api_key,
-                use_nvidia=nvidia_api_key is not None,
+                use_nvidia=False,  # Disable NVIDIA, use only MiniLM
                 use_minilm=True
             )
             
@@ -178,7 +178,15 @@ class RUMIREvaluator:
                     logger.warning(f"Skipping {retriever_name} for {dataset_name}: missing dependencies {missing_deps}")
                     continue
                 
-                # Get retriever
+                # Get retriever with cross-encoder support for methods that need it
+                retriever_kwargs = {}
+                
+                # Pass cross-encoder evaluator to methods that need it
+                if (self.use_cross_encoders and self.cross_encoder_evaluator and 
+                    self._method_needs_cross_encoder(retriever_name)):
+                    retriever_kwargs["cross_encoder_evaluator"] = self.cross_encoder_evaluator
+                    logger.info(f"Passing cross-encoder evaluator to {retriever_name}")
+                
                 # Check if this is a semantic-based retriever that needs index_type
                 # Retrievers that internally depend on a SemanticRetriever and therefore need to
                 # know which FAISS index type (FlatL2 vs. IVFPQ) to use. If the user specifies one
@@ -201,6 +209,8 @@ class RUMIREvaluator:
                     "rrf_after_reranking",
                     "rrf_after_reranking_bm25_heavy",
                     "rrf_after_reranking_semantic_heavy",
+                    # Consensus retriever (uses semantic internally)
+                    "consensus",
                 ]
                 
                 if retriever_name == "semantic":
@@ -213,21 +223,22 @@ class RUMIREvaluator:
                         if index_type in available_types:
                             variant_name = f"semantic_{index_type.lower()}"
                             semantic_retriever = retriever_registry.get_retriever(
-                                "semantic", dataset_name, index_type=index_type
+                                "semantic", dataset_name, index_type=index_type, **retriever_kwargs
                             )
                             retrievers[variant_name] = semantic_retriever
                             logger.info(f"Initialized {variant_name} for {dataset_name}")
                         else:
                             logger.warning(f"Skipping semantic_{index_type.lower()}: {index_type} index not available")
                 elif retriever_name in semantic_based_retrievers:
-                    # Hybrid methods use IVFPQ by default
+                    # Hybrid methods use IVFPQ by default and need cross-encoder for consensus
+                    retriever_kwargs["index_type"] = hybrid_index_type
                     retriever = retriever_registry.get_retriever(
-                        retriever_name, dataset_name, index_type=hybrid_index_type
+                        retriever_name, dataset_name, **retriever_kwargs
                     )
                     retrievers[retriever_name] = retriever
                     logger.info(f"Initialized {retriever_name} for {dataset_name} (using {hybrid_index_type})")
                 else:
-                    retriever = retriever_registry.get_retriever(retriever_name, dataset_name)
+                    retriever = retriever_registry.get_retriever(retriever_name, dataset_name, **retriever_kwargs)
                     retrievers[retriever_name] = retriever
                     logger.info(f"Initialized {retriever_name} for {dataset_name}")
                 

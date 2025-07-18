@@ -113,6 +113,25 @@ class RUMIREvaluator:
         # Log initial memory usage
         self._log_memory_usage("Evaluator initialization")
     
+    def _method_needs_cross_encoder(self, method_name: str) -> bool:
+        """
+        Check if a method requires cross-encoder scoring for its core functionality.
+        
+        Args:
+            method_name: Name of the retrieval method
+            
+        Returns:
+            True if method needs cross-encoder scoring, False otherwise
+        """
+        ce_dependent_methods = {
+            "consensus",  # Uses CE to rank non-consensus chunks (has fallback but CE improves performance)
+            "semantic_reranked", "bm25_reranked", "rrf_reranked", 
+            "ce_score_fusion", "ce_score_fusion_bm25_heavy", "ce_score_fusion_semantic_heavy",
+            "rrf_after_reranking", "rrf_after_reranking_bm25_heavy", "rrf_after_reranking_semantic_heavy",
+            "configurable_rrf_ce"
+        }
+        return method_name in ce_dependent_methods
+    
     def _load_all_datasets(self):
         """Load BEIR data for all datasets."""
         for dataset_name in self.dataset_names:
@@ -453,15 +472,18 @@ class RUMIREvaluator:
                 retriever, evaluation_queries, top_k
             )
             
-            # Add cross-encoder scores
-            if self.use_cross_encoders and self.cross_encoder_evaluator:
-                logger.info(f"Adding cross-encoder scores for {method_name}...")
+            # Only add cross-encoder scores to methods that actually need them
+            if (self.use_cross_encoders and self.cross_encoder_evaluator and 
+                self._method_needs_cross_encoder(method_name)):
+                logger.info(f"Adding cross-encoder scores for {method_name} (CE-dependent method)...")
                 results = self._add_cross_encoder_scores(
                     evaluation_queries, results
                 )
                 
                 # Compute separate cross-encoder statistics
                 cross_encoder_stats[method_name] = self.cross_encoder_evaluator.compute_separate_scores(results)
+            elif not self._method_needs_cross_encoder(method_name):
+                logger.info(f"Skipping cross-encoder for {method_name} (not CE-dependent, eval speed boost)")
             
             # Compute IR metrics
             metrics = IRMetrics.compute_all_metrics(qrels, results, k_values)
@@ -885,8 +907,9 @@ class RUMIREvaluator:
             results = retriever.search(query, top_k=top_k)
             elapsed = time.time() - start_time
             
-            # Add cross-encoder scores
-            if self.use_cross_encoders and self.cross_encoder_evaluator:
+            # Only add cross-encoder scores to methods that actually need them
+            if (self.use_cross_encoders and self.cross_encoder_evaluator and 
+                self._method_needs_cross_encoder(method_name)):
                 results = self.cross_encoder_evaluator.score_all_results(query, results)
                 
                 # Extract cross-encoder scores

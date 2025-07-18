@@ -665,7 +665,7 @@ def compare_retrieval_methods(dataset_name: str = "scidocs",
     
     eval_queries = {qid: queries[qid] for qid in query_ids}
     
-    # Initialize cross-encoder evaluator
+    # Initialize cross-encoder evaluator (only for methods that need it)
     print("🔧 Initializing cross-encoder evaluator...")
     try:
         cross_encoder_evaluator = CrossEncoderEvaluator(
@@ -683,15 +683,15 @@ def compare_retrieval_methods(dataset_name: str = "scidocs",
     retrievers = {}
     
     try:
-        # 1. Consensus (overlap prioritization)
+        # 1. Consensus (overlap prioritization) - HAS cross-encoder (improves non-consensus ranking)
         retrievers["consensus"] = ConsensusRetriever(
             dataset_name=dataset_name,
             cross_encoder_evaluator=cross_encoder_evaluator,
             index_type="LanceDB"
         )
-        print("✅ Consensus retriever initialized")
+        print("✅ Consensus retriever initialized (CE enabled for non-consensus ranking)")
         
-        # 2. Semantic + Reranked
+        # 2. Semantic + Reranked - HAS cross-encoder (that's the point)
         from src.retrieval.reranked_retriever import RerankedRetriever
         from src.retrieval.semantic_retriever import SemanticRetriever
         base_semantic = SemanticRetriever(dataset_name=dataset_name, index_type="LanceDB")
@@ -700,9 +700,9 @@ def compare_retrieval_methods(dataset_name: str = "scidocs",
             cross_encoder_evaluator=cross_encoder_evaluator,
             ce_model="minilm"
         )
-        print("✅ Semantic + Reranked retriever initialized")
+        print("✅ Semantic + Reranked retriever initialized (CE enabled)")
         
-        # 3. RRF + Reranked  
+        # 3. RRF + Reranked - HAS cross-encoder (that's the point)
         from src.retrieval.fusion_retriever import RRFRetriever
         base_rrf = RRFRetriever(dataset_name=dataset_name, index_type="LanceDB")
         retrievers["rrf_reranked"] = RerankedRetriever(
@@ -710,9 +710,9 @@ def compare_retrieval_methods(dataset_name: str = "scidocs",
             cross_encoder_evaluator=cross_encoder_evaluator,
             ce_model="minilm"
         )
-        print("✅ RRF + Reranked retriever initialized")
+        print("✅ RRF + Reranked retriever initialized (CE enabled)")
         
-        # 4. CE Score Fusion
+        # 4. CE Score Fusion - HAS cross-encoder (that's the point)
         from src.retrieval.ce_score_fusion_retriever import CEScoreFusionRetriever
         retrievers["ce_score_fusion"] = CEScoreFusionRetriever(
             dataset_name=dataset_name,
@@ -721,7 +721,7 @@ def compare_retrieval_methods(dataset_name: str = "scidocs",
             semantic_k=100,
             index_type="LanceDB"
         )
-        print("✅ CE Score Fusion retriever initialized")
+        print("✅ CE Score Fusion retriever initialized (CE enabled)")
         
     except Exception as e:
         print(f"❌ Retriever initialization failed: {e}")

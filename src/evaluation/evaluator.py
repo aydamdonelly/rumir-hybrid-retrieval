@@ -79,32 +79,19 @@ class RUMIREvaluator:
         from ..retrieval import retriever_registry
         
         # Determine which retrievers to use
+        available_retrievers = list(retriever_registry._retrievers.keys())
         if retriever_names is None:
-            self.retriever_names = None # Will use all available
-            self._include_auto_variants = True
+            self.retriever_names = available_retrievers
         else:
+            # Validate retriever names
+            invalid_retrievers = set(retriever_names) - set(available_retrievers)
+            if invalid_retrievers:
+                raise ValueError(f"Invalid retrievers: {invalid_retrievers}. Available: {available_retrievers}")
             self.retriever_names = retriever_names
-            # If user specifies, we only create the variants they explicitly ask for
-            self._include_auto_variants = any(r.endswith('_reranked') for r in retriever_names)
+        
+        # This flag is no longer needed as all retrievers are explicitly registered
+        self._include_auto_variants = False
             
-            logger.info(f"Auto variants check: has_reranked={self._include_auto_variants}")
-            if self._include_auto_variants:
-                reranked_methods = [r for r in retriever_names if r.endswith('_reranked')]
-                logger.info(f"Reranked methods requested: {reranked_methods}")
-        
-        # Load data for all datasets
-        self.datasets_data = {}
-        self._load_all_datasets()
-        
-        # Initialize cross-encoders
-        self.cross_encoder_evaluator = None
-        if use_cross_encoders:
-            self.cross_encoder_evaluator = CrossEncoderEvaluator(
-                nvidia_api_key=nvidia_api_key,
-                use_nvidia=nvidia_api_key is not None,
-                use_minilm=True
-            )
-        
         logger.info(f"RUMIREvaluator initialized")
         logger.info(f"Datasets: {self.dataset_names}")
         logger.info(f"Retrievers: {self.retriever_names}")
@@ -169,119 +156,32 @@ class RUMIREvaluator:
         hybrid_index_type = self.faiss_index_type or "IVFPQ"
         
         # Get all retrievers available in the registry for this dataset
+        # If user specified names, filter the list. Otherwise, use all available.
         registry_retrievers = retriever_registry.get_all_retrievers(dataset_name)
-
-        # First, initialize retrievers directly available in the registry
-        for retriever_name in registry_retrievers:
+        retrievers_to_init = self.retriever_names or registry_retrievers
+        
+        for retriever_name in retrievers_to_init:
+            if retriever_name not in registry_retrievers:
+                logger.warning(f"Skipping '{retriever_name}': not available or dependencies not met for dataset '{dataset_name}'")
+                continue
             try:
-                # Check dependencies
-                dependencies = retriever_registry.check_dependencies(retriever_name, dataset_name)
-                
-                missing_deps = [dep for dep, available in dependencies.items() if not available]
-                
-                if missing_deps:
-                    logger.warning(f"Skipping {retriever_name} for {dataset_name}: missing dependencies {missing_deps}")
-                    continue
-                
-                # Get retriever
-                # Check if this is a semantic-based retriever that needs index_type
-                # Retrievers that internally depend on a SemanticRetriever and therefore need to
-                # know which FAISS index type (FlatL2 vs. IVFPQ) to use. If the user specifies one
-                # of these retrievers explicitly we still want to propagate the chosen index_type –
-                # otherwise they will default to FlatL2 and fail when only IVFPQ indices exist.
-                semantic_based_retrievers = [
-                    # Direct semantic variants
-                    "semantic",
-                    # Classic fusion relying on semantic results
-                    "rrf",
-                    # Weighted fusion variants
-                    "weighted_fusion_balanced",
-                    "weighted_fusion_bm25_heavy",
-                    "weighted_fusion_semantic_heavy",
-                    # Cross-encoder score-fusion variants
-                    "ce_score_fusion",
-                    "ce_score_fusion_bm25_heavy",
-                    "ce_score_fusion_semantic_heavy",
-                    # RRF-after-reranking variants
-                    "rrf_after_reranking",
-                    "rrf_after_reranking_bm25_heavy",
-                    "rrf_after_reranking_semantic_heavy",
-                ]
-                
-                if retriever_name == "semantic":
-                    # Special handling for 'semantic': dynamically add both FlatL2 and IVFPQ variants
-                    from ..indexing import FAISSIndexer
-                    faiss_indexer = FAISSIndexer()
-                    available_types = faiss_indexer.get_available_index_types(dataset_name)
-
-                    for index_type in ["FlatL2", "IVFPQ"]:
-                        if index_type in available_types:
-                            variant_name = f"semantic_{index_type.lower()}"
-                            semantic_retriever = retriever_registry.get_retriever(
-                                "semantic", dataset_name, index_type=index_type
-                            )
-                            retrievers[variant_name] = semantic_retriever
-                            logger.info(f"Initialized {variant_name} for {dataset_name}")
-                        else:
-                            logger.warning(f"Skipping semantic_{index_type.lower()}: {index_type} index not available")
-                elif retriever_name in semantic_based_retrievers:
-                    # Hybrid methods use IVFPQ by default
-                    retriever = retriever_registry.get_retriever(
-                        retriever_name, dataset_name, index_type=hybrid_index_type
-                    )
-                    retrievers[retriever_name] = retriever
-                    logger.info(f"Initialized {retriever_name} for {dataset_name} (using {hybrid_index_type})")
-                else:
-                    retriever = retriever_registry.get_retriever(retriever_name, dataset_name)
+                # The registry now handles all creation logic, including for reranked variants
+                retriever = retriever_registry.get_retriever(
+                    retriever_name, 
+                    dataset_name,
+                    cross_encoder_evaluator=self.cross_encoder_evaluator,
+                    index_type=hybrid_index_type # Pass for semantic/hybrid methods
+                )
                 retrievers[retriever_name] = retriever
                 logger.info(f"Initialized {retriever_name} for {dataset_name}")
-                
             except Exception as e:
                 logger.error(f"Failed to initialize {retriever_name} for {dataset_name}: {e}")
+                import traceback
+                traceback.print_exc()
                 continue
 
-        # Now, dynamically create reranked variants if requested or auto_variants is on
-        if self.use_cross_encoders and self.cross_encoder_evaluator and self._include_auto_variants:
-            base_retrievers_map = {
-                "bm25": retrievers.get("bm25"),
-                "semantic": retrievers.get("semantic_ivfpq") or retrievers.get("semantic_flatl2"),
-                "rrf": retrievers.get("rrf")
-            }
-
-            potential_reranked = ["bm25_reranked", "semantic_reranked", "rrf_reranked"]
-            
-            for reranked_name in potential_reranked:
-                # Only create if it's in the user's requested list, or if no list was provided (all)
-                if self.retriever_names is None or reranked_name in self.retriever_names:
-                    base_name = reranked_name.replace("_reranked", "")
-                    base_retriever = base_retrievers_map.get(base_name)
-                    
-                    if base_retriever:
-                        if reranked_name not in retrievers:
-                            try:
-                                from ..retrieval.reranked_retriever import RerankedRetriever
-                                reranked = RerankedRetriever(
-                                    base_retriever=base_retriever,
-                                    cross_encoder_evaluator=self.cross_encoder_evaluator
-                                )
-                                retrievers[reranked_name] = reranked
-                                logger.info(f"Dynamically created reranked variant: {reranked_name}")
-                            except Exception as e:
-                                logger.error(f"Failed to create reranked variant {reranked_name}: {e}")
-                    else:
-                        logger.warning(f"Cannot create '{reranked_name}': base retriever '{base_name}' not available.")
-
-        # FINAL VALIDATION: After all retrievers are created, check against the user's list
-        if self.retriever_names is not None:
-            final_retriever_names = list(retrievers.keys())
-            invalid_retrievers = set(self.retriever_names) - set(final_retriever_names)
-            if invalid_retrievers:
-                logger.error(f"Could not create the following requested retrievers: {invalid_retrievers}")
-                # Filter retrievers to only those the user requested AND were successfully created
-                retrievers = {name: rt for name, rt in retrievers.items() if name in self.retriever_names}
-
         if not retrievers:
-            raise RuntimeError(f"No retrievers could be initialized for {dataset_name}")
+            raise RuntimeError(f"No retrievers could be successfully initialized for {dataset_name}")
             
         return retrievers
     

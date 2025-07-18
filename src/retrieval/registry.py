@@ -372,6 +372,37 @@ def register_default_retrievers():
         dependencies=["bm25_index", "vector_index"]
     )
     
+    # Cross-Encoder Reranked Methods
+    retriever_registry.register(
+        name="bm25_reranked",
+        retriever_class=lambda dataset_name, **kwargs: RerankedRetriever(
+            base_retriever=BM25Retriever(dataset_name), **kwargs
+        ),
+        description="BM25 results reranked by cross-encoder",
+        category="neural",
+        dependencies=["bm25_index"]
+    )
+
+    retriever_registry.register(
+        name="semantic_reranked",
+        retriever_class=lambda dataset_name, **kwargs: RerankedRetriever(
+            base_retriever=SemanticRetriever(dataset_name, index_type="LanceDB"), **kwargs
+        ),
+        description="Semantic results reranked by cross-encoder",
+        category="neural",
+        dependencies=["vector_index"]
+    )
+
+    retriever_registry.register(
+        name="rrf_reranked",
+        retriever_class=lambda dataset_name, **kwargs: RerankedRetriever(
+            base_retriever=RRFRetriever(dataset_name, index_type="LanceDB"), **kwargs
+        ),
+        description="RRF results reranked by cross-encoder",
+        category="neural",
+        dependencies=["bm25_index", "vector_index"]
+    )
+    
     # Configurable RRF with Cross-Encoder Reranking
     retriever_registry.register(
         name="configurable_rrf_ce",

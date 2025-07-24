@@ -4,6 +4,10 @@ Handles downloading and caching of BEIR datasets with alternative download metho
 """
 
 import logging
+import requests
+import zipfile
+import os
+import tempfile
 from typing import Dict, Optional
 from pathlib import Path
 
@@ -70,7 +74,13 @@ class DatasetDownloader:
         
         logger.info(f"Downloading dataset: {beir_name}")
         
-        # Try standard BEIR download first
+        # Try robust custom download first for problematic datasets
+        if beir_name in ["climate-fever", "signal1m", "robust04"]:
+            if self._try_robust_download(beir_name):
+                logger.info(f"Successfully downloaded {beir_name} via robust method")
+                return dataset_path
+        
+        # Try standard BEIR download
         if self._try_standard_download(beir_name):
             logger.info(f"Successfully downloaded {beir_name} via standard method")
             return dataset_path
@@ -82,6 +92,79 @@ class DatasetDownloader:
         
         # If all methods fail, raise error
         raise RuntimeError(f"Failed to download dataset {beir_name} using all available methods")
+    
+    def _try_robust_download(self, beir_name: str) -> bool:
+        """
+        Try robust custom download method for problematic datasets.
+        
+        Args:
+            beir_name: BEIR dataset name
+            
+        Returns:
+            True if successful, False otherwise
+        """
+        try:
+            dataset_url = f"https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/{beir_name}.zip"
+            logger.info(f"Attempting robust download for {beir_name} from {dataset_url}")
+            
+            # Download to temporary file first
+            with tempfile.NamedTemporaryFile(delete=False, suffix='.zip') as temp_file:
+                temp_path = temp_file.name
+                
+                # Use requests with streaming for large files
+                response = requests.get(dataset_url, stream=True, timeout=(30, 300))
+                response.raise_for_status()
+                
+                total_size = int(response.headers.get('content-length', 0))
+                downloaded = 0
+                
+                logger.info(f"Downloading {beir_name} ({total_size / (1024*1024):.1f} MB)...")
+                
+                for chunk in response.iter_content(chunk_size=8192):
+                    if chunk:
+                        temp_file.write(chunk)
+                        downloaded += len(chunk)
+                        
+                        # Log progress every 100MB
+                        if downloaded % (100 * 1024 * 1024) == 0:
+                            progress = (downloaded / total_size * 100) if total_size > 0 else 0
+                            logger.info(f"Downloaded {downloaded / (1024*1024):.1f} MB ({progress:.1f}%)")
+                
+                temp_file.flush()
+                logger.info(f"Download completed. Verifying zip file...")
+                
+                # Verify the zip file
+                try:
+                    with zipfile.ZipFile(temp_path, 'r') as zip_ref:
+                        zip_ref.testzip()  # This will raise an exception if the zip is corrupted
+                    logger.info(f"Zip file verification successful")
+                except zipfile.BadZipFile as e:
+                    logger.error(f"Downloaded file is not a valid zip: {e}")
+                    os.unlink(temp_path)
+                    return False
+                
+                # Extract to destination
+                dataset_path = self.data_dir / beir_name
+                if dataset_path.exists():
+                    import shutil
+                    shutil.rmtree(dataset_path)
+                
+                logger.info(f"Extracting to {dataset_path}...")
+                with zipfile.ZipFile(temp_path, 'r') as zip_ref:
+                    zip_ref.extractall(str(self.data_dir))
+                
+                # Clean up temp file
+                os.unlink(temp_path)
+                
+                logger.info(f"Successfully extracted dataset to {dataset_path}")
+                return True
+                
+        except Exception as e:
+            logger.error(f"Robust download failed for {beir_name}: {e}")
+            # Clean up temp file if it exists
+            if 'temp_path' in locals() and os.path.exists(temp_path):
+                os.unlink(temp_path)
+            return False
     
     def _try_standard_download(self, beir_name: str) -> bool:
         """

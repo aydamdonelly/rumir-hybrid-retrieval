@@ -27,15 +27,12 @@ from typing import Dict, Any
 # ---- helpers ---------------------------------------------------------------
 # Include @100 variants so that they are displayed and (if requested) normalised as well
 METRICS = [
-    "Precision@10",
     "Precision@100",
-    "NDCG@10",
-    "Recall@10",
-    "Recall@100",
+    "Recall@100"
 ]
 
 # Only show these specific methods
-ALLOWED_METHODS = ["bm25", "semantic_ivfpq", "rrf", "ce_score_fusion"]
+ALLOWED_METHODS = ["consensus"]
 
 # Average relevant documents per query for each BEIR dataset
 AVG_RELEVANT_PER_QUERY = {

@@ -26,6 +26,7 @@ class DatasetDownloader:
         "signal1m": "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/signal1m.zip",
         "robust04": "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/robust04.zip",
         "trec-news": "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/trec-news.zip",
+        "climate-fever": "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/climate-fever.zip",
     }
     
     def __init__(self, data_dir: Optional[Path] = None):

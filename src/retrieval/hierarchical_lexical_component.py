@@ -8,9 +8,48 @@ import os
 import sys
 import subprocess
 from typing import List, Dict, Any, Optional
-from .components import RetrievalComponent
+from abc import ABC, abstractmethod
 
 logger = logging.getLogger(__name__)
+
+
+class RetrievalComponent(ABC):
+    """Base component for retrieval operations"""
+    
+    def __init__(self, dataset_name: str):
+        """
+        Initialize the retrieval component.
+        
+        Args:
+            dataset_name: Name of the dataset to retrieve from
+        """
+        self.dataset_name = dataset_name
+        self.component_type = self.__class__.__name__.replace("Component", "").lower()
+    
+    @abstractmethod
+    def search(self, query: str, top_k: int = 10, **kwargs) -> List[Dict[str, Any]]:
+        """
+        Search for relevant documents.
+        
+        Args:
+            query: Search query string
+            top_k: Number of results to return
+            **kwargs: Additional search parameters
+            
+        Returns:
+            List of search results with score, chunk_id, doc_id, text, etc.
+        """
+        pass
+    
+    @abstractmethod
+    def get_component_info(self) -> Dict[str, Any]:
+        """
+        Get information about this component.
+        
+        Returns:
+            Component metadata
+        """
+        pass
 
 
 class HierarchicalLexicalComponent(RetrievalComponent):

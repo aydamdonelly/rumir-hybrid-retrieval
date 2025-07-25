@@ -82,7 +82,7 @@ def main():
     parser.add_argument("--force", action="store_true", 
                        help="Force rebuild even if index exists")
     parser.add_argument("--verbose", "-v", action="store_true",
-                       help="Enable verbose logging")
+                       help="Enable verbose logging (shows detailed progress during indexing)")
     
     args = parser.parse_args()
     
@@ -94,10 +94,31 @@ def main():
         logger.error(f"Data path does not exist: {args.data_path}")
         sys.exit(1)
     
-    # Check if it's a directory with parquet files
-    parquet_files = list(Path(args.data_path).glob("*.parquet"))
-    if not parquet_files:
-        logger.error(f"No parquet files found in {args.data_path}")
+    # Check if it's a single parquet file or directory
+    data_path = Path(args.data_path)
+    
+    if data_path.is_file() and data_path.suffix == '.parquet':
+        # Single parquet file - create a temporary directory structure
+        import tempfile
+        import shutil
+        
+        logger.info(f"Single parquet file detected: {data_path}")
+        temp_dir = tempfile.mkdtemp(prefix="hierarchical_")
+        temp_file = os.path.join(temp_dir, "chunk_0.parquet")
+        shutil.copy2(data_path, temp_file)
+        
+        logger.info(f"Copied to temporary directory: {temp_dir}")
+        args.data_path = temp_dir
+        parquet_files = [temp_file]
+        
+    elif data_path.is_dir():
+        # Directory with parquet files
+        parquet_files = list(data_path.glob("*.parquet"))
+        if not parquet_files:
+            logger.error(f"No parquet files found in directory {args.data_path}")
+            sys.exit(1)
+    else:
+        logger.error(f"Data path must be either a parquet file or directory: {args.data_path}")
         sys.exit(1)
     
     logger.info(f"Found {len(parquet_files)} parquet files")

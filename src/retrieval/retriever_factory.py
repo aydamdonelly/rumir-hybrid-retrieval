@@ -6,7 +6,8 @@ Factory methods for creating retrievers with composition using common configurat
 import logging
 from typing import Dict, List, Any, Optional, Union
 from .unified_retriever import UnifiedRetriever
-from .components import BM25Component, SemanticComponent, HierarchicalLexicalComponent
+from .components import BM25Component, SemanticComponent
+from .hierarchical_lexical_component import HierarchicalLexicalComponent
 from .fusion_strategies import (
     RRFFusionStrategy, 
     WeightedFusionStrategy, 

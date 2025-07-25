@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import List, Dict, Any, Optional, Tuple
 import tempfile
 import shutil
+import numpy as np
 
 # Add lexical directory to path for imports
 project_root = Path(__file__).parent.parent.parent
@@ -203,27 +204,182 @@ class HierarchicalBM25Indexer:
             True if successful, False otherwise
         """
         try:
-            # For now, create a simple placeholder implementation
-            # The full integration with cached_ingest.py will be completed
-            # when you test it on your pod
+            logger.info(f"Starting hierarchical indexing with {len(chunks)} chunks")
+            logger.info(f"Configuration: clusters={self.num_clusters}, "
+                       f"commit_batch={self.commit_batch}, min_df={self.min_df}, max_df={self.max_df}")
             
-            logger.warning("Hierarchical indexing is in development mode")
-            logger.info("Creating placeholder structure for development...")
+            # Import from cached_ingest.py
+            try:
+                import tantivy
+                from cached_ingest import (
+                    create_clusters, select_chunks, process_chunks,
+                    create_index_at_directory, ensure_utf8
+                )
+            except ImportError as e:
+                logger.error(f"Failed to import hierarchical indexing dependencies: {e}")
+                logger.error("Make sure tantivy and cached_ingest.py are available")
+                return False
             
-            # Create directory structure
-            os.makedirs(os.path.dirname(leaf_index_path), exist_ok=True)
+            # Create custom analyzer (matching cached_ingest.py configuration)
+            custom_es = (
+                tantivy.TextAnalyzerBuilder(tokenizer=tantivy.Tokenizer.simple())
+                .filter(tantivy.Filter.lowercase())
+                .filter(tantivy.Filter.stopword("english"))
+                .filter(tantivy.Filter.stemmer("english"))
+                .build()
+            )
             
-            # Create placeholder marker files
-            for i in range(min(10, self.num_clusters)):  # Create first 10 clusters as demo
-                cluster_dir = f"{leaf_index_path}{i}"
-                os.makedirs(cluster_dir, exist_ok=True)
-                marker_file = os.path.join(cluster_dir, "cluster_marker.txt")
-                with open(marker_file, 'w') as f:
-                    f.write(f"Cluster {i} placeholder\n")
-                    f.write(f"Dataset: {self.dataset_name}\n")
-                    f.write(f"Chunks: {len(chunks)}\n")
+            # Step 1: Select chunks for initial clustering (matching cached_ingest.py line 299)
+            logger.info("Step 1: Selecting chunks for initial clustering...")
+            sample_size = self.num_clusters * 10  # Following cached_ingest.py pattern
             
-            # Create root index marker
+            # Convert RUMIR chunks to text format expected by cached_ingest.py
+            chunk_texts = []
+            chunk_queries = []  # Most RUMIR chunks don't have queries, use empty string
+            
+            for chunk_data in chunks:
+                if isinstance(chunk_data, dict):
+                    text = chunk_data.get('text', '') or chunk_data.get('chunk', '')
+                    chunk_texts.append(ensure_utf8(str(text)))
+                    chunk_queries.append('')  # RUMIR chunks typically don't have associated queries
+                else:
+                    chunk_texts.append(ensure_utf8(str(chunk_data)))
+                    chunk_queries.append('')
+            
+            # Select sample for clustering (following cached_ingest.py pattern)
+            if len(chunk_texts) < sample_size:
+                logger.warning(f"Dataset has {len(chunk_texts)} chunks, using all for clustering")
+                selected_chunks = chunk_texts[:self.num_clusters] if len(chunk_texts) > self.num_clusters else chunk_texts
+            else:
+                # Use the same selection logic as cached_ingest.py but with in-memory chunks
+                import random
+                random.seed(42)  # For reproducibility  
+                selected_indices = random.sample(range(len(chunk_texts)), min(sample_size, len(chunk_texts)))
+                selected_chunks = [chunk_texts[i] for i in selected_indices]
+            
+            logger.info(f"Selected {len(selected_chunks)} chunks for clustering")
+            
+            # Step 2: Create clusters (following cached_ingest.py line 301)
+            logger.info("Step 2: Creating clusters using LDA...")
+            filtered_chunks = [" ".join(custom_es.analyze(chunk)) for chunk in selected_chunks]
+            
+            # Modify CountVectorizer parameters based on our configuration
+            from sklearn.feature_extraction.text import CountVectorizer
+            vectorizer = CountVectorizer(
+                stop_words='english', 
+                binary=True, 
+                min_df=self.min_df, 
+                max_df=self.max_df
+            )
+            
+            X = vectorizer.fit_transform(filtered_chunks)
+            logger.info(f"Vectorizer created matrix shape: {X.shape}")
+            
+            # Use slice for LDA training (following cached_ingest.py line 204-205)
+            X_sample = X[:10000, :] if X.shape[0] > 10000 else X
+            logger.info(f"Using {X_sample.shape[0]} samples for LDA training")
+            
+            # Create LDA model (matching cached_ingest.py configuration)
+            from sklearn.decomposition import LatentDirichletAllocation
+            lda_model = LatentDirichletAllocation(
+                n_components=self.num_clusters,
+                topic_word_prior=0.0001,
+                doc_topic_prior=0.01,
+                max_iter=20,
+                random_state=42
+            )
+            
+            lda_model.fit(X_sample)
+            
+            # Get cluster distribution for sample
+            distr = lda_model.transform(X_sample)
+            labels = distr.argmax(axis=1)
+            
+            cluster_ids, cluster_sizes = np.unique(labels, return_counts=True)
+            logger.info(f"Initial clustering: {len(cluster_ids)} clusters with sizes: {cluster_sizes}")
+            
+            # Step 3: Process all chunks and assign to clusters
+            logger.info("Step 3: Processing all chunks and assigning to clusters...")
+            
+            # Process chunks in batches (following cached_ingest.py pattern)
+            chunk_dict = {}
+            query_dict = {}
+            did_dict = {}
+            writers = {}
+            
+            processed_count = 0
+            batch_futures = []
+            
+            for ix, (chunk_text, query_text) in enumerate(zip(chunk_texts, chunk_queries)):
+                if ix >= self.max_chunks:
+                    break
+                    
+                batch_futures.append((ix, ensure_utf8(chunk_text), query_text))
+                
+                if len(batch_futures) >= self.commit_batch or ix == len(chunk_texts) - 1:
+                    logger.info(f"Processing batch: {len(batch_futures)} chunks (total processed: {processed_count})")
+                    
+                    # Get chunk assignments using the trained model
+                    batch_chunks = [chunk for _, chunk, _ in batch_futures]
+                    filtered_batch = [" ".join(custom_es.analyze(chunk)) for chunk in batch_chunks]
+                    
+                    # Transform batch and get cluster assignments
+                    X_batch = vectorizer.transform(filtered_batch)
+                    distr_batch = lda_model.transform(X_batch)
+                    c_ids = distr_batch.argmax(axis=1)
+                    
+                    # Group chunks by cluster
+                    for (ix_val, chunk_val, q_val), centroid_idx in zip(batch_futures, c_ids):
+                        if centroid_idx not in chunk_dict:
+                            chunk_dict[centroid_idx] = []
+                            did_dict[centroid_idx] = []
+                            query_dict[centroid_idx] = []
+                        
+                        chunk_dict[centroid_idx].append(chunk_val)
+                        did_dict[centroid_idx].append(ix_val)
+                        query_dict[centroid_idx].append(q_val)
+                    
+                    # Build indices for each cluster that has data
+                    for cluster_idx in list(chunk_dict.keys()):
+                        if cluster_idx not in writers:
+                            # Limit concurrent writers to avoid memory issues
+                            if len(writers) > 150:
+                                first_key = next(iter(writers))
+                                writers[first_key].commit()
+                                writers[first_key] = None
+                                writers.pop(first_key)
+                            
+                            directory_path = f"{leaf_index_path}{cluster_idx}"
+                            os.makedirs(directory_path, exist_ok=True)
+                            writers[cluster_idx] = create_index_at_directory(directory_path, custom_es)
+                        
+                        # Add documents to cluster index
+                        for query, chunk, doc_id in zip(query_dict[cluster_idx], chunk_dict[cluster_idx], did_dict[cluster_idx]):
+                            doc = tantivy.Document()
+                            doc.add_text("body", chunk)
+                            doc.add_text("query", query)
+                            doc.add_integer("doc_id", doc_id)
+                            writers[cluster_idx].add_document(doc)
+                        
+                        # Clear processed data to free memory
+                        del chunk_dict[cluster_idx]
+                        del did_dict[cluster_idx]
+                        del query_dict[cluster_idx]
+                    
+                    chunk_dict.clear()
+                    did_dict.clear()
+                    query_dict.clear()
+                    batch_futures = []
+                    processed_count += len(batch_futures) if batch_futures else self.commit_batch
+            
+            # Commit all writers
+            logger.info("Committing all cluster indices...")
+            for cluster_idx, writer in writers.items():
+                if writer is not None:
+                    writer.commit()
+            
+            # Step 4: Create marker for root index creation (production will use Rust)
+            logger.info("Step 4: Creating root index marker...")
             root_marker = f"{root_index_path}_marker"
             with open(root_marker, 'w') as f:
                 f.write(f"leaf_path:{leaf_index_path}\n")
@@ -231,11 +387,17 @@ class HierarchicalBM25Indexer:
                 f.write(f"dataset:{self.dataset_name}\n")
                 f.write(f"chunks:{len(chunks)}\n")
             
-            logger.info(f"Created hierarchical index placeholder with {self.num_clusters} clusters")
+            logger.info(f"✅ Hierarchical indexing completed successfully!")
+            logger.info(f"   Built {len(writers)} cluster indices")
+            logger.info(f"   Processed {min(len(chunks), self.max_chunks)} chunks")
+            logger.info(f"   Index path: {leaf_index_path}")
+            
             return True
             
         except Exception as e:
-            logger.error(f"Error creating hierarchical index placeholder: {e}")
+            logger.error(f"Error in hierarchical indexing: {e}")
+            import traceback
+            logger.error(f"Traceback: {traceback.format_exc()}")
             return False
     
     

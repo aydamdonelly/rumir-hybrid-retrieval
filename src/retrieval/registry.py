@@ -115,7 +115,18 @@ class RetrieverRegistry:
         
         for dep in dependencies:
             # Check if dependency exists (simplified check)
-            if "bm25" in dep.lower():
+            if "hbm25_index" in dep.lower():
+                # Check Hierarchical BM25 indices
+                try:
+                    from ..indexing import HierarchicalBM25Indexer
+                    indexer = HierarchicalBM25Indexer(dataset_name=dataset_name)
+                    index_info = indexer.get_index_info(dataset_name)
+                    status[dep] = "error" not in index_info
+                    logger.debug(f"Hierarchical BM25 dependency check for {dataset_name}: {status[dep]}")
+                except Exception as e:
+                    logger.debug(f"Hierarchical BM25 dependency check failed: {e}")
+                    status[dep] = False
+            elif "bm25" in dep.lower():
                 # Check BM25 indices (LanceDB tables)
                 try:
                     from ..indexing import BM25Indexer

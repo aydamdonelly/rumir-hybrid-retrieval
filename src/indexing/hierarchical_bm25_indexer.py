@@ -20,6 +20,12 @@ project_root = Path(__file__).parent.parent.parent
 lexical_path = project_root / "lexical" / "hbm25" / "src"
 sys.path.insert(0, str(lexical_path))
 
+# Also try absolute path for pod environment
+if not lexical_path.exists():
+    lexical_path = Path("/data/user_data/adam/rumir/lexical/hbm25/src")
+    if lexical_path.exists():
+        sys.path.insert(0, str(lexical_path))
+
 from ..config import INDEXING_CONFIG
 
 logger = logging.getLogger(__name__)

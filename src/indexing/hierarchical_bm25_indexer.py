@@ -212,9 +212,12 @@ class HierarchicalBM25Indexer:
             try:
                 import tantivy
                 
+                # Get lexical path (defined at module level)
+                current_lexical_path = lexical_path
+                
                 # Debug: Check if lexical path exists
-                logger.info(f"Checking lexical path: {lexical_path}")
-                if not lexical_path.exists():
+                logger.info(f"Checking lexical path: {current_lexical_path}")
+                if not current_lexical_path.exists():
                     # Try alternative paths
                     alt_paths = [
                         Path(__file__).parent.parent.parent / "lexical" / "hbm25" / "src",
@@ -224,17 +227,17 @@ class HierarchicalBM25Indexer:
                     for alt_path in alt_paths:
                         logger.info(f"Trying alternative path: {alt_path}")
                         if alt_path.exists():
-                            lexical_path = alt_path
-                            logger.info(f"Found lexical path at: {lexical_path}")
+                            current_lexical_path = alt_path
+                            logger.info(f"Found lexical path at: {current_lexical_path}")
                             break
                     else:
-                        logger.error(f"Could not find lexical directory. Tried: {[str(p) for p in [lexical_path] + alt_paths]}")
+                        logger.error(f"Could not find lexical directory. Tried: {[str(p) for p in [current_lexical_path] + alt_paths]}")
                         return False
                 
                 # Add to Python path and import
                 import sys
-                sys.path.insert(0, str(lexical_path))
-                logger.info(f"Added {lexical_path} to Python path")
+                sys.path.insert(0, str(current_lexical_path))
+                logger.info(f"Added {current_lexical_path} to Python path")
                 
                 from cached_ingest import (
                     create_index_at_directory, ensure_utf8

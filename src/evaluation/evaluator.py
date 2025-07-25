@@ -929,6 +929,9 @@ class RUMIREvaluator:
             if method_name == "semantic_reranked":
                 search_kwargs["rerank_k"] = top_k * 2
                 logger.info(f"Using rerank_k={top_k * 2} for {method_name} in comparison (retrieving {top_k * 2}, reranking to {top_k})")
+            elif method_name == "bm25_reranked":
+                search_kwargs["rerank_k"] = top_k * 2
+                logger.info(f"Using rerank_k={top_k * 2} for {method_name} in comparison (retrieving {top_k * 2}, reranking to {top_k})")
             
             results = retriever.search(query, top_k=top_k, **search_kwargs)
             elapsed = time.time() - start_time

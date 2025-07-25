@@ -78,9 +78,8 @@ class HierarchicalLexicalComponent(RetrievalComponent):
         
         # Set up index paths
         if index_base_path is None:
-            from ..config import get_config
-            config = get_config()
-            data_dir = config.get("data_directory", "/tmp/rumir_data")
+            # Use simple default path
+            data_dir = "/tmp/rumir_data"
             self.index_base_path = os.path.join(data_dir, "hierarchical_indexes", dataset_name)
         else:
             self.index_base_path = index_base_path

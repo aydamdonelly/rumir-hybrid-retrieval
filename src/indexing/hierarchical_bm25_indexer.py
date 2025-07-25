@@ -386,8 +386,18 @@ class HierarchicalBM25Indexer:
                         end = time.time()
                         print(f"[{ix}] processed in {mid - start: .3f}s, ingested in {end - mid: .3f}s")
             
-            # Call the modified main function
-            modified_main()
+            # Change to the lexical directory so vocab.txt and other files are found
+            original_cwd = os.getcwd()
+            os.chdir(str(current_lexical_path))
+            logger.info(f"Changed working directory to: {current_lexical_path}")
+            
+            try:
+                # Call the modified main function
+                modified_main()
+            finally:
+                # Always restore original working directory
+                os.chdir(original_cwd)
+                logger.info(f"Restored working directory to: {original_cwd}")
             
             # Restore original functions
             cached_ingest.read_chunks_from_parquet = original_read_chunks

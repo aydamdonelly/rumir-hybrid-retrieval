@@ -6,7 +6,7 @@ Factory methods for creating retrievers with composition using common configurat
 import logging
 from typing import Dict, List, Any, Optional, Union
 from .unified_retriever import UnifiedRetriever
-from .components import BM25Component, SemanticComponent
+from .components import BM25Component, SemanticComponent, HierarchicalBM25Component
 from .fusion_strategies import (
     RRFFusionStrategy, 
     WeightedFusionStrategy, 
@@ -83,11 +83,17 @@ class RetrieverFactory:
             "reranking": None,
             "description": "CombSum fusion (sum of normalized scores)"
         },
+        "hierarchical_bm25": {
+            "components": ["hierarchical_bm25"],
+            "fusion": None,
+            "reranking": None,
+            "description": "Two-stage hierarchical BM25 with clustering"
+        },
         "all_lexical": {
-            "components": ["bm25"],
+            "components": ["bm25", "hierarchical_bm25"],
             "fusion": {"type": "rrf", "alpha": 60},
             "reranking": None,
-            "description": "Fusion of all lexical methods"
+            "description": "Fusion of all lexical methods (BM25 + Hierarchical BM25)"
         },
         "configurable_rrf_ce": {
             "components": ["bm25", "semantic"],
@@ -253,6 +259,8 @@ class RetrieverFactory:
             elif comp_type == "semantic":
                 index_type = kwargs.get("index_type", "LanceDB")
                 components.append(SemanticComponent(dataset_name, index_type=index_type))
+            elif comp_type == "hierarchical_bm25":
+                components.append(HierarchicalBM25Component(dataset_name))
             else:
                 raise ValueError(f"Unknown component type: {comp_type}")
         
@@ -290,6 +298,8 @@ class RetrieverFactory:
             elif comp_type == "semantic":
                 index_type = comp_kwargs.get("index_type", "LanceDB")
                 components.append(SemanticComponent(dataset_name, index_type=index_type))
+            elif comp_type == "hierarchical_bm25":
+                components.append(HierarchicalBM25Component(dataset_name))
             else:
                 raise ValueError(f"Unknown component type: {comp_type}")
         

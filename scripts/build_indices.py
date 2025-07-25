@@ -23,7 +23,7 @@ project_root = Path(__file__).parent.parent
 sys.path.insert(0, str(project_root))
 
 from src.config import ALL_DATASETS, RESULTS_DIR
-from src.indexing import BM25Indexer, FAISSIndexer
+from src.indexing import BM25Indexer, FAISSIndexer, HierarchicalBM25Indexer
 from src.utils import setup_logging, load_data
 
 def main():
@@ -52,6 +52,8 @@ def main():
                        help="Build LanceDB vector index for semantic retrieval (dense embeddings)")
     parser.add_argument("--lancedb-only", action="store_true",
                        help="Use LanceDB for all indices (BM25 + semantic), no FAISS")
+    parser.add_argument("--hierarchical-bm25", action="store_true",
+                       help="Build hierarchical BM25 index")
     parser.add_argument("--log-level", default="INFO",
                        choices=["DEBUG", "INFO", "WARNING", "ERROR"],
                        help="Logging level")
@@ -67,27 +69,33 @@ def main():
         build_bm25 = True
         build_faiss = False
         build_lancedb = True
+        build_hierarchical_bm25 = args.hierarchical_bm25
     elif args.no_faiss:
         build_faiss = False
         build_bm25 = not args.faiss_only  # bm25 unless user explicitly asked faiss-only
         build_lancedb = args.lancedb_semantic
+        build_hierarchical_bm25 = args.hierarchical_bm25
     elif args.all_types:
         build_bm25 = True
         build_faiss = True
         build_lancedb = args.lancedb_semantic
+        build_hierarchical_bm25 = args.hierarchical_bm25
     elif args.bm25_only:
         build_bm25 = True
         build_faiss = False
         build_lancedb = False
+        build_hierarchical_bm25 = args.hierarchical_bm25
     elif args.faiss_only:
         build_bm25 = False
         build_faiss = True
         build_lancedb = False
+        build_hierarchical_bm25 = args.hierarchical_bm25
     else:
         # Default: build BM25 and IVFPQ only (optimized for large-scale)
         build_bm25 = True
         build_faiss = not args.no_faiss
         build_lancedb = args.lancedb_semantic
+        build_hierarchical_bm25 = args.hierarchical_bm25
     
     # Determine FAISS index types
     if args.faiss_all_types:
@@ -112,6 +120,7 @@ def main():
     print(f"BM25 (Enhanced): {build_bm25}")
     print(f"FAISS: {build_faiss}")
     print(f"LanceDB Semantic: {build_lancedb}")
+    print(f"Hierarchical BM25: {build_hierarchical_bm25}")
     if build_faiss:
         print(f"FAISS index types: {faiss_index_types}")
         if faiss_index_types == ["IVFPQ"]:
@@ -183,6 +192,24 @@ def main():
                 
             except Exception as e:
                 print(f"❌ Error building BM25 index for {dataset_name}: {e}")
+        
+        # Build Hierarchical BM25 index
+        if build_hierarchical_bm25:
+            print(f"\n🔍 Building Hierarchical BM25 index...")
+            
+            try:
+                start_time = time.time()
+                
+                hierarchical_indexer = HierarchicalBM25Indexer(dataset_name=dataset_name)
+                index_info = hierarchical_indexer.build_index(chunks, dataset_name)
+                
+                elapsed = time.time() - start_time
+                print(f"✅ Built Hierarchical BM25 index: {index_info['index_base_path']} ({elapsed:.2f}s)")
+                print(f"   Clusters: {index_info['num_clusters']}, Chunks: {index_info['num_chunks']}")
+                dataset_results["hierarchical_bm25"] = index_info["index_base_path"]
+                
+            except Exception as e:
+                print(f"❌ Error building Hierarchical BM25 index for {dataset_name}: {e}")
         
         # Build FAISS indices
         if build_faiss:
@@ -307,6 +334,16 @@ def main():
                     print(f"✅ LanceDB vector test: {len(results)} results")
             except Exception as e:
                 print(f"❌ LanceDB vector test failed: {e}")
+        
+        # Test Hierarchical BM25 index
+        if "hierarchical_bm25" in first_results:
+            try:
+                from src.retrieval import HierarchicalBM25Retriever
+                hierarchical_retriever = HierarchicalBM25Retriever(dataset_name=first_dataset)
+                hierarchical_results = hierarchical_retriever.search(test_query, top_k=3)
+                print(f"✅ Hierarchical BM25 test: {len(hierarchical_results)} results")
+            except Exception as e:
+                print(f"❌ Hierarchical BM25 test failed: {e}")
     else:
         print(f"\n⚠️ No indices to test")
 

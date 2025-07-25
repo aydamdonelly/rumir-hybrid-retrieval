@@ -211,12 +211,39 @@ class HierarchicalBM25Indexer:
             # Import from cached_ingest.py
             try:
                 import tantivy
+                
+                # Debug: Check if lexical path exists
+                logger.info(f"Checking lexical path: {lexical_path}")
+                if not lexical_path.exists():
+                    # Try alternative paths
+                    alt_paths = [
+                        Path(__file__).parent.parent.parent / "lexical" / "hbm25" / "src",
+                        Path.cwd() / "lexical" / "hbm25" / "src",
+                        Path("/data/user_data/adam/rumir/lexical/hbm25/src")
+                    ]
+                    for alt_path in alt_paths:
+                        logger.info(f"Trying alternative path: {alt_path}")
+                        if alt_path.exists():
+                            lexical_path = alt_path
+                            logger.info(f"Found lexical path at: {lexical_path}")
+                            break
+                    else:
+                        logger.error(f"Could not find lexical directory. Tried: {[str(p) for p in [lexical_path] + alt_paths]}")
+                        return False
+                
+                # Add to Python path and import
+                import sys
+                sys.path.insert(0, str(lexical_path))
+                logger.info(f"Added {lexical_path} to Python path")
+                
                 from cached_ingest import (
-                    create_clusters, select_chunks, process_chunks,
                     create_index_at_directory, ensure_utf8
                 )
+                logger.info("Successfully imported from cached_ingest.py")
+                
             except ImportError as e:
                 logger.error(f"Failed to import hierarchical indexing dependencies: {e}")
+                logger.error(f"Python path: {sys.path[:5]}...")  # Show first 5 entries
                 logger.error("Make sure tantivy and cached_ingest.py are available")
                 return False
             

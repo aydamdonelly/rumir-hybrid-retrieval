@@ -251,7 +251,7 @@ class HierarchicalBM25Retriever(BaseRetriever):
     def _python_root_search(self, query: str, top_k_clusters: int) -> List[int]:
         """
         Python implementation of root index search.
-        This is a temporary implementation for development/testing.
+        Since we don't have the Rust root index yet, we'll do a simplified multi-cluster search.
         """
         try:
             # Check if root index marker exists
@@ -272,11 +272,30 @@ class HierarchicalBM25Retriever(BaseRetriever):
                 logger.warning("No cluster directories found")
                 return []
             
-            # For development: return first N available clusters
-            # In production, this would use the actual root index to find most relevant clusters
-            selected_clusters = available_clusters[:min(top_k_clusters, len(available_clusters))]
-            logger.info(f"Development mode: selected first {len(selected_clusters)} clusters")
+            logger.info(f"Found {len(available_clusters)} available clusters")
             
+            # For now, do a simple heuristic: try to search a representative sample of clusters
+            # In production, this would use the actual root index built by the Rust code
+            
+            if len(available_clusters) <= top_k_clusters:
+                # If we have fewer clusters than requested, use all
+                selected_clusters = available_clusters
+            else:
+                # Distribute clusters evenly across the available range
+                # This gives us better coverage than just taking the first N
+                step = len(available_clusters) // top_k_clusters
+                selected_clusters = []
+                for i in range(top_k_clusters):
+                    cluster_idx = available_clusters[i * step]
+                    selected_clusters.append(cluster_idx)
+                
+                # Fill remaining slots if we have extras
+                remaining_slots = top_k_clusters - len(selected_clusters)
+                if remaining_slots > 0:
+                    unused_clusters = [c for c in available_clusters if c not in selected_clusters]
+                    selected_clusters.extend(unused_clusters[:remaining_slots])
+            
+            logger.info(f"Selected {len(selected_clusters)} clusters for search: {selected_clusters}")
             return selected_clusters
             
         except Exception as e:

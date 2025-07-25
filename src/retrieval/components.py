@@ -10,6 +10,9 @@ import numpy as np
 
 logger = logging.getLogger(__name__)
 
+# Import the new hierarchical lexical component
+from .hierarchical_lexical_component import HierarchicalLexicalComponent
+
 
 class RetrievalComponent(ABC):
     """Base component for retrieval operations"""

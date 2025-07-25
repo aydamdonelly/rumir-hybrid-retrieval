@@ -6,7 +6,7 @@ Factory methods for creating retrievers with composition using common configurat
 import logging
 from typing import Dict, List, Any, Optional, Union
 from .unified_retriever import UnifiedRetriever
-from .components import BM25Component, SemanticComponent, HierarchicalBM25Component
+from .components import BM25Component, SemanticComponent, HierarchicalLexicalComponent
 from .fusion_strategies import (
     RRFFusionStrategy, 
     WeightedFusionStrategy, 
@@ -83,14 +83,8 @@ class RetrieverFactory:
             "reranking": None,
             "description": "CombSum fusion (sum of normalized scores)"
         },
-        "hbm25": {
-            "components": ["hierarchical_bm25"],
-            "fusion": None,
-            "reranking": None,
-            "description": "Hierarchical BM25 using external lexical system"
-        },
         "all_lexical": {
-            "components": ["bm25", "hierarchical_bm25"],
+            "components": ["bm25"],
             "fusion": {"type": "rrf", "alpha": 60},
             "reranking": None,
             "description": "Fusion of all lexical methods"
@@ -104,6 +98,24 @@ class RetrieverFactory:
                 "bm25": {"top_k": 500},
                 "semantic": {"top_k": 500}
             }
+        },
+        "hierarchical_lexical": {
+            "components": ["hierarchical_lexical"],
+            "fusion": None,
+            "reranking": None,
+            "description": "Hierarchical lexical search using clustering"
+        },
+        "hybrid_hierarchical": {
+            "components": ["bm25", "semantic", "hierarchical_lexical"],
+            "fusion": {"type": "rrf", "alpha": 60},
+            "reranking": None,
+            "description": "Hybrid retrieval with hierarchical lexical, BM25, and semantic"
+        },
+        "hierarchical_rrf_ce": {
+            "components": ["hierarchical_lexical", "semantic"],
+            "fusion": {"type": "rrf", "alpha": 60},
+            "reranking": {"type": "cross_encoder", "model": "minilm"},
+            "description": "Hierarchical lexical + semantic with RRF and cross-encoder"
         }
     }
     
@@ -233,18 +245,6 @@ class RetrieverFactory:
         )
     
     @staticmethod
-    def create_hierarchical_bm25_retriever(dataset_name: str, **kwargs) -> UnifiedRetriever:
-        """Create a hierarchical BM25 retriever"""
-        components = [HierarchicalBM25Component(dataset_name)]
-        return UnifiedRetriever(
-            dataset_name=dataset_name,
-            components=components,
-            fusion_strategy=None,
-            reranking_strategy=None,
-            **kwargs
-        )
-    
-    @staticmethod
     def create_custom_retriever(dataset_name: str,
                                component_types: List[str],
                                fusion_config: Optional[Dict[str, Any]] = None,
@@ -271,8 +271,19 @@ class RetrieverFactory:
             elif comp_type == "semantic":
                 index_type = kwargs.get("index_type", "LanceDB")
                 components.append(SemanticComponent(dataset_name, index_type=index_type))
-            elif comp_type == "hierarchical_bm25":
-                components.append(HierarchicalBM25Component(dataset_name))
+            elif comp_type == "hierarchical_lexical":
+                # Extract hierarchical-specific parameters
+                num_clusters = kwargs.get("num_clusters", 1000)
+                top_k_clusters = kwargs.get("top_k_clusters", 40)
+                per_cluster_results = kwargs.get("per_cluster_results", 10)
+                index_base_path = kwargs.get("index_base_path", None)
+                components.append(HierarchicalLexicalComponent(
+                    dataset_name=dataset_name,
+                    num_clusters=num_clusters,
+                    top_k_clusters=top_k_clusters,
+                    per_cluster_results=per_cluster_results,
+                    index_base_path=index_base_path
+                ))
             else:
                 raise ValueError(f"Unknown component type: {comp_type}")
         
@@ -310,8 +321,19 @@ class RetrieverFactory:
             elif comp_type == "semantic":
                 index_type = comp_kwargs.get("index_type", "LanceDB")
                 components.append(SemanticComponent(dataset_name, index_type=index_type))
-            elif comp_type == "hierarchical_bm25":
-                components.append(HierarchicalBM25Component(dataset_name))
+            elif comp_type == "hierarchical_lexical":
+                # Extract hierarchical-specific parameters
+                num_clusters = comp_kwargs.get("num_clusters", 1000)
+                top_k_clusters = comp_kwargs.get("top_k_clusters", 40)
+                per_cluster_results = comp_kwargs.get("per_cluster_results", 10)
+                index_base_path = comp_kwargs.get("index_base_path", None)
+                components.append(HierarchicalLexicalComponent(
+                    dataset_name=dataset_name,
+                    num_clusters=num_clusters,
+                    top_k_clusters=top_k_clusters,
+                    per_cluster_results=per_cluster_results,
+                    index_base_path=index_base_path
+                ))
             else:
                 raise ValueError(f"Unknown component type: {comp_type}")
         
@@ -410,4 +432,52 @@ class RetrieverFactory:
             component_types=components,
             fusion_config=fusion_config,
             reranking_config=reranking_config
+        )
+    
+    @staticmethod
+    def create_hierarchical_lexical_retriever(dataset_name: str,
+                                             num_clusters: int = 1000,
+                                             top_k_clusters: int = 40,
+                                             per_cluster_results: int = 10,
+                                             **kwargs) -> UnifiedRetriever:
+        """Create a hierarchical lexical retriever"""
+        components = [HierarchicalLexicalComponent(
+            dataset_name=dataset_name,
+            num_clusters=num_clusters,
+            top_k_clusters=top_k_clusters,
+            per_cluster_results=per_cluster_results
+        )]
+        return UnifiedRetriever(
+            dataset_name=dataset_name,
+            components=components,
+            fusion_strategy=None,
+            reranking_strategy=None,
+            **kwargs
+        )
+    
+    @staticmethod
+    def create_hybrid_hierarchical_retriever(dataset_name: str,
+                                            rrf_alpha: int = 60,
+                                            num_clusters: int = 1000,
+                                            top_k_clusters: int = 40,
+                                            index_type: str = "LanceDB",
+                                            **kwargs) -> UnifiedRetriever:
+        """Create a hybrid retriever with hierarchical lexical, BM25, and semantic"""
+        components = [
+            BM25Component(dataset_name),
+            SemanticComponent(dataset_name, index_type=index_type),
+            HierarchicalLexicalComponent(
+                dataset_name=dataset_name,
+                num_clusters=num_clusters,
+                top_k_clusters=top_k_clusters
+            )
+        ]
+        fusion_strategy = RRFFusionStrategy(alpha=rrf_alpha)
+        
+        return UnifiedRetriever(
+            dataset_name=dataset_name,
+            components=components,
+            fusion_strategy=fusion_strategy,
+            reranking_strategy=None,
+            **kwargs
         )

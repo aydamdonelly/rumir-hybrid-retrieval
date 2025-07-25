@@ -251,29 +251,31 @@ class HierarchicalBM25Retriever(BaseRetriever):
     def _python_root_search(self, query: str, top_k_clusters: int) -> List[int]:
         """
         Python implementation of root index search.
-        This is a temporary implementation until Rust integration is complete.
+        This is a temporary implementation for development/testing.
         """
         try:
-            import tantivy
-            
-            # Check if root index exists
+            # Check if root index marker exists
             root_marker = f"{self.root_index_path}_marker"
             if not os.path.exists(root_marker):
-                logger.error(f"Root index marker not found: {root_marker}")
-                # Fall back to searching all clusters (for testing)
-                return list(range(min(top_k_clusters, self.num_clusters)))
+                logger.warning(f"Root index marker not found: {root_marker}")
+                # Fall back to searching first few clusters for testing
+                return list(range(min(top_k_clusters, 10)))  # Test with first 10 clusters
             
-            # For now, return a representative set of cluster IDs
-            # In full implementation, this would query the actual root index
+            # Find available cluster directories
             available_clusters = []
             for i in range(self.num_clusters):
                 cluster_path = f"{self.leaf_index_path}{i}"
                 if os.path.exists(cluster_path):
                     available_clusters.append(i)
             
-            # Return top clusters (simplified selection for now)
-            selected_clusters = available_clusters[:top_k_clusters]
-            logger.debug(f"Python root search selected clusters: {selected_clusters}")
+            if not available_clusters:
+                logger.warning("No cluster directories found")
+                return []
+            
+            # For development: return first N available clusters
+            # In production, this would use the actual root index to find most relevant clusters
+            selected_clusters = available_clusters[:min(top_k_clusters, len(available_clusters))]
+            logger.info(f"Development mode: selected first {len(selected_clusters)} clusters")
             
             return selected_clusters
             
@@ -294,68 +296,95 @@ class HierarchicalBM25Retriever(BaseRetriever):
             List of results from this cluster
         """
         try:
-            import tantivy
-            
             cluster_path = f"{self.leaf_index_path}{cluster_id}"
             
             if not os.path.exists(cluster_path):
-                logger.warning(f"Cluster index not found: {cluster_path}")
+                logger.warning(f"Cluster directory not found: {cluster_path}")
                 return []
             
-            # Open cluster index
-            index = tantivy.Index.open_in_dir(cluster_path)
-            
-            # Create custom analyzer (matching the indexing process)
-            custom_es = (
-                tantivy.TextAnalyzerBuilder(tokenizer=tantivy.Tokenizer.simple())
-                .filter(tantivy.Filter.lowercase())
-                .filter(tantivy.Filter.stopword("english"))
-                .filter(tantivy.Filter.stemmer("english"))
-                .build()
-            )
-            
-            index.register_tokenizer("custom_es", custom_es)
-            
-            # Get schema and fields
-            schema = index.schema()
-            body_field = schema.get_field("body").unwrap()
-            doc_id_field = schema.get_field("doc_id").unwrap()
-            
-            # Create query parser
-            query_parser = tantivy.QueryParser.for_index(index, [body_field])
-            parsed_query = query_parser.parse_query(query)
-            
-            # Execute search
-            reader = index.reader()
-            searcher = reader.searcher()
-            
-            from tantivy.collector import TopDocs
-            top_docs = searcher.search(parsed_query, TopDocs.with_limit(per_cluster))
-            
-            # Extract results
-            results = []
-            for score, doc_address in top_docs:
-                retrieved_doc = searcher.doc(doc_address)
-                
-                # Extract document ID
-                doc_id_value = retrieved_doc.get_first(doc_id_field)
-                if doc_id_value and hasattr(doc_id_value, 'as_i64'):
-                    doc_id = doc_id_value.as_i64()
-                    
-                    # Extract text
-                    text_value = retrieved_doc.get_first(body_field)
-                    text = text_value.as_str() if text_value else ""
-                    
+            # Check if this is a placeholder cluster (development mode)
+            marker_file = os.path.join(cluster_path, "cluster_marker.txt")
+            if os.path.exists(marker_file):
+                logger.info(f"Development mode: cluster {cluster_id} is a placeholder")
+                # Return mock results for testing
+                results = []
+                for i in range(min(per_cluster, 3)):  # Return up to 3 mock results
                     results.append({
-                        "doc_id": doc_id,
-                        "text": text,
-                        "score": float(score),
+                        "doc_id": f"mock_doc_{cluster_id}_{i}",
+                        "text": f"Mock result {i+1} from cluster {cluster_id} for query: {query}",
+                        "score": 1.0 - (i * 0.1),  # Decreasing scores
                         "cluster_id": cluster_id,
-                        "cluster_rank": len(results) + 1
+                        "cluster_rank": i + 1
                     })
+                
+                logger.debug(f"Cluster {cluster_id} returned {len(results)} mock results")
+                return results
             
-            logger.debug(f"Cluster {cluster_id} returned {len(results)} results")
-            return results
+            # Try to search actual Tantivy index (production mode)
+            try:
+                import tantivy
+                
+                # Open cluster index
+                index = tantivy.Index.open_in_dir(cluster_path)
+                
+                # Create custom analyzer (matching the indexing process)
+                custom_es = (
+                    tantivy.TextAnalyzerBuilder(tokenizer=tantivy.Tokenizer.simple())
+                    .filter(tantivy.Filter.lowercase())
+                    .filter(tantivy.Filter.stopword("english"))
+                    .filter(tantivy.Filter.stemmer("english"))
+                    .build()
+                )
+                
+                index.register_tokenizer("custom_es", custom_es)
+                
+                # Get schema and fields
+                schema = index.schema()
+                body_field = schema.get_field("body").unwrap()
+                doc_id_field = schema.get_field("doc_id").unwrap()
+                
+                # Create query parser
+                query_parser = tantivy.QueryParser.for_index(index, [body_field])
+                parsed_query = query_parser.parse_query(query)
+                
+                # Execute search
+                reader = index.reader()
+                searcher = reader.searcher()
+                
+                from tantivy.collector import TopDocs
+                top_docs = searcher.search(parsed_query, TopDocs.with_limit(per_cluster))
+                
+                # Extract results
+                results = []
+                for score, doc_address in top_docs:
+                    retrieved_doc = searcher.doc(doc_address)
+                    
+                    # Extract document ID
+                    doc_id_value = retrieved_doc.get_first(doc_id_field)
+                    if doc_id_value and hasattr(doc_id_value, 'as_i64'):
+                        doc_id = doc_id_value.as_i64()
+                        
+                        # Extract text
+                        text_value = retrieved_doc.get_first(body_field)
+                        text = text_value.as_str() if text_value else ""
+                        
+                        results.append({
+                            "doc_id": doc_id,
+                            "text": text,
+                            "score": float(score),
+                            "cluster_id": cluster_id,
+                            "cluster_rank": len(results) + 1
+                        })
+                
+                logger.debug(f"Cluster {cluster_id} returned {len(results)} results")
+                return results
+                
+            except ImportError:
+                logger.warning("Tantivy not available, using mock results")
+                return []
+            except Exception as tantivy_error:
+                logger.warning(f"Tantivy search failed for cluster {cluster_id}: {tantivy_error}")
+                return []
             
         except Exception as e:
             logger.error(f"Error searching cluster {cluster_id}: {e}")

@@ -281,12 +281,13 @@ def process_chunks(chunks, vectorizer, clu_alg, custom_es):
     return centroid_idx
 
 def main():
-    table_name = "indexed_documents"
-    leaf_index_path = "/ssd/umesh/indexes/xtantivy_index_"
-    parquet_directory = "/ssd/umesh/cc/"
-    num_clusters = 1000
-    max_chunks = 1_000_000_000
-    commit_batch = 3000000
+    # Get configuration from environment variables or use defaults
+    table_name = os.environ.get("TABLE_NAME", "indexed_documents")
+    leaf_index_path = os.environ.get("LEAF_INDEX_PATH", "/ssd/umesh/indexes/xtantivy_index_")
+    parquet_directory = os.environ.get("PARQUET_DIRECTORY", "/ssd/umesh/cc/")
+    num_clusters = int(os.environ.get("NUM_CLUSTERS", "1000"))
+    max_chunks = int(os.environ.get("MAX_CHUNKS", "1000000000"))
+    commit_batch = int(os.environ.get("COMMIT_BATCH", "3000000"))
     
     custom_es = (
             tantivy.TextAnalyzerBuilder(tokenizer=tantivy.Tokenizer.simple())

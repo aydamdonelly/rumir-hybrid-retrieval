@@ -12,7 +12,7 @@ import logging
 from pathlib import Path
 
 # Add the src directory to Python path
-sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'src'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
 from retrieval.hierarchical_lexical_component import HierarchicalLexicalComponent
 

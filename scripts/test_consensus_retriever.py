@@ -62,8 +62,10 @@ def analyze_overlap_vs_fullce(dataset_name: str,
     print("📂 Loading dataset...")
     data_loader = BEIRDataLoader()
     try:
-        corpus, queries, qrels = data_loader.load_dataset(dataset_name)
-        print(f"✅ Loaded {dataset_name}: {len(corpus)} docs, {len(queries)} queries, {len(qrels)} qrels")
+        # Use dev split for MSMARCO (has more queries than test), test split for others
+        split = "dev" if dataset_name == "msmarco" else "test"
+        corpus, queries, qrels = data_loader.load_dataset(dataset_name, split=split)
+        print(f"✅ Loaded {dataset_name}: {len(corpus)} docs, {len(queries)} queries, {len(qrels)} qrels (split: {split})")
     except Exception as e:
         print(f"❌ Failed to load dataset: {e}")
         return {"error": str(e)}
@@ -413,8 +415,10 @@ def compare_rrf_k_values(dataset_name: str = "scidocs",
     print("📂 Loading dataset...")
     data_loader = BEIRDataLoader()
     try:
-        corpus, queries, qrels = data_loader.load_dataset(dataset_name)
-        print(f"✅ Loaded {dataset_name}: {len(corpus)} docs, {len(queries)} queries, {len(qrels)} qrels")
+        # Use dev split for MSMARCO (has more queries than test), test split for others
+        split = "dev" if dataset_name == "msmarco" else "test"
+        corpus, queries, qrels = data_loader.load_dataset(dataset_name, split=split)
+        print(f"✅ Loaded {dataset_name}: {len(corpus)} docs, {len(queries)} queries, {len(qrels)} qrels (split: {split})")
     except Exception as e:
         print(f"❌ Failed to load dataset: {e}")
         return {"error": str(e)}
@@ -649,8 +653,10 @@ def compare_retrieval_methods(dataset_name: str = "scidocs",
     print("📂 Loading dataset...")
     data_loader = BEIRDataLoader()
     try:
-        corpus, queries, qrels = data_loader.load_dataset(dataset_name)
-        print(f"✅ Loaded {dataset_name}: {len(corpus)} docs, {len(queries)} queries, {len(qrels)} qrels")
+        # Use dev split for MSMARCO (has more queries than test), test split for others
+        split = "dev" if dataset_name == "msmarco" else "test"
+        corpus, queries, qrels = data_loader.load_dataset(dataset_name, split=split)
+        print(f"✅ Loaded {dataset_name}: {len(corpus)} docs, {len(queries)} queries, {len(qrels)} qrels (split: {split})")
     except Exception as e:
         print(f"❌ Failed to load dataset: {e}")
         return {"error": str(e)}

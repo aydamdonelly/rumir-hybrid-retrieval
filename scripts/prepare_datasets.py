@@ -71,7 +71,10 @@ def process_single_dataset(dataset_name: str,
         # Step 1: Load dataset with error handling
         print("Step 1: Loading BEIR dataset...")
         with ErrorRecoveryContext("load_dataset", f"DatasetLoader-{dataset_name}", ErrorCategory.DATA_LOADING):
-            corpus, queries, qrels = loader.load_dataset(dataset_name)
+            # Use dev split for MSMARCO (has more queries than test), test split for others
+            split = "dev" if dataset_name == "msmarco" else "test"
+            print(f"Using '{split}' split for {dataset_name}")
+            corpus, queries, qrels = loader.load_dataset(dataset_name, split=split)
         
         if not corpus or not queries:
             raise CriticalError(

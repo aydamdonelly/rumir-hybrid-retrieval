@@ -1,10 +1,11 @@
 """
 Hierarchical BM25 Retriever
-Wrapper for the external lexical search system.
+Wrapper for the external lexical search system using the updated architecture.
 """
 
 import logging
-import subprocess
+import sys
+from pathlib import Path
 from typing import List, Dict, Any
 import json
 
@@ -12,13 +13,25 @@ from .base import BaseRetriever
 from ..config import RETRIEVAL_CONFIG, PROJECT_ROOT
 from ..utils import load_data
 
+# Add the lexical search wrapper to path
+lexical_path = PROJECT_ROOT / "lexical" / "hbm25" / "src"
+sys.path.insert(0, str(lexical_path))
+
+try:
+    from python_search_wrapper import HierarchicalSearchWrapper
+except ImportError as e:
+    logging.error(f"Failed to import HierarchicalSearchWrapper: {e}")
+    HierarchicalSearchWrapper = None
+
 logger = logging.getLogger(__name__)
 
 
 class HierarchicalBM25Retriever(BaseRetriever):
     """
-    A wrapper for the hierarchical BM25 search system located in the 'lexical' directory.
-    This retriever calls the compiled Rust binaries to perform search.
+    A wrapper for the hierarchical BM25 search system using the updated architecture.
+    
+    This retriever uses the Python wrapper to interface with the Rust-based
+    hierarchical lexical search system, following the meeting guidance.
     """
 
     def __init__(self, dataset_name: str, **kwargs):
@@ -27,27 +40,52 @@ class HierarchicalBM25Retriever(BaseRetriever):
 
         Args:
             dataset_name: The name of the dataset to search.
-            **kwargs: Additional configuration options.
+            **kwargs: Additional configuration options including:
+                - top_k_clusters: Number of clusters to search (default: 40)
+                - per_cluster: Results per cluster (default: 10)
+                - num_clusters: Total number of clusters (default: 1000)
         """
         super().__init__(dataset_name, **kwargs)
+        
+        if HierarchicalSearchWrapper is None:
+            raise ImportError(
+                "HierarchicalSearchWrapper not available. Please check the lexical directory setup."
+            )
+        
+        # Configuration
         self.lexical_dir = PROJECT_ROOT / "lexical"
         self.hbm25_dir = self.lexical_dir / "hbm25"
-        self.search_binary_path = self.hbm25_dir / "target" / "release" / "tantivy_ops"
-        self.index_dir = self.lexical_dir / "hbm25" / "indexes" / self.dataset_name
-        self.root_index_path = self.index_dir / "root_index"
-        self.leaf_index_prefix = str(self.index_dir / "leaf")
+        self.index_dir = self.hbm25_dir / "indexes" / self.dataset_name
+        self.root_index_path = str(self.index_dir / "root_index")
+        self.leaf_index_prefix = str(self.index_dir / "tantivy_index_")
         
-        # Load mappings and chunk data
-        self.metadata = self._load_metadata()
-        self.num_clusters = self.metadata['num_clusters']
-        self.id_to_chunk_map = self._load_mapping()
-        self.chunks_data = self._load_chunks_data()
+        # Search parameters from meeting guidance
+        self.top_k_clusters = kwargs.get('top_k_clusters', 40)
+        self.per_cluster = kwargs.get('per_cluster', 10)
+        self.num_clusters = kwargs.get('num_clusters', 1000)
+        
+        # Load metadata and mappings
+        try:
+            self.metadata = self._load_metadata()
+            self.num_clusters = self.metadata.get('num_clusters', self.num_clusters)
+            self.id_to_chunk_map = self._load_mapping()
+            self.chunks_data = self._load_chunks_data()
+        except FileNotFoundError as e:
+            logger.error(f"Index data not found for {dataset_name}: {e}")
+            logger.error("Please run the hierarchical indexing process first.")
+            raise
 
-        if not self.search_binary_path.exists():
-            raise FileNotFoundError(
-                f"Search binary not found at {self.search_binary_path}. "
-                "Please compile the Rust crates in 'lexical/hbm25' first using 'cargo build --release'."
+        # Initialize the search wrapper
+        try:
+            self.search_wrapper = HierarchicalSearchWrapper(
+                leaf_index_prefix=self.leaf_index_prefix,
+                root_index_path=self.root_index_path,
+                num_clusters=self.num_clusters
             )
+            logger.info(f"Initialized HierarchicalBM25Retriever for {dataset_name}")
+        except Exception as e:
+            logger.error(f"Failed to initialize search wrapper: {e}")
+            raise
 
     def _load_metadata(self) -> Dict[str, Any]:
         """Loads the metadata file containing num_clusters."""
@@ -75,85 +113,130 @@ class HierarchicalBM25Retriever(BaseRetriever):
 
     def search(self, query: str, top_k: int = 10, **kwargs) -> List[Dict[str, Any]]:
         """
-        Performs a search by calling the external hierarchical BM25 binary.
+        Performs hierarchical BM25 search using the Python wrapper.
 
         Args:
             query: The search query string.
             top_k: The number of results to return.
-            **kwargs: Additional search parameters.
+            **kwargs: Additional search parameters including:
+                - top_k_clusters: Override default top K clusters
+                - per_cluster: Override default per cluster results
 
         Returns:
-            A list of search result dictionaries.
+            A list of search result dictionaries in BEIR format.
         """
         logger.info(f"Hierarchical BM25 search for: '{query}'")
 
-        command = [
-            str(self.search_binary_path),
-            "search",
-            str(self.root_index_path),
-            self.leaf_index_prefix,
-            str(self.num_clusters),
-            *query.split()
-        ]
+        # Override parameters if provided
+        search_top_k_clusters = kwargs.get('top_k_clusters', self.top_k_clusters)
+        search_per_cluster = kwargs.get('per_cluster', self.per_cluster)
 
         try:
-            result = subprocess.run(
-                command, 
-                capture_output=True, 
-                text=True, 
-                check=True,
-                cwd=self.hbm25_dir
+            # Call the hierarchical search
+            raw_results = self.search_wrapper.search(
+                query=query,
+                top_k_clusters=search_top_k_clusters,
+                per_cluster=search_per_cluster,
+                total_results=top_k * 2  # Get more results for better filtering
             )
-            parsed_results = self._parse_binary_output(result.stdout)
-            formatted_results = self._format_results(
-                parsed_results,
-                normalize_scores=False,
+            
+            # Convert to BEIR format using the mapping
+            formatted_results = self._convert_to_beir_format(raw_results)
+            
+            # Apply final formatting
+            final_results = self._format_results(
+                formatted_results,
+                normalize_scores=kwargs.get('normalize_scores', False),
                 add_metadata=RETRIEVAL_CONFIG.get("return_metadata", True)
             )
-            return formatted_results[:top_k]
-        except subprocess.CalledProcessError as e:
-            logger.error(f"Error executing search binary: {e}")
-            logger.error(f"Stderr: {e.stderr}")
-            return []
-        except FileNotFoundError:
-            logger.error(f"Search binary not found at {self.search_binary_path}")
+            
+            logger.info(f"Retrieved {len(final_results)} results for query: '{query}'")
+            return final_results[:top_k]
+            
+        except Exception as e:
+            logger.error(f"Error in hierarchical search: {e}")
+            import traceback
+            logger.error(traceback.format_exc())
             return []
 
-    def _parse_binary_output(self, output: str) -> List[Dict[str, Any]]:
+    def _convert_to_beir_format(self, raw_results: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """
-        Parses the stdout from the search binary.
+        Convert raw hierarchical search results to BEIR format.
 
         Args:
-            output: The string output from the binary.
+            raw_results: List of results from the search wrapper with 'doc_id' and 'score'
 
         Returns:
-            A list of parsed result dictionaries.
+            List of results in BEIR format with chunk and document information
         """
-        # Placeholder for parsing logic
-        # Assumes output is lines of "doc_id score"
-        parsed = []
-        for line in output.strip().split('\n'):
-            parts = line.split()
-            if len(parts) == 2:
-                try:
-                    internal_id = int(parts[0])
-                    score = float(parts[1])
-                    if internal_id in self.id_to_chunk_map:
-                        chunk_info = self.id_to_chunk_map[internal_id]
-                        parsed.append({
-                            "chunk_id": chunk_info['chunk_id'],
-                            "doc_id": chunk_info['doc_id'],
-                            "score": score,
-                            "text": self.chunks_data.get(chunk_info['chunk_id'], "")
-                        })
-                except (ValueError, KeyError) as e:
-                    logger.warning(f"Could not parse line '{line}': {e}")
-        return parsed
+        beir_results = []
+        
+        for result in raw_results:
+            try:
+                internal_id = result['doc_id']
+                score = result['score']
+                
+                # Map internal ID to chunk/doc information
+                if internal_id in self.id_to_chunk_map:
+                    chunk_info = self.id_to_chunk_map[internal_id]
+                    chunk_text = self.chunks_data.get(chunk_info['chunk_id'], "")
+                    
+                    beir_result = {
+                        "chunk_id": chunk_info['chunk_id'],
+                        "doc_id": chunk_info['doc_id'], 
+                        "score": score,
+                        "text": chunk_text,
+                        "rank": result.get('rank', len(beir_results) + 1),
+                        # Add hierarchical search specific metadata
+                        "retriever_type": "hierarchical_bm25",
+                        "internal_id": internal_id
+                    }
+                    beir_results.append(beir_result)
+                else:
+                    logger.warning(f"Internal ID {internal_id} not found in mapping")
+                    
+            except (KeyError, ValueError) as e:
+                logger.warning(f"Could not convert result {result}: {e}")
+                
+        return beir_results
+
+    def create_root_index(self, terms_per_cluster: int = 200000) -> bool:
+        """
+        Create the root index from existing leaf indexes.
+        
+        Args:
+            terms_per_cluster: Number of terms per cluster for root index
+            
+        Returns:
+            True if successful, False otherwise
+        """
+        logger.info(f"Creating root index for {self.dataset_name}")
+        
+        try:
+            success = self.search_wrapper.create_root_index(terms_per_cluster=terms_per_cluster)
+            if success:
+                logger.info("✅ Root index created successfully")
+            else:
+                logger.error("❌ Failed to create root index")
+            return success
+        except Exception as e:
+            logger.error(f"Error creating root index: {e}")
+            return False
 
     def get_retriever_info(self) -> Dict[str, Any]:
         return {
             "retriever_type": "HierarchicalBM25",
             "dataset_name": self.dataset_name,
-            "index_type": "Hierarchical Tantivy Index",
-            "backend": "Rust (lexical directory)",
+            "index_type": "Hierarchical Tantivy Index with LDA Clustering",
+            "backend": "Rust (lexical directory) via Python wrapper",
+            "num_clusters": self.num_clusters,
+            "top_k_clusters": self.top_k_clusters,
+            "per_cluster": self.per_cluster,
+            "architecture": "Two-stage: Root index → Leaf indexes",
+            "clustering_algorithm": "Latent Dirichlet Allocation (LDA)",
+            "search_parameters": {
+                "top_k_clusters": self.top_k_clusters,
+                "per_cluster": self.per_cluster,
+                "total_clusters": self.num_clusters
+            }
         } 

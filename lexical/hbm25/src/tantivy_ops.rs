@@ -32,7 +32,6 @@ use tantivy::query::AllQuery;
 use crossbeam::channel;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::collections::HashMap;
-use std::env;
 
 #[derive(Clone, Debug, Default)]
 struct IndexData {
@@ -419,6 +418,7 @@ fn search_generated_terms_hi(root_index_path: &str, leaf_index_path_prefix: &str
 
         let body_field = schema.get_field("body").unwrap();
         let doc_id_field = schema.get_field("doc_id").unwrap();
+        let query_field = schema.get_field("query").unwrap();
 
         let num_terms = match create_boolean_query(terms.clone(), body_field, custom_es.clone()) {
             Ok((_, num_terms)) => num_terms,
@@ -483,6 +483,18 @@ fn search_generated_terms_hi(root_index_path: &str, leaf_index_path_prefix: &str
             /*if let Some(field_value) = retrieved_doc.get_first(body_field) {
                 if let Some(text) = field_value.as_str() {
                     //let _ = file.write_all(text.as_bytes());
+                }
+            }
+
+            if let Some(field_value) = retrieved_doc.get_first(query_field) {
+                if let Some(query) = field_value.as_str() {
+                    if terms.join(" ") == query {
+                        //doc_id_vec.lock().unwrap().push(1);
+                        #[cfg(debug_assertions)]
+                        println!("Query [Mat] \"{}\"", terms.join(" "));
+                        //#[cfg(debug_assertions)]
+                        //println!("HI query match in cluster {}", index_path);
+                    }
                 }
             }*/
 
@@ -732,57 +744,140 @@ fn calculate_recall(ground_truth: Vec<i64>, retrieved: Vec<i64>,
 }
 
 fn main() -> Result<()> {
-    let args: Vec<String> = env::args().collect();
-    if args.len() < 2 {
-        println!("Usage: tantivy_ops <command> [args]");
-        println!("Commands:");
-        println!("  search <root_index_path> <leaf_index_prefix> <num_clusters> <query terms...>");
-        println!("  create_root <leaf_prefix> <root_path> <num_clusters> <terms_per_cluster>");
-        return Ok(());
-    }
+    let vocab_path = "./vocab.txt";
+    let fi_leaf = format!("/ssd/umesh/indexes/vtantivy_index_0");
+    let hi_path = format!("/ssd/umesh/indexes/x");
 
-    let command = &args[1];
+    let hi_root = format!("{}root_index9", hi_path);
+    let hi_leaf = format!("{}tantivy_index_", hi_path);
 
-    match command.as_str() {
-        "search" => {
-            if args.len() < 6 {
-                println!("Usage: tantivy_ops search <root_index_path> <leaf_index_prefix> <num_clusters> <query terms...>");
-                return Ok(());
-            }
-            let root_index_path = &args[2];
-            let leaf_index_prefix = &args[3];
-            let num_clusters = args[4].parse::<usize>().unwrap();
-            let terms = &args[5..];
-            
-            let top_k_clu = 100;  // Search ALL clusters
-            let per_clu = 50;     // Get more results per cluster
+    let top_k_clu = 40;
+    let per_clu = 10;
 
-            load_indexes(num_clusters, &leaf_index_prefix)?;
+    /* START: Do not change for 1K Clusters */
+    let num_clusters = 1000;
+    let per_clu_terms = 200000;
+    /* END: Do not change for 1K Clusters */
 
-            let (_duration, results, scores) = search_generated_terms_hi(root_index_path, leaf_index_prefix, terms.to_vec(), top_k_clu, per_clu)?;
-            
-            for (id, score) in results.iter().zip(scores.iter()) {
-                println!("{} {}", id, score);
-            }
-        },
-        "create_root" => {
-            if args.len() != 6 {
-                println!("Usage: tantivy_ops create_root <leaf_prefix> <root_path> <num_clusters> <terms_per_cluster>");
-                return Ok(());
-            }
-            let leaf_prefix = &args[2];
-            let root_path = &args[3];
-            let num_clusters = args[4].parse::<usize>().unwrap();
-            let terms_per_cluster = args[5].parse::<usize>().unwrap();
+    let num_queries = 16;
+    let skip_q = 0;
+    let top_k = 10;
 
-            println!("Creating root index from {} clusters...", num_clusters);
-            create_root_index(leaf_prefix, root_path, num_clusters, terms_per_cluster)?;
-            println!("✅ Root index created successfully at {}", root_path);
-        },
-        _ => {
-            println!("Unknown command: {}", command);
+    /*ThreadPoolBuilder::new()
+        .num_threads(40)
+        .build_global()
+        .unwrap();*/
+
+    match create_root_index(&hi_leaf, &hi_root, num_clusters, per_clu_terms) {
+        Ok(_) => {
+            println!("Created root index");
+        } Err(e) => {
+            println!("Error: {}", e);
         }
     }
+
+    let _ = load_indexes(num_clusters, &hi_leaf);
+
+    /* Single query search */
+
+    let vocabulary = read_vocabulary(vocab_path)?;
+
+    let mut avg_fi_duration = Duration::new(0, 0);
+    let mut avg_hi_duration = Duration::new(0, 0);
+
+    for nt in [8] {
+        let mut avg = Averages::new();
+
+        println!("Number of terms: {}", nt);
+
+        let queries = read_query("/ssd/umesh/msmacro2", num_queries);
+        let mut ix = 0;
+        for query in queries.iter().skip(skip_q) {
+            let terms = query.split_whitespace().map(String::from).collect::<Vec<String>>();
+            if terms.len() < nt as usize {
+                continue;
+            }
+            //let terms = generate_query(&vocabulary, nt);
+
+            println!("Query [{}] {:?}", ix, terms.join(" "));
+
+            let (fi_duration, hi_result, hi_score)
+                = search_generated_terms_hi(&hi_root, &hi_leaf, terms.clone(), top_k_clu, per_clu)?;
+            avg_hi_duration += fi_duration;
+
+            //thread::sleep(Duration::from_secs(10));
+            ix += 1;
+        }
+
+        println!("FI: Average duration: {:?}, HI: Average duration: {:?}",
+            avg_fi_duration.as_millis() as f32 / ix as f32,
+            avg_hi_duration.as_millis() as f32 / ix as f32);
+
+
+        /*let q = vec!["average".to_string(), "price".to_string(), "eye".to_string(),
+            "exam".to_string(), "contact".to_string(), "fitting".to_string(), "insurance".to_string()];
+        search_generated_terms_hi(&hi_root, &hi_leaf, q.clone())?;*/
+    }
+
+    /*---- Search multiple queries ----*/
+
+    /*let num_processes = 64;
+    let nt = 16;
+    let iter = 4;
+
+    let queries = read_query("/ssd/umesh/msmacro2", num_queries);
+    let vocabulary = read_vocabulary(vocab_path)?;
+
+    let mut fi_duration_avg = Duration::new(0, 0);
+    let mut hi_duration_avg = Duration::new(0, 0);
+    let mut fi_thr_avg = 0.0;
+    let mut hi_thr_avg = 0.0;
+
+    for i in 0..iter {
+        let mut query_vec: Vec<Vec<String>> = Vec::new();
+        let mut ix = 0;
+
+        for query in queries.iter().skip(skip_q) {
+                //let terms = query.split_whitespace().map(String::from).collect::<Vec<String>>();
+                let terms = generate_query(&vocabulary, nt);
+                query_vec.push(terms);
+                ix += 1;
+                if ix > num_processes {
+                    break;
+                }
+        }
+
+        if i == 0 {
+            println!("Starting...");
+            thread::sleep(Duration::from_secs(30));
+        } else {
+            thread::sleep(Duration::from_secs(35));
+        }
+        println!("...");
+        let fi_begin = Instant::now();
+        let average_duration = search_multiple_queries_fi(&fi_leaf.to_string(), query_vec.clone(),
+            num_processes, top_k)?;
+        let fi_duration = fi_begin.elapsed();
+        let fi_thr = 1000.0 * num_processes as f32 / (fi_duration.as_millis() as f32);
+        println!("FI: End to end time: {:?} Thr: {:.3}", fi_duration, fi_thr);
+        fi_duration_avg += fi_duration;
+        fi_thr_avg += 1000.0 * num_processes as f32 / (fi_duration.as_millis() as f32);
+
+        let hi_begin = Instant::now();
+        let average_duration = search_multiple_queries_hi(&hi_root, &hi_leaf, query_vec.clone(),
+            num_processes, top_k_clu, per_clu)?;
+        let hi_duration = hi_begin.elapsed();
+        let hi_thr = 1000.0 * num_processes as f32 / (hi_duration.as_millis() as f32);
+        println!("HI: End to end time: {:?} Thr: {:.3}", hi_duration, hi_thr);
+        hi_duration_avg += hi_duration;
+        hi_thr_avg += 1000.0 * num_processes as f32 / (hi_duration.as_millis() as f32);
+        println!("---------------------------------");
+    }
+
+    println!("FI: Average end to end time: {:?} Throughput: {:.3}",
+        fi_duration_avg / iter as u32, fi_thr_avg / iter as f32);
+    println!("HI: Average end to end time: {:?} Throughput: {:.3}",
+        hi_duration_avg / iter as u32, hi_thr_avg / iter as f32);*/
 
     Ok(())
 }

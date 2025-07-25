@@ -54,6 +54,8 @@ def main():
                        help="Use LanceDB for all indices (BM25 + semantic), no FAISS")
     parser.add_argument("--hierarchical-bm25", action="store_true",
                        help="Build hierarchical BM25 index")
+    parser.add_argument("--hierarchical-only", action="store_true",
+                       help="Build only hierarchical BM25 index")
     parser.add_argument("--log-level", default="INFO",
                        choices=["DEBUG", "INFO", "WARNING", "ERROR"],
                        help="Logging level")
@@ -64,7 +66,13 @@ def main():
     setup_logging(args.log_level)
     
     # Determine what to build
-    if args.lancedb_only:
+    if args.hierarchical_only:
+        # Hierarchical BM25 only
+        build_bm25 = False
+        build_faiss = False
+        build_lancedb = False
+        build_hierarchical_bm25 = True
+    elif args.lancedb_only:
         # LanceDB-only mode: BM25 + LanceDB semantic, no FAISS
         build_bm25 = True
         build_faiss = False

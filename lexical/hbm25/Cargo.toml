@@ -1,10 +1,10 @@
 [package]
 name = "my-bm25"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 
 [dependencies]
-tantivy = "0.24"
+tantivy = "0.22"
 rand = "0.8"
 rayon = "1.5"
 lancedb = "0.17"

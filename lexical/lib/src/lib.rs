@@ -14,7 +14,7 @@ use tantivy::schema::{Schema, IndexRecordOption, TextFieldIndexing};
 use tantivy::Result;
 use tantivy::merge_policy::LogMergePolicy;
 use tantivy::indexer::IndexWriter;
-use tantivy::index::SegmentId;
+use tantivy::SegmentId;
 use tantivy::tokenizer::*;
 use std::collections::HashMap;
 use std::fs;

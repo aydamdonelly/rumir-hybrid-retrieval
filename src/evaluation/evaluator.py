@@ -480,7 +480,7 @@ class RUMIREvaluator:
             
             # Get retrieval results
             results, timing_stats = self._evaluate_method(
-                retriever, evaluation_queries, top_k
+                retriever, evaluation_queries, top_k, method_name=method_name
             )
             
             # Only add cross-encoder scores to methods that actually need them
@@ -523,7 +523,8 @@ class RUMIREvaluator:
     def _evaluate_method(self, 
                         retriever: Any, 
                         queries: Dict[str, str], 
-                        top_k: int) -> tuple:
+                        top_k: int,
+                        method_name: str) -> tuple:
         """
         Evaluate a single retrieval method.
         
@@ -531,14 +532,21 @@ class RUMIREvaluator:
             retriever: Retrieval method instance
             queries: Dictionary of query_id -> query_text
             top_k: Number of results to retrieve
+            method_name: Name of the retrieval method
             
         Returns:
             Tuple of (results_dict, timing_stats)
         """
         start_time = time.time()
         
+        # Special handling for semantic_reranked: retrieve 2*top_k initially, then rerank to top_k
+        search_kwargs = {}
+        if method_name == "semantic_reranked":
+            search_kwargs["rerank_k"] = top_k * 2
+            logger.info(f"Using rerank_k={top_k * 2} for {method_name} (retrieving {top_k * 2}, reranking to {top_k})")
+        
         # Get all results
-        results = retriever.search_from_dict(queries, top_k=top_k)
+        results = retriever.search_from_dict(queries, top_k=top_k, **search_kwargs)
         
         total_time = time.time() - start_time
         avg_time_per_query = total_time / len(queries)
@@ -915,7 +923,14 @@ class RUMIREvaluator:
         
         for method_name, retriever in retrievers.items():
             start_time = time.time()
-            results = retriever.search(query, top_k=top_k)
+            
+            # Special handling for semantic_reranked: retrieve 2*top_k initially, then rerank to top_k
+            search_kwargs = {}
+            if method_name == "semantic_reranked":
+                search_kwargs["rerank_k"] = top_k * 2
+                logger.info(f"Using rerank_k={top_k * 2} for {method_name} in comparison (retrieving {top_k * 2}, reranking to {top_k})")
+            
+            results = retriever.search(query, top_k=top_k, **search_kwargs)
             elapsed = time.time() - start_time
             
             # Only add cross-encoder scores to methods that actually need them

@@ -273,118 +273,35 @@ class HierarchicalBM25Indexer:
             # Import and modify the original main() function parameters
             logger.info("Calling original cached_ingest main() with our parameters...")
             
-            # Monkey patch the original functions to use our data and parameters
+            # Just replace the data reading function and call original main
             import cached_ingest
             
-            # Store original functions
+            # Store original function
             original_read_chunks = cached_ingest.read_chunks_from_parquet
+            original_select_chunks = cached_ingest.select_chunks
             
-            # Replace with our data
-            def read_chunks_replacement(directory_path):
-                count = 0
-                for chunk, query in chunk_iterator():
-                    if count >= self.max_chunks:
+            # Convert our chunks to simple list
+            chunk_list = []
+            for chunk_data in chunks:
+                if isinstance(chunk_data, dict):
+                    text = chunk_data.get('text', '') or chunk_data.get('chunk', '')
+                    chunk_list.append(ensure_utf8(str(text)))
+                else:
+                    chunk_list.append(ensure_utf8(str(chunk_data)))
+            
+            # Override functions to use our data
+            def select_chunks_override(directory_path, num_chunks):
+                return chunk_list[:num_chunks]
+            
+            def read_chunks_override(directory_path):
+                for i, chunk in enumerate(chunk_list):
+                    if i >= self.max_chunks:
                         break
-                    yield chunk, query
-                    count += 1
+                    yield chunk, ""
             
-            cached_ingest.read_chunks_from_parquet = read_chunks_replacement
-            
-            # Temporarily modify the main function parameters
-            original_main = cached_ingest.main
-            
-            def modified_main():
-                table_name = "indexed_documents"
-                leaf_index_path_param = leaf_index_path
-                parquet_directory = "dummy"  # Not used since we override read function
-                num_clusters = self.num_clusters
-                max_chunks = self.max_chunks
-                commit_batch = self.commit_batch
-                
-                custom_es = (
-                    tantivy.TextAnalyzerBuilder(tokenizer=tantivy.Tokenizer.simple())
-                    .filter(tantivy.Filter.lowercase())
-                    .filter(tantivy.Filter.stopword("english"))
-                    .filter(tantivy.Filter.stemmer("english"))
-                    .build()
-                )
-
-                chunks = cached_ingest.select_chunks(parquet_directory, num_clusters * 10)
-                filtered_chunks = [" ".join(custom_es.analyze(chunk)) for chunk in chunks]
-                kmeans, vectorizer = cached_ingest.create_clusters(filtered_chunks, num_clusters, custom_es)
-
-                chunk_dict = {}
-                query_dict = {}
-                did_dict = {}
-                writers = {}
-
-                batch_futures = []
-                for ix, (chunk, query) in enumerate(cached_ingest.read_chunks_from_parquet(parquet_directory)):
-                    if ix >= max_chunks:
-                        break
-
-                    batch_futures.append((ix, cached_ingest.ensure_utf8(chunk), query))
-
-                    if len(batch_futures) >= commit_batch:
-                        start = time.time()
-                        chunk_list = [chunk for _, chunk, _ in batch_futures]
-                        c_ids = cached_ingest.process_chunks(chunk_list, vectorizer, kmeans, custom_es)
-
-                        sorted_pairs = sorted(zip(c_ids, batch_futures), key=lambda x: x[0])
-                        sorted_c_ids, sorted_futures = zip(*sorted_pairs)
-                        c_ids = list(sorted_c_ids)
-                        batch_futures = list(sorted_futures)
-
-                        mid = time.time()
-                        for (ix_val, chunk_val, q_val), centroid_idx in zip(batch_futures, c_ids):
-                            if centroid_idx not in chunk_dict:
-                                chunk_dict[centroid_idx] = []
-                                did_dict[centroid_idx] = []
-                                query_dict[centroid_idx] = []
-
-                            chunk_dict[centroid_idx].append(chunk_val)
-                            did_dict[centroid_idx].append(ix_val)
-                            query_dict[centroid_idx].append(q_val)
-
-                        for idx in list(chunk_dict.keys()):
-                            if idx not in writers:
-                                if len(writers) > 150:
-                                    first_key = next(iter(writers))
-                                    writers[first_key].commit()
-                                    writers[first_key] = None
-                                    writers.pop(first_key)
-
-                                directory_path = f"{leaf_index_path_param}{idx}"
-                                if os.path.exists(directory_path):
-                                    index = tantivy.Index.open(directory_path)
-                                    index.register_tokenizer("custom_es", custom_es)
-                                    writers[idx] = index.writer(30_000_000)
-                                else:
-                                    os.makedirs(directory_path, exist_ok=True)
-                                    writers[idx] = cached_ingest.create_index_at_directory(directory_path, custom_es)
-
-                            for query, chunk, doc_id in zip(query_dict[idx], chunk_dict[idx], did_dict[idx]):
-                                doc = tantivy.Document()
-                                doc.add_text("body", chunk)
-                                doc.add_text("query", query)
-                                doc.add_integer("doc_id", doc_id)
-                                writers[idx].add_document(doc)
-                                if doc_id % 1000000 == 0:
-                                    print("Committing writers")
-                                    for i in writers:
-                                        writers[i].commit()
-
-                            del chunk_dict[idx]
-                            del did_dict[idx]
-                            del query_dict[idx]
-
-                        chunk_dict.clear()
-                        did_dict.clear()
-                        query_dict.clear()
-                        batch_futures = []
-
-                        end = time.time()
-                        print(f"[{ix}] processed in {mid - start: .3f}s, ingested in {end - mid: .3f}s")
+            # Apply overrides
+            cached_ingest.select_chunks = select_chunks_override
+            cached_ingest.read_chunks_from_parquet = read_chunks_override
             
             # Change to the lexical directory so vocab.txt and other files are found
             original_cwd = os.getcwd()
@@ -392,22 +309,16 @@ class HierarchicalBM25Indexer:
             logger.info(f"Changed working directory to: {current_lexical_path}")
             
             try:
-                # Call the modified main function
-                modified_main()
+                # Call modified version of main with our parameters
+                self._run_original_main_with_params(cached_ingest, leaf_index_path)
             finally:
-                # Always restore original working directory
+                # Always restore original working directory and functions
                 os.chdir(original_cwd)
                 logger.info(f"Restored working directory to: {original_cwd}")
+                cached_ingest.select_chunks = original_select_chunks
+                cached_ingest.read_chunks_from_parquet = original_read_chunks
             
-            # Restore original functions
-            cached_ingest.read_chunks_from_parquet = original_read_chunks
-            cached_ingest.main = original_main
-            
-            # Commit all writers
-            logger.info("Committing all cluster indices...")
-            for cluster_idx, writer in writers.items():
-                if writer is not None:
-                    writer.commit()
+            # Original main() handles all cleanup and committing
             
             # Step 4: Create marker for root index creation (production will use Rust)
             logger.info("Step 4: Creating root index marker...")
@@ -430,6 +341,100 @@ class HierarchicalBM25Indexer:
             import traceback
             logger.error(f"Traceback: {traceback.format_exc()}")
             return False
+    
+    def _run_original_main_with_params(self, cached_ingest, leaf_index_path):
+        """Run the original main() function with our parameters."""
+        table_name = "indexed_documents"
+        parquet_directory = "dummy"  # Not used since we override read function
+        num_clusters = self.num_clusters
+        max_chunks = self.max_chunks
+        commit_batch = self.commit_batch
+        
+        import tantivy
+        custom_es = (
+            tantivy.TextAnalyzerBuilder(tokenizer=tantivy.Tokenizer.simple())
+            .filter(tantivy.Filter.lowercase())
+            .filter(tantivy.Filter.stopword("english"))
+            .filter(tantivy.Filter.stemmer("english"))
+            .build()
+        )
+
+        chunks = cached_ingest.select_chunks(parquet_directory, num_clusters * 10)
+        filtered_chunks = [" ".join(custom_es.analyze(chunk)) for chunk in chunks]
+        kmeans, vectorizer = cached_ingest.create_clusters(filtered_chunks, num_clusters, custom_es)
+
+        chunk_dict = {}
+        query_dict = {}
+        did_dict = {}
+        writers = {}
+
+        batch_futures = []
+        for ix, (chunk, query) in enumerate(cached_ingest.read_chunks_from_parquet(parquet_directory)):
+            if ix >= max_chunks:
+                break
+
+            batch_futures.append((ix, cached_ingest.ensure_utf8(chunk), query))
+
+            if len(batch_futures) >= commit_batch:
+                start = time.time()
+                chunk_list = [chunk for _, chunk, _ in batch_futures]
+                c_ids = cached_ingest.process_chunks(chunk_list, vectorizer, kmeans, custom_es)
+
+                sorted_pairs = sorted(zip(c_ids, batch_futures), key=lambda x: x[0])
+                sorted_c_ids, sorted_futures = zip(*sorted_pairs)
+                c_ids = list(sorted_c_ids)
+                batch_futures = list(sorted_futures)
+
+                mid = time.time()
+                for (ix_val, chunk_val, q_val), centroid_idx in zip(batch_futures, c_ids):
+                    if centroid_idx not in chunk_dict:
+                        chunk_dict[centroid_idx] = []
+                        did_dict[centroid_idx] = []
+                        query_dict[centroid_idx] = []
+
+                    chunk_dict[centroid_idx].append(chunk_val)
+                    did_dict[centroid_idx].append(ix_val)
+                    query_dict[centroid_idx].append(q_val)
+
+                for idx in list(chunk_dict.keys()):
+                    if idx not in writers:
+                        if len(writers) > 150:
+                            first_key = next(iter(writers))
+                            writers[first_key].commit()
+                            writers[first_key] = None
+                            writers.pop(first_key)
+
+                        directory_path = f"{leaf_index_path}{idx}"
+                        if os.path.exists(directory_path):
+                            index = tantivy.Index.open(directory_path)
+                            index.register_tokenizer("custom_es", custom_es)
+                            writers[idx] = index.writer(30_000_000)
+                        else:
+                            os.makedirs(directory_path, exist_ok=True)
+                            writers[idx] = cached_ingest.create_index_at_directory(directory_path, custom_es)
+
+                    for query, chunk, doc_id in zip(query_dict[idx], chunk_dict[idx], did_dict[idx]):
+                        doc = tantivy.Document()
+                        doc.add_text("body", chunk)
+                        doc.add_text("query", query)
+                        doc.add_integer("doc_id", doc_id)
+                        writers[idx].add_document(doc)
+                        if doc_id % 1000000 == 0:
+                            print("Committing writers")
+                            for i in writers:
+                                writers[i].commit()
+
+                    del chunk_dict[idx]
+                    del did_dict[idx]
+                    del query_dict[idx]
+
+                chunk_dict.clear()
+                did_dict.clear()
+                query_dict.clear()
+                batch_futures = []
+
+                end = time.time()
+                print(f"[{ix}] processed in {mid - start: .3f}s, ingested in {end - mid: .3f}s")
     
     
     def _create_root_index(self, leaf_index_path: str, root_index_path: str) -> bool:

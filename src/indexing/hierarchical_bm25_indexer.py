@@ -279,13 +279,20 @@ class HierarchicalBM25Indexer:
                 
                 # Write to parquet files in batches
                 batch_size = 100000
+                write_start = time.time()
+                print(f"🔧 DEBUG: Writing {len(chunk_texts)} chunks to parquet files in batches of {batch_size}")
+                
                 for i in range(0, len(chunk_texts), batch_size):
+                    batch_write_start = time.time()
                     batch = chunk_texts[i:i + batch_size]
                     df = pd.DataFrame({'chunk': batch})
                     parquet_file = os.path.join(temp_dir, f"chunks_{i//batch_size:06d}.parquet")
                     df.to_parquet(parquet_file, index=False)
+                    batch_write_time = time.time() - batch_write_start
+                    print(f"🔧 DEBUG: Wrote batch {i//batch_size} ({len(batch)} chunks) in {batch_write_time:.2f}s")
                 
-                logger.info(f"Wrote {len(chunk_texts)} chunks to parquet files")
+                write_time = time.time() - write_start
+                logger.info(f"Wrote {len(chunk_texts)} chunks to parquet files in {write_time:.2f}s")
                 
                 # Modify cached_ingest.py parameters by editing the file temporarily
                 original_cwd = os.getcwd()
@@ -295,8 +302,82 @@ class HierarchicalBM25Indexer:
                 # Call cached_ingest.py directly by modifying its parameters
                 import cached_ingest
                 
-                # Store original main function
+                # Store original functions and add debugging
                 original_main = cached_ingest.main
+                original_create_clusters = cached_ingest.create_clusters
+                
+                # Add debugging wrapper around create_clusters
+                def debug_create_clusters(chunks, n_clusters, custom_es):
+                    print(f"🔧 DEBUG: create_clusters called with {len(chunks)} chunks, {n_clusters} clusters")
+                    cluster_start = time.time()
+                    
+                    # Step 1: Read vocab  
+                    vocab_start = time.time()
+                    with open("vocab.txt", "r") as file:
+                        words = [line.strip() for line in file]
+                    vocab = custom_es.analyze(" ".join(words))
+                    vocab = list(set(vocab))
+                    vocab_time = time.time() - vocab_start
+                    print(f"🔧 DEBUG: Vocab processing: {vocab_time:.2f}s, {len(vocab)} unique words")
+                    
+                    # Step 2: Vectorize chunks
+                    vector_start = time.time()
+                    from sklearn.feature_extraction.text import CountVectorizer
+                    vectorizer = CountVectorizer(stop_words='english', binary=True, min_df=2, max_df=50)
+                    print(f"🔧 DEBUG: Starting vectorizer.fit_transform on {len(chunks)} chunks...")
+                    X = vectorizer.fit_transform(chunks)
+                    vector_time = time.time() - vector_start
+                    print(f"🔧 DEBUG: Vectorization: {vector_time:.2f}s, shape: {X.shape}")
+                    
+                    # Save vectorizer
+                    with open("count_vectorizer.pkl", "wb") as f:
+                        pickle.dump(vectorizer, f)
+                    
+                    # Slice to 10k (this is the key optimization!)
+                    print("X Shape: ", X.shape)
+                    X = X[:10000,:]  
+                    print("X Slice Shape: ", X.shape)
+                    
+                    # Save vocab file 
+                    with open("vec-vocab.txt", "w") as file:
+                        for word, index in sorted(vectorizer.vocabulary_.items(), key=lambda x: x[1]):
+                            file.write(f"{index}: {word}\n")
+                    
+                    # Step 3: LDA training (the slow part)
+                    lda_start = time.time()
+                    print(f"🔧 DEBUG: Starting LDA training on {X.shape} matrix...")
+                    from sklearn.decomposition import LatentDirichletAllocation
+                    kmeans = LatentDirichletAllocation(
+                        n_components=n_clusters,
+                        topic_word_prior=0.0001,
+                        doc_topic_prior=0.01,
+                        max_iter=20,
+                        random_state=42
+                    )
+                    
+                    kmeans.fit(X)
+                    lda_time = time.time() - lda_start
+                    print(f"🔧 DEBUG: LDA training: {lda_time:.2f}s")
+                    
+                    # Step 4: Get cluster assignments
+                    assign_start = time.time()
+                    distr = kmeans.transform(X)
+                    labels = distr.argmax(axis=1)
+                    assign_time = time.time() - assign_start
+                    print(f"🔧 DEBUG: Cluster assignment: {assign_time:.2f}s")
+                    
+                    cluster_ids, cluster_sizes = np.unique(labels, return_counts=True)
+                    print(f"Number of elements assigned to each cluster: {cluster_sizes}")
+                    print("Completed clustering")
+                    
+                    total_time = time.time() - cluster_start
+                    print(f"🔧 DEBUG: create_clusters total time: {total_time:.2f}s")
+                    print(f"🔧 DEBUG: Breakdown - vocab: {vocab_time:.2f}s, vector: {vector_time:.2f}s, lda: {lda_time:.2f}s, assign: {assign_time:.2f}s")
+                    
+                    return kmeans, vectorizer
+                
+                # Replace the function temporarily  
+                cached_ingest.create_clusters = debug_create_clusters
                 
                 def modified_main():
                     table_name = "indexed_documents"
@@ -306,6 +387,9 @@ class HierarchicalBM25Indexer:
                     max_chunks = self.max_chunks
                     commit_batch = self.commit_batch
                     
+                    print(f"🔧 DEBUG: Starting modified_main with {num_clusters} clusters, {max_chunks} max_chunks, {commit_batch} commit_batch")
+                    start_time = time.time()
+                    
                     import tantivy
                     custom_es = (
                         tantivy.TextAnalyzerBuilder(tokenizer=tantivy.Tokenizer.simple())
@@ -314,34 +398,88 @@ class HierarchicalBM25Indexer:
                         .filter(tantivy.Filter.stemmer("english"))
                         .build()
                     )
+                    print(f"🔧 DEBUG: Created custom analyzer in {time.time() - start_time:.2f}s")
 
+                    # DEBUG: Time the select_chunks step
+                    select_start = time.time()
+                    print(f"🔧 DEBUG: Calling select_chunks({parquet_directory}, {num_clusters * 10})")
                     chunks = cached_ingest.select_chunks(parquet_directory, num_clusters * 10)
-                    filtered_chunks = [" ".join(custom_es.analyze(chunk)) for chunk in chunks]
+                    select_time = time.time() - select_start
+                    print(f"🔧 DEBUG: select_chunks completed in {select_time:.2f}s, got {len(chunks)} chunks")
+                    
+                    # DEBUG: Time the filtering step
+                    filter_start = time.time()
+                    print(f"🔧 DEBUG: Starting text analysis/filtering of {len(chunks)} chunks...")
+                    filtered_chunks = []
+                    for i, chunk in enumerate(chunks):
+                        if i % 1000 == 0:
+                            print(f"🔧 DEBUG: Processed {i}/{len(chunks)} chunks for filtering")
+                        filtered_chunks.append(" ".join(custom_es.analyze(chunk)))
+                    filter_time = time.time() - filter_start
+                    print(f"🔧 DEBUG: Text filtering completed in {filter_time:.2f}s")
+                    
+                    # DEBUG: Time the clustering step
+                    cluster_start = time.time()
+                    print(f"🔧 DEBUG: Starting create_clusters with {len(filtered_chunks)} filtered chunks...")
                     kmeans, vectorizer = cached_ingest.create_clusters(filtered_chunks, num_clusters, custom_es)
+                    cluster_time = time.time() - cluster_start
+                    print(f"🔧 DEBUG: create_clusters completed in {cluster_time:.2f}s")
+                    
+                    total_setup_time = time.time() - start_time
+                    print(f"🔧 DEBUG: Total setup time: {total_setup_time:.2f}s (select: {select_time:.2f}s, filter: {filter_time:.2f}s, cluster: {cluster_time:.2f}s)")
 
                     chunk_dict = {}
                     query_dict = {}
                     did_dict = {}
                     writers = {}
 
+                    print(f"🔧 DEBUG: Starting main processing loop...")
+                    processing_start = time.time()
+                    
                     batch_futures = []
+                    chunk_count = 0
+                    
+                    print(f"🔧 DEBUG: Reading chunks from parquet directory: {parquet_directory}")
                     for ix, (chunk, query) in enumerate(cached_ingest.read_chunks_from_parquet(parquet_directory)):
                         if ix >= max_chunks:
+                            print(f"🔧 DEBUG: Reached max_chunks limit ({max_chunks}), breaking")
                             break
 
                         batch_futures.append((ix, cached_ingest.ensure_utf8(chunk), query))
+                        chunk_count += 1
+                        
+                        # Progress every 50k chunks
+                        if ix % 50000 == 0:
+                            print(f"🔧 DEBUG: Read {ix} chunks, batch size: {len(batch_futures)}")
 
                         if len(batch_futures) >= commit_batch:
-                            start = time.time()
+                            print(f"🔧 DEBUG: Processing batch of {len(batch_futures)} chunks at chunk {ix}")
+                            batch_start = time.time()
+                            
+                            # Step 1: Extract chunk list
+                            extract_start = time.time()
                             chunk_list = [chunk for _, chunk, _ in batch_futures]
+                            extract_time = time.time() - extract_start
+                            
+                            # Step 2: Process chunks (THE SLOW PART)
+                            process_start = time.time()
+                            print(f"🔧 DEBUG: Calling process_chunks with {len(chunk_list)} chunks...")
                             c_ids = cached_ingest.process_chunks(chunk_list, vectorizer, kmeans, custom_es)
+                            process_time = time.time() - process_start
+                            print(f"🔧 DEBUG: process_chunks completed in {process_time:.2f}s")
 
+                            # Step 3: Sort results
+                            sort_start = time.time()
                             sorted_pairs = sorted(zip(c_ids, batch_futures), key=lambda x: x[0])
                             sorted_c_ids, sorted_futures = zip(*sorted_pairs)
                             c_ids = list(sorted_c_ids)
                             batch_futures = list(sorted_futures)
+                            sort_time = time.time() - sort_start
 
                             mid = time.time()
+                            
+                            # Step 4: Group by cluster
+                            group_start = time.time()
                             for (ix_val, chunk_val, q_val), centroid_idx in zip(batch_futures, c_ids):
                                 if centroid_idx not in chunk_dict:
                                     chunk_dict[centroid_idx] = []
@@ -351,7 +489,10 @@ class HierarchicalBM25Indexer:
                                 chunk_dict[centroid_idx].append(chunk_val)  
                                 did_dict[centroid_idx].append(ix_val)
                                 query_dict[centroid_idx].append(q_val)
+                            group_time = time.time() - group_start
 
+                            # Step 5: Index documents
+                            index_start = time.time()
                             for idx in list(chunk_dict.keys()):
                                 if idx not in writers:
                                     if len(writers) > 150:
@@ -376,13 +517,14 @@ class HierarchicalBM25Indexer:
                                     doc.add_integer("doc_id", doc_id)
                                     writers[idx].add_document(doc)
                                     if doc_id % 1000000 == 0:
-                                        print("Committing writers")
+                                        print("🔧 DEBUG: Committing writers at doc_id", doc_id)
                                         for i in writers:
                                             writers[i].commit()
 
                                 del chunk_dict[idx]
                                 del did_dict[idx]  
                                 del query_dict[idx]
+                            index_time = time.time() - index_start
 
                             chunk_dict.clear()
                             did_dict.clear()
@@ -390,13 +532,25 @@ class HierarchicalBM25Indexer:
                             batch_futures = []
 
                             end = time.time()
-                            print(f"[{ix}] processed in {mid - start: .3f}s, ingested in {end - mid: .3f}s")
+                            total_batch_time = end - batch_start
+                            print(f"🔧 DEBUG: Batch {ix} timing breakdown:")
+                            print(f"  📊 Extract: {extract_time:.2f}s")
+                            print(f"  📊 Process: {process_time:.2f}s")  
+                            print(f"  📊 Sort: {sort_time:.2f}s")
+                            print(f"  📊 Group: {group_time:.2f}s")
+                            print(f"  📊 Index: {index_time:.2f}s")
+                            print(f"  📊 Total: {total_batch_time:.2f}s")
+                            print(f"[{ix}] processed in {mid - batch_start: .3f}s, ingested in {end - mid: .3f}s")
+                    
+                    total_processing_time = time.time() - processing_start
+                    print(f"🔧 DEBUG: Total processing completed in {total_processing_time:.2f}s for {chunk_count} chunks")
                 
                 # Call the modified main
                 modified_main()
                 
-                # Restore original function
+                # Restore original functions
                 cached_ingest.main = original_main
+                cached_ingest.create_clusters = original_create_clusters
                 
             finally:
                 # Cleanup

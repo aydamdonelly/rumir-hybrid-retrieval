@@ -611,7 +611,7 @@ class RUMIREvaluator:
         start_time = time.time()
         
         # Use same search kwargs but without token importance (we don't need it twice)
-        enhanced_search_kwargs = {k: v for k, v in search_kwargs.items() if k != "include_token_importances"}
+        enhanced_search_kwargs = {k: v for k, v in search_kwargs_no_tokens.items() if k != "include_token_importances"}
         enhanced_results = retriever.search_from_dict(enhanced_queries, top_k=top_k, **enhanced_search_kwargs)
         enhanced_time = time.time() - start_time
         

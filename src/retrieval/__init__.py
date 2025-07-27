@@ -2,7 +2,7 @@
 from .unified_retriever import UnifiedRetriever
 from .retriever_factory import RetrieverFactory
 from .new_registry import simple_registry, get_retriever, list_available_retrievers
-from .components import BM25Component, SemanticComponent, HierarchicalBM25Component
+from .components import BM25Component, SemanticComponent
 from .fusion_strategies import (
     RRFFusionStrategy, 
     WeightedFusionStrategy,
@@ -22,9 +22,8 @@ from .basic_bm25_retriever import BM25Retriever
 from .semantic_retriever import SemanticRetriever  
 from .fusion_retriever import RRFRetriever
 from .weighted_fusion_retriever import WeightedFusionRetriever
-from .reranked_retriever import RerankedRetriever
+from .reranked_retriever import RerankedRetriever, BM25RerankedRetriever
 from .ce_score_fusion_retriever import CEScoreFusionRetriever
-from .hierarchical_bm25_retriever import HierarchicalBM25Retriever
 from .configurable_rrf_ce_retriever import ConfigurableRRFCERetriever
 from .consensus_retriever import ConsensusRetriever
 from .registry import retriever_registry, register_retriever
@@ -40,7 +39,6 @@ __all__ = [
     'list_available_retrievers',
     'BM25Component',
     'SemanticComponent', 
-    'HierarchicalBM25Component',
     'RRFFusionStrategy',
     'WeightedFusionStrategy',
     'SimpleMaxFusionStrategy',
@@ -57,8 +55,8 @@ __all__ = [
     'RRFRetriever', 
     'WeightedFusionRetriever',
     'RerankedRetriever',
+    'BM25RerankedRetriever',
     'CEScoreFusionRetriever',
-    'HierarchicalBM25Retriever',
     'ConfigurableRRFCERetriever',
     'ConsensusRetriever',
     'retriever_registry',

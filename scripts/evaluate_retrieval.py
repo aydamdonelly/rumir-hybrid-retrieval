@@ -20,7 +20,7 @@ Available Retrievers:
     - weighted_fusion_semantic_heavy: 0.3/0.7 weights (favors semantic) with min-max normalization
     
     Cross-Encoder Reranking Methods:
-    - bm25_reranked: BM25 results reranked by cross-encoder
+    - bm25_reranked: BM25 results reranked by cross-encoder (retrieves 2*k before reranking)
     - semantic_reranked: Semantic results reranked by cross-encoder
     - rrf_reranked: RRF results reranked by cross-encoder
     
@@ -39,6 +39,24 @@ Vector Index Types:
     - IVFPQ: FAISS approximate search (inverted file + PQ) for large scale
     - LanceDB: LanceDB ANN index (cosine), shared backend with BM25 tables
     
+Dual Evaluation Mode (--show-tokens):
+    When --show-tokens is enabled, reranked methods (bm25_reranked, semantic_reranked, etc.) 
+    are evaluated twice for each query:
+    
+    1. Original Query Evaluation: Standard retrieval with the original query
+    2. Token-Enhanced Evaluation: Extracts the top 3 most important tokens from cross-encoder 
+       attention analysis of the top result and adds them to the query for re-retrieval
+    
+    The system then compares metrics between original and enhanced queries, showing:
+    - Original metrics
+    - Enhanced metrics  
+    - Delta (Δ) metrics (Enhanced - Original)
+    - Percentage improvements/degradations
+    - Query enhancement statistics (success rate, tokens added, examples)
+    
+    This helps analyze whether query expansion using cross-encoder token importance 
+    can improve retrieval performance.
+
 Default Behavior:
     - Semantic methods: Use default index type from config (can specify semantic_flatl2/semantic_ivfpq explicitly)
     - Cross-encoder methods: Use MiniLM by default (can specify --minilm-only or provide NVIDIA API key)
@@ -60,6 +78,9 @@ Usage:
     # Single query comparison
     python scripts/evaluate_retrieval.py --datasets trec-covid --query "covid vaccine effectiveness" --compare-only
     
+    # Dual evaluation with token-enhanced queries (compares original vs enhanced)
+    python scripts/evaluate_retrieval.py --datasets scidocs --retrievers bm25_reranked semantic_reranked --max-queries 10 --show-tokens --minilm-only
+    
     # Force all methods to use specific index type
     python scripts/evaluate_retrieval.py --datasets scifact --max-queries 50 --index-type LanceDB
     
@@ -71,6 +92,7 @@ import argparse
 import sys
 import os
 from pathlib import Path
+from typing import Dict, List, Any
 
 # Add project root to path
 project_root = Path(__file__).parent.parent
@@ -85,6 +107,7 @@ from src.utils import setup_logging
 # This bypasses any potential import caching or environment issues.
 from src.retrieval import (
     RerankedRetriever,
+    BM25RerankedRetriever,
     BM25Retriever,
     SemanticRetriever,
     RRFRetriever,
@@ -93,10 +116,10 @@ from src.retrieval import (
 if "bm25_reranked" not in retriever_registry._retrievers:
     retriever_registry.register(
         name="bm25_reranked",
-        retriever_class=lambda dataset_name, **kwargs: RerankedRetriever(
+        retriever_class=lambda dataset_name, **kwargs: BM25RerankedRetriever(
             base_retriever=BM25Retriever(dataset_name), **kwargs
         ),
-        description="BM25 results reranked by cross-encoder",
+        description="BM25 results reranked by cross-encoder (retrieves 2*k for reranking)",
         category="neural",
         dependencies=["bm25_index"],
     )
@@ -133,6 +156,9 @@ if "rrf_reranked" not in retriever_registry._retrievers:
 NVIDIA_API_KEY = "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"
 
 
+
+
+
 def main():
     parser = argparse.ArgumentParser(description="Comprehensive RUMIR retrieval evaluation")
     parser.add_argument("--datasets", nargs="+", required=True,
@@ -155,6 +181,8 @@ def main():
                        help="NVIDIA API key (overrides default)")
     parser.add_argument("--minilm-only", action="store_true",
                        help="Use only MiniLM cross-encoder (no NVIDIA API)")
+    parser.add_argument("--show-tokens", action="store_true",
+                       help="Enable dual evaluation: run each reranked method twice (original query vs query enhanced with top 3 cross-encoder important tokens), compare metrics and show deltas")
     
     # FAISS index options
     parser.add_argument("--index-type", type=str,
@@ -219,6 +247,24 @@ def main():
     # Determine cross-encoder usage
     use_cross_encoders = not args.no_cross_encoders
     
+    # Validate show-tokens requirements
+    if args.show_tokens:
+        if args.no_cross_encoders:
+            print("❌ Error: --show-tokens requires cross-encoders (cannot use with --no-cross-encoders)")
+            return 1
+        if not args.minilm_only and not nvidia_api_key:
+            print("⚠️  Warning: --show-tokens works best with MiniLM. Consider using --minilm-only for dual evaluation.")
+        
+        # Check if any reranked methods are being evaluated
+        reranked_methods = ["bm25_reranked", "semantic_reranked", "rrf_reranked"]
+        if args.retrievers:
+            has_reranked = any(method in args.retrievers for method in reranked_methods)
+            if not has_reranked:
+                print("⚠️  Warning: --show-tokens only affects reranked methods (bm25_reranked, semantic_reranked, rrf_reranked)")
+                print("    Consider adding one of these methods for dual evaluation.")
+        
+        print("🔄 Dual evaluation mode enabled: Each reranked method will be tested with original AND token-enhanced queries")
+    
     # Handle LanceDB-only mode
     if args.lancedb_only:
         args.index_type = "LanceDB"
@@ -244,6 +290,8 @@ def main():
     if use_cross_encoders:
         print(f"  - NVIDIA API: {'✓' if nvidia_api_key else '✗'}")
         print(f"  - MiniLM local: ✓")
+        if args.show_tokens:
+            print(f"  - Dual evaluation: ✓ (Original vs Token-Enhanced queries)")
     if args.index_type:
         print(f"Vector index type: {args.index_type}")
     if args.nprobes:
@@ -259,7 +307,8 @@ def main():
             use_cross_encoders=use_cross_encoders,
             faiss_index_type=args.index_type,
             output_dir=args.output_dir,
-            nprobe_override=args.nprobes
+            nprobe_override=args.nprobes,
+            show_tokens=args.show_tokens
         )
         
         if args.compare_only:
@@ -276,7 +325,8 @@ def main():
                 query=args.query,
                 dataset_name=query_dataset,
                 top_k=args.top_k,
-                display_results=True
+                display_results=True,
+                show_tokens=args.show_tokens
             )
             
         else:
@@ -291,7 +341,8 @@ def main():
                     query=args.query,
                     dataset_name=query_dataset,
                     top_k=10,  # Smaller for display
-                    display_results=True
+                    display_results=True,
+                    show_tokens=args.show_tokens
                 )
             
             # Run full evaluation

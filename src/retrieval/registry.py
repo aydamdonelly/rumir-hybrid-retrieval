@@ -115,18 +115,7 @@ class RetrieverRegistry:
         
         for dep in dependencies:
             # Check if dependency exists (simplified check)
-            if "hbm25_index" in dep.lower():
-                # Check Hierarchical BM25 indices
-                try:
-                    from ..indexing import HierarchicalBM25Indexer
-                    indexer = HierarchicalBM25Indexer(dataset_name=dataset_name)
-                    index_info = indexer.get_index_info(dataset_name)
-                    status[dep] = "error" not in index_info
-                    logger.debug(f"Hierarchical BM25 dependency check for {dataset_name}: {status[dep]}")
-                except Exception as e:
-                    logger.debug(f"Hierarchical BM25 dependency check failed: {e}")
-                    status[dep] = False
-            elif "bm25" in dep.lower():
+            if "bm25" in dep.lower():
                 # Check BM25 indices (LanceDB tables)
                 try:
                     from ..indexing import BM25Indexer
@@ -288,9 +277,8 @@ def register_default_retrievers():
     from .semantic_retriever import SemanticRetriever
     from .fusion_retriever import RRFRetriever
     from .weighted_fusion_retriever import WeightedFusionRetriever
-    from .reranked_retriever import RerankedRetriever
+    from .reranked_retriever import RerankedRetriever, BM25RerankedRetriever
     from .ce_score_fusion_retriever import CEScoreFusionRetriever
-    from .hierarchical_bm25_retriever import HierarchicalBM25Retriever
     from .configurable_rrf_ce_retriever import ConfigurableRRFCERetriever
     from .consensus_retriever import ConsensusRetriever
     
@@ -386,10 +374,10 @@ def register_default_retrievers():
     # Cross-Encoder Reranked Methods
     retriever_registry.register(
         name="bm25_reranked",
-        retriever_class=lambda dataset_name, **kwargs: RerankedRetriever(
+        retriever_class=lambda dataset_name, **kwargs: BM25RerankedRetriever(
             base_retriever=BM25Retriever(dataset_name), **kwargs
         ),
-        description="BM25 results reranked by cross-encoder",
+        description="BM25 results reranked by cross-encoder (retrieves 2*k for reranking)",
         category="neural",
         dependencies=["bm25_index"]
     )
@@ -453,15 +441,6 @@ def register_default_retrievers():
     )
     
     
-    
-
-    retriever_registry.register(
-        name="hbm25",
-        retriever_class=HierarchicalBM25Retriever,
-        description="Hierarchical BM25 using the external lexical search system",
-        category="lexical",
-        dependencies=["hbm25_index"] # This is a logical dependency
-    )
     
     # Consensus Retriever - prioritizes overlapping chunks
     retriever_registry.register(

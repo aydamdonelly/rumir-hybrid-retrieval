@@ -85,6 +85,7 @@ class RerankedRetriever(BaseRetriever):
         try:
             # Get results from base retriever - use specified top_k by default
             rerank_k = kwargs.pop("rerank_k", top_k)  # Default: same as top_k
+            include_token_importances = kwargs.pop("include_token_importances", False)
             
             logger.info(f"Reranking: Getting top-{rerank_k} from {self.base_retriever_type}, returning top-{top_k}")
             
@@ -96,7 +97,9 @@ class RerankedRetriever(BaseRetriever):
             
             # Add cross-encoder scores
             logger.debug("Adding cross-encoder scores for reranking...")
-            scored_results = self.ce_evaluator.score_all_results(query, base_results)
+            scored_results = self.ce_evaluator.score_all_results(
+                query, base_results, include_token_importances=include_token_importances
+            )
             
             # Rerank by cross-encoder scores
             reranked_results = self._rerank_by_ce_scores(scored_results, self.ce_model)
@@ -218,4 +221,71 @@ class RerankedRetriever(BaseRetriever):
                 "reranking_model": self.ce_model,
                 "preserves_base_features": True
             }
-        } 
+        }
+
+
+class BM25RerankedRetriever(RerankedRetriever):
+    """
+    BM25 reranked retriever that automatically retrieves 2*k documents before reranking.
+    """
+    
+    def search(self, 
+               query: str, 
+               top_k: int = None,
+               **kwargs) -> List[Dict[str, Any]]:
+        """
+        Search using BM25 retriever with 2*k retrieval before reranking.
+        
+        Args:
+            query: Search query
+            top_k: Final number of results after reranking
+            **kwargs: Additional parameters passed to base retriever
+            
+        Returns:
+            List of reranked search results
+        """
+        if top_k is None:
+            top_k = RETRIEVAL_CONFIG.get("default_top_k", 10)
+        
+        # Automatically set rerank_k to 2*top_k if not explicitly provided
+        if "rerank_k" not in kwargs:
+            kwargs["rerank_k"] = top_k * 2
+            logger.info(f"BM25 Reranked: Auto-setting rerank_k to {kwargs['rerank_k']} (2*{top_k})")
+        
+        # Call parent search method
+        return super().search(query, top_k=top_k, **kwargs)
+    
+    def search_from_dict(self, 
+                        queries: Dict[str, str], 
+                        top_k: int = 10,
+                        **kwargs) -> Dict[str, List[Dict[str, Any]]]:
+        """
+        Search from BEIR-style query dictionary with reranking and 2*k retrieval.
+        
+        Args:
+            queries: Dict mapping query_id to query_text
+            top_k: Number of results per query
+            **kwargs: Additional parameters
+            
+        Returns:
+            Dict mapping query_id to reranked result list
+        """
+        # Automatically set rerank_k to 2*top_k if not explicitly provided
+        if "rerank_k" not in kwargs:
+            kwargs["rerank_k"] = top_k * 2
+            logger.info(f"BM25 Reranked (batch): Auto-setting rerank_k to {kwargs['rerank_k']} (2*{top_k})")
+        
+        # Call parent method
+        return super().search_from_dict(queries, top_k=top_k, **kwargs)
+    
+    def get_retriever_info(self) -> Dict[str, Any]:
+        """
+        Get information about this BM25 reranked retriever.
+        
+        Returns:
+            Retriever metadata
+        """
+        base_info = super().get_retriever_info()
+        base_info["features"]["auto_2x_retrieval"] = True
+        base_info["description"] = "BM25 with cross-encoder reranking (automatically retrieves 2*k documents)"
+        return base_info 

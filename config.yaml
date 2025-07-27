@@ -78,7 +78,7 @@ embeddings:
   
   # Processing settings
   batch_size: 32
-  device: "auto"  # auto, cpu, cuda
+  device: "auto"  # auto, cpu, cuda, mps (Metal Performance Shaders for Apple Silicon)
   
   # Caching settings
   cache:
@@ -175,11 +175,6 @@ retrieval:
       default_top_k: 100
       index_type: "LanceDB"  # LanceDB, FlatL2, IVFPQ
       nprobe: 128
-      
-    hierarchical_bm25:
-      enabled: true
-      default_top_k: 100
-      clustering_enabled: true
   
   # Fusion strategies
   fusion:

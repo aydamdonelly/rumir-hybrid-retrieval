@@ -35,7 +35,8 @@ class RUMIREvaluator:
                  use_cross_encoders: bool = True,
                  faiss_index_type: str = None,
                  output_dir: Path = None,
-                 nprobe_override: int = None):
+                 nprobe_override: int = None,
+                 show_tokens: bool = False):
         """
         Initialize RUMIR evaluator.
         
@@ -47,6 +48,7 @@ class RUMIREvaluator:
             faiss_index_type: Type of FAISS index to use ("FlatL2" or "IVFPQ", default from config)
             output_dir: Directory to save evaluation results
             nprobe_override: Optional runtime override for IVFPQ nprobe
+            show_tokens: Whether to include token importance in results (requires MiniLM)
         """
         # Handle single dataset vs multiple datasets
         if isinstance(dataset_names, str):
@@ -56,6 +58,7 @@ class RUMIREvaluator:
             
         self.use_cross_encoders = use_cross_encoders
         self.faiss_index_type = faiss_index_type
+        self.show_tokens = show_tokens
         
         # Apply runtime override for IVFPQ nprobe if provided
         if nprobe_override is not None:
@@ -109,6 +112,8 @@ class RUMIREvaluator:
         logger.info(f"Retrievers: {self.retriever_names}")
         logger.info(f"Output directory: {self.output_dir}")
         logger.info(f"Cross-encoders enabled: {use_cross_encoders}")
+        if self.show_tokens:
+            logger.info(f"Token importance enabled: will include token analysis in JSON results for reranked methods")
         
         # Log initial memory usage
         self._log_memory_usage("Evaluator initialization")
@@ -478,32 +483,68 @@ class RUMIREvaluator:
         for method_name, retriever in retrievers.items():
             logger.info(f"Evaluating {method_name} on {dataset_name}...")
             
-            # Get retrieval results
-            results, timing_stats = self._evaluate_method(
-                retriever, evaluation_queries, top_k, method_name=method_name
-            )
-            
-            # Only add cross-encoder scores to methods that actually need them
-            if (self.use_cross_encoders and self.cross_encoder_evaluator and 
-                self._method_needs_cross_encoder(method_name)):
-                logger.info(f"Adding cross-encoder scores for {method_name} (CE-dependent method)...")
-                results = self._add_cross_encoder_scores(
-                    evaluation_queries, results
+            # Check if this method supports token-based query enhancement
+            if self.show_tokens and ("reranked" in method_name or "ce" in method_name):
+                # Run dual evaluation: original vs enhanced queries
+                logger.info(f"Running dual evaluation (original vs token-enhanced) for {method_name}")
+                dual_results = self._evaluate_method_with_token_enhancement(
+                    retriever, evaluation_queries, top_k, method_name=method_name
                 )
                 
-                # Compute separate cross-encoder statistics
-                cross_encoder_stats[method_name] = self.cross_encoder_evaluator.compute_separate_scores(results)
-            elif not self._method_needs_cross_encoder(method_name):
-                logger.info(f"Skipping cross-encoder for {method_name} (not CE-dependent, eval speed boost)")
-            
-            # Compute IR metrics
-            metrics = IRMetrics.compute_all_metrics(qrels, results, k_values)
-            metrics.update(timing_stats)
-            
-            method_results[method_name] = results
-            method_metrics[method_name] = metrics
-            
-            logger.info(f"Completed {method_name} on {dataset_name}: {metrics.get('total_time', 0):.2f}s")
+                # Store both original and enhanced results
+                method_results[f"{method_name}_original"] = dual_results["original_results"]
+                method_results[f"{method_name}_enhanced"] = dual_results["enhanced_results"]
+                
+                # Compute metrics for both
+                original_metrics = IRMetrics.compute_all_metrics(qrels, dual_results["original_results"], k_values)
+                enhanced_metrics = IRMetrics.compute_all_metrics(qrels, dual_results["enhanced_results"], k_values)
+                
+                # Add timing stats
+                original_metrics.update(dual_results["original_timing"])
+                enhanced_metrics.update(dual_results["enhanced_timing"])
+                
+                # Compute delta metrics
+                delta_metrics = self._compute_delta_metrics(original_metrics, enhanced_metrics, k_values)
+                
+                method_metrics[f"{method_name}_original"] = original_metrics
+                method_metrics[f"{method_name}_enhanced"] = enhanced_metrics
+                method_metrics[f"{method_name}_delta"] = delta_metrics
+                
+                # Add enhancement statistics
+                method_metrics[f"{method_name}_enhancement_stats"] = dual_results["enhancement_stats"]
+                
+                logger.info(f"Completed dual evaluation for {method_name}")
+                logger.info(f"  Original: {original_metrics.get('total_time', 0):.2f}s")
+                logger.info(f"  Enhanced: {enhanced_metrics.get('total_time', 0):.2f}s")
+                logger.info(f"  Enhanced queries: {dual_results['enhancement_stats']['successful_enhancements']}/{len(evaluation_queries)}")
+                
+            else:
+                # Standard single evaluation
+                results, timing_stats = self._evaluate_method(
+                    retriever, evaluation_queries, top_k, method_name=method_name
+                )
+                
+                # Only add cross-encoder scores to methods that actually need them
+                if (self.use_cross_encoders and self.cross_encoder_evaluator and 
+                    self._method_needs_cross_encoder(method_name)):
+                    logger.info(f"Adding cross-encoder scores for {method_name} (CE-dependent method)...")
+                    results = self._add_cross_encoder_scores(
+                        evaluation_queries, results
+                    )
+                    
+                    # Compute separate cross-encoder statistics
+                    cross_encoder_stats[method_name] = self.cross_encoder_evaluator.compute_separate_scores(results)
+                elif not self._method_needs_cross_encoder(method_name):
+                    logger.info(f"Skipping cross-encoder for {method_name} (not CE-dependent, eval speed boost)")
+                
+                # Compute IR metrics
+                metrics = IRMetrics.compute_all_metrics(qrels, results, k_values)
+                metrics.update(timing_stats)
+                
+                method_results[method_name] = results
+                method_metrics[method_name] = metrics
+                
+                logger.info(f"Completed {method_name} on {dataset_name}: {metrics.get('total_time', 0):.2f}s")
         
         return {
             "dataset": dataset_name,
@@ -520,6 +561,213 @@ class RUMIREvaluator:
             }
         }
     
+    def _evaluate_method_with_token_enhancement(self, 
+                                           retriever: Any, 
+                                           queries: Dict[str, str], 
+                                           top_k: int,
+                                           method_name: str) -> Dict[str, Any]:
+        """
+        Evaluate a method twice: once with original queries, once with token-enhanced queries.
+        
+        Args:
+            retriever: Retrieval method instance
+            queries: Dictionary of query_id -> query_text
+            top_k: Number of results to retrieve
+            method_name: Name of the retrieval method
+            
+        Returns:
+            Dictionary with original results, enhanced results, timing, and enhancement stats
+        """
+        logger.info(f"Starting dual evaluation for {method_name}")
+        
+        # Step 1: Run original queries with token importance analysis
+        logger.info(f"Step 1: Running original queries with token importance analysis...")
+        start_time = time.time()
+        
+        # Get results from original queries with token importance
+        search_kwargs = {"include_token_importances": True}
+        if method_name == "semantic_reranked":
+            search_kwargs["rerank_k"] = top_k * 2
+        elif method_name == "bm25_reranked":
+            search_kwargs["rerank_k"] = top_k * 2
+            
+        original_results = retriever.search_from_dict(queries, top_k=top_k, **search_kwargs)
+        original_time = time.time() - start_time
+        
+        # Step 2: Extract important tokens and create enhanced queries
+        logger.info(f"Step 2: Extracting important tokens and creating enhanced queries...")
+        enhanced_queries, enhancement_stats = self._create_enhanced_queries(queries, original_results)
+        
+        # Step 3: Run enhanced queries
+        logger.info(f"Step 3: Running enhanced queries...")
+        start_time = time.time()
+        
+        # Use same search kwargs but without token importance (we don't need it twice)
+        enhanced_search_kwargs = {k: v for k, v in search_kwargs.items() if k != "include_token_importances"}
+        enhanced_results = retriever.search_from_dict(enhanced_queries, top_k=top_k, **enhanced_search_kwargs)
+        enhanced_time = time.time() - start_time
+        
+        return {
+            "original_results": original_results,
+            "enhanced_results": enhanced_results,
+            "original_timing": {
+                "total_time": original_time,
+                "avg_time_per_query": original_time / len(queries),
+                "queries_per_second": len(queries) / original_time
+            },
+            "enhanced_timing": {
+                "total_time": enhanced_time,
+                "avg_time_per_query": enhanced_time / len(enhanced_queries),
+                "queries_per_second": len(enhanced_queries) / enhanced_time
+            },
+            "enhancement_stats": enhancement_stats,
+            "enhanced_queries": enhanced_queries
+        }
+    
+    def _create_enhanced_queries(self, 
+                                original_queries: Dict[str, str], 
+                                results: Dict[str, List[Dict[str, Any]]]) -> tuple:
+        """
+        Create enhanced queries by adding top 3 most important tokens from cross-encoder analysis.
+        
+        Args:
+            original_queries: Original query dictionary
+            results: Results with token importance data
+            
+        Returns:
+            Tuple of (enhanced_queries_dict, enhancement_stats)
+        """
+        enhanced_queries = {}
+        enhancement_stats = {
+            "total_queries": len(original_queries),
+            "successful_enhancements": 0,
+            "failed_enhancements": 0,
+            "average_tokens_added": 0,
+            "enhancement_examples": []
+        }
+        
+        total_tokens_added = 0
+        
+        for query_id, original_query in original_queries.items():
+            try:
+                # Get the top result's token importance data
+                query_results = results.get(query_id, [])
+                if not query_results:
+                    enhanced_queries[query_id] = original_query
+                    enhancement_stats["failed_enhancements"] += 1
+                    continue
+                
+                # Extract tokens from the top result
+                top_result = query_results[0]
+                if "minilm_token_importance" not in top_result:
+                    enhanced_queries[query_id] = original_query
+                    enhancement_stats["failed_enhancements"] += 1
+                    continue
+                
+                token_data = top_result["minilm_token_importance"]
+                
+                # Get top 3 most important text tokens (from the retrieved passage)
+                tokens_text = token_data.get("tokens_text", [])
+                importances_text = token_data.get("importances_text", [])
+                
+                if not tokens_text or not importances_text:
+                    enhanced_queries[query_id] = original_query
+                    enhancement_stats["failed_enhancements"] += 1
+                    continue
+                
+                # Sort tokens by importance and get top 3
+                token_importance_pairs = list(zip(tokens_text, importances_text))
+                token_importance_pairs.sort(key=lambda x: x[1], reverse=True)
+                
+                # Get top 3 unique tokens (filter out special tokens and duplicates)
+                top_tokens = []
+                seen_tokens = set()
+                for token, importance in token_importance_pairs:
+                    if (len(top_tokens) < 15 and 
+                        token not in seen_tokens and 
+                        len(token) > 1 and  # Skip single characters
+                        not token.startswith('[') and  # Skip special tokens
+                        token.lower() not in original_query.lower()):  # Skip tokens already in query
+                        top_tokens.append(token)
+                        seen_tokens.add(token)
+                
+                if top_tokens:
+                    # Create enhanced query by adding the important tokens
+                    enhanced_query = f"{original_query} {' '.join(top_tokens)}"
+                    enhanced_queries[query_id] = enhanced_query
+                    enhancement_stats["successful_enhancements"] += 1
+                    total_tokens_added += len(top_tokens)
+                    
+                    # Store example for reporting (limit to first 5)
+                    if len(enhancement_stats["enhancement_examples"]) < 5:
+                        enhancement_stats["enhancement_examples"].append({
+                            "query_id": query_id,
+                            "original_query": original_query,
+                            "enhanced_query": enhanced_query,
+                            "added_tokens": top_tokens,
+                            "token_importances": [imp for tok, imp in token_importance_pairs[:len(top_tokens)]]
+                        })
+                else:
+                    enhanced_queries[query_id] = original_query
+                    enhancement_stats["failed_enhancements"] += 1
+                    
+            except Exception as e:
+                logger.warning(f"Failed to enhance query {query_id}: {e}")
+                enhanced_queries[query_id] = original_query
+                enhancement_stats["failed_enhancements"] += 1
+        
+        # Calculate average tokens added
+        if enhancement_stats["successful_enhancements"] > 0:
+            enhancement_stats["average_tokens_added"] = total_tokens_added / enhancement_stats["successful_enhancements"]
+        
+        logger.info(f"Query enhancement complete:")
+        logger.info(f"  Successful: {enhancement_stats['successful_enhancements']}/{enhancement_stats['total_queries']}")
+        logger.info(f"  Average tokens added: {enhancement_stats['average_tokens_added']:.1f}")
+        
+        return enhanced_queries, enhancement_stats
+    
+    def _compute_delta_metrics(self, 
+                             original_metrics: Dict[str, float], 
+                             enhanced_metrics: Dict[str, float], 
+                             k_values: List[int]) -> Dict[str, float]:
+        """
+        Compute delta (difference) between enhanced and original metrics.
+        
+        Args:
+            original_metrics: Metrics from original queries
+            enhanced_metrics: Metrics from enhanced queries
+            k_values: K values for metrics
+            
+        Returns:
+            Dictionary of delta metrics (enhanced - original)
+        """
+        delta_metrics = {}
+        
+        # Calculate deltas for standard IR metrics
+        for metric_type in ["Precision", "Recall", "MRR", "NDCG"]:
+            for k in k_values:
+                metric_key = f"{metric_type}@{k}"
+                if metric_key in original_metrics and metric_key in enhanced_metrics:
+                    delta = enhanced_metrics[metric_key] - original_metrics[metric_key]
+                    delta_metrics[f"Δ{metric_key}"] = delta
+        
+        # Calculate deltas for dual recall metrics if available
+        for k in k_values:
+            for recall_type in ["Recall_Doc", "Recall_Chunk"]:
+                metric_key = f"{recall_type}@{k}"
+                if metric_key in original_metrics and metric_key in enhanced_metrics:
+                    delta = enhanced_metrics[metric_key] - original_metrics[metric_key]
+                    delta_metrics[f"Δ{metric_key}"] = delta
+        
+        # Calculate timing deltas
+        if "total_time" in original_metrics and "total_time" in enhanced_metrics:
+            delta_metrics["Δtotal_time"] = enhanced_metrics["total_time"] - original_metrics["total_time"]
+        
+        if "avg_time_per_query" in original_metrics and "avg_time_per_query" in enhanced_metrics:
+            delta_metrics["Δavg_time_per_query"] = enhanced_metrics["avg_time_per_query"] - original_metrics["avg_time_per_query"]
+        
+        return delta_metrics
+
     def _evaluate_method(self, 
                         retriever: Any, 
                         queries: Dict[str, str], 
@@ -544,6 +792,11 @@ class RUMIREvaluator:
         if method_name == "semantic_reranked":
             search_kwargs["rerank_k"] = top_k * 2
             logger.info(f"Using rerank_k={top_k * 2} for {method_name} (retrieving {top_k * 2}, reranking to {top_k})")
+        
+        # Add token importance if requested (only works with reranked methods that use cross-encoders)
+        if self.show_tokens and ("reranked" in method_name or "ce" in method_name):
+            search_kwargs["include_token_importances"] = True
+            logger.info(f"Including token importance data for {method_name}")
         
         # Get all results
         results = retriever.search_from_dict(queries, top_k=top_k, **search_kwargs)
@@ -609,7 +862,17 @@ class RUMIREvaluator:
             "rrf_after_reranking_semantic_heavy": "CE→RRF (100/1000)",
             "ce_score_fusion": "CE Score Fusion (100/100)",
             "ce_score_fusion_bm25_heavy": "CE Score Fusion (1000/100)",
-            "ce_score_fusion_semantic_heavy": "CE Score Fusion (100/1000)"
+            "ce_score_fusion_semantic_heavy": "CE Score Fusion (100/1000)",
+            # New dual evaluation variants
+            "bm25_reranked_original": "BM25 + CE (Original)",
+            "bm25_reranked_enhanced": "BM25 + CE (Enhanced)",
+            "bm25_reranked_delta": "BM25 + CE (Δ)",
+            "semantic_reranked_original": "Semantic + CE (Original)",
+            "semantic_reranked_enhanced": "Semantic + CE (Enhanced)",
+            "semantic_reranked_delta": "Semantic + CE (Δ)",
+            "rrf_reranked_original": "RRF + CE (Original)", 
+            "rrf_reranked_enhanced": "RRF + CE (Enhanced)",
+            "rrf_reranked_delta": "RRF + CE (Δ)"
         }
         
         summary_data = []
@@ -625,11 +888,22 @@ class RUMIREvaluator:
                     "top_k": dataset_results["top_k"],
                     "k_values": k_values
                 },
-                "methods": {}
+                "methods": {},
+                "dual_evaluation_enabled": self.show_tokens
             }
+            
+            # Add enhancement statistics if available
+            enhancement_stats_methods = {k: v for k, v in dataset_results["metrics"].items() 
+                                       if k.endswith("_enhancement_stats")}
+            if enhancement_stats_methods:
+                detailed_data[dataset_name]["enhancement_statistics"] = enhancement_stats_methods
             
             # For each method
             for method_name, metrics in dataset_results["metrics"].items():
+                # Skip enhancement stats (handled separately)
+                if method_name.endswith("_enhancement_stats"):
+                    continue
+                    
                 clean_method_name = method_name_mapping.get(method_name, method_name.title())
                 
                 # Create summary entry
@@ -637,52 +911,60 @@ class RUMIREvaluator:
                 
                 # Add IR metrics for the primary k value (use first k value specified by user)
                 primary_k = k_values[0]  # Use the first k value the user specified
-                for metric_type in ["Precision", "Recall", "MRR", "NDCG"]:
-                    metric_key = f"{metric_type}@{primary_k}"
-                    if metric_key in metrics:
-                        summary_entry[metric_key] = f"{metrics[metric_key]:.4f}"
+                
+                # Handle delta metrics differently
+                if method_name.endswith("_delta"):
+                    # For delta metrics, show the deltas directly
+                    for metric_type in ["Precision", "Recall", "MRR", "NDCG"]:
+                        delta_key = f"Δ{metric_type}@{primary_k}"
+                        if delta_key in metrics:
+                            delta_value = metrics[delta_key]
+                            # Format with + or - sign and color coding concept
+                            sign = "+" if delta_value >= 0 else ""
+                            summary_entry[f"Δ{metric_type}@{primary_k}"] = f"{sign}{delta_value:.4f}"
+                        else:
+                            summary_entry[f"Δ{metric_type}@{primary_k}"] = "0.0000"
+                    
+                    # Add timing delta
+                    delta_time_key = "Δavg_time_per_query"
+                    if delta_time_key in metrics:
+                        delta_time = metrics[delta_time_key] * 1000  # Convert to ms
+                        sign = "+" if delta_time >= 0 else ""
+                        summary_entry["Δ Avg. Time (ms)"] = f"{sign}{delta_time:.2f}"
                     else:
-                        summary_entry[metric_key] = "0.0000"
-                
-                # Add dual recall metrics if available
-                recall_doc_key = f"Recall_Doc@{primary_k}"
-                recall_chunk_key = f"Recall_Chunk@{primary_k}"
-                if recall_doc_key in metrics:
-                    summary_entry[recall_doc_key] = f"{metrics[recall_doc_key]:.4f}"
-                if recall_chunk_key in metrics:
-                    summary_entry[recall_chunk_key] = f"{metrics[recall_chunk_key]:.4f}"
-                
-                # Add timing
-                summary_entry["Avg. Time (ms)"] = f"{metrics.get('avg_time_per_query', 0) * 1000:.2f}"
-                
-                # Add cross-encoder scores
-                summary_entry["Judge Score"] = "0.0000"  # Placeholder for human judge scores
-                
-                ce_stats = dataset_results["cross_encoder_stats"].get(method_name, {})
-                
-                # MiniLM CE scores (what user calls "CE Score")
-                if "minilm" in ce_stats and "overall" in ce_stats["minilm"]:
-                    minilm_avg = ce_stats["minilm"]["overall"].get("avg_score", 0)
-                    minilm_std = ce_stats["minilm"]["overall"].get("std_score", 0)
-                    summary_entry["CE Score"] = f"{minilm_avg:.4f} ± {minilm_std:.4f}"
+                        summary_entry["Δ Avg. Time (ms)"] = "+0.00"
                 else:
-                    summary_entry["CE Score"] = "0.0000 ± 0.0000"
-                
-                # NVIDIA CE scores
-                if "nvidia" in ce_stats and "overall" in ce_stats["nvidia"]:
-                    nvidia_avg = ce_stats["nvidia"]["overall"].get("avg_score", 0)
-                    nvidia_std = ce_stats["nvidia"]["overall"].get("std_score", 0)
-                    summary_entry["NVIDIA Score"] = f"{nvidia_avg:.4f} ± {nvidia_std:.4f}"
-                else:
-                    summary_entry["NVIDIA Score"] = "0.0000 ± 0.0000"
+                    # Regular metrics
+                    for metric_type in ["Precision", "Recall", "MRR", "NDCG"]:
+                        metric_key = f"{metric_type}@{primary_k}"
+                        if metric_key in metrics:
+                            summary_entry[metric_key] = f"{metrics[metric_key]:.4f}"
+                        else:
+                            summary_entry[metric_key] = "0.0000"
+                    
+                    # Add dual recall metrics if available
+                    recall_doc_key = f"Recall_Doc@{primary_k}"
+                    recall_chunk_key = f"Recall_Chunk@{primary_k}"
+                    if recall_doc_key in metrics:
+                        summary_entry[recall_doc_key] = f"{metrics[recall_doc_key]:.4f}"
+                    if recall_chunk_key in metrics:
+                        summary_entry[recall_chunk_key] = f"{metrics[recall_chunk_key]:.4f}"
+                    
+                    # Add timing
+                    summary_entry["Avg. Time (ms)"] = f"{metrics.get('avg_time_per_query', 0) * 1000:.2f}"
+                    
+                    # Add cross-encoder scores placeholder
+                    summary_entry["Judge Score"] = "0.0000"  # Placeholder for human judge scores
+                    summary_entry["CE Score"] = "0.0000 ± 0.0000"  # Placeholder
+                    summary_entry["NVIDIA Score"] = "0.0000 ± 0.0000"  # Placeholder
                 
                 summary_data.append(summary_entry)
                 
-                # Create detailed entry (without cross-encoder stats to reduce file size)
+                # Create detailed entry
                 detailed_method = {
                     "method_name": clean_method_name,
                     "metrics": {metric: f"{score:.4f}" for metric, score in metrics.items() 
-                               if any(f"@{k_val}" in metric for k_val in k_values)},
+                               if any(f"@{k_val}" in metric or f"Δ" in metric for k_val in k_values)},
                     "timing": {
                         "total_time": metrics.get("total_time", 0),
                         "avg_time_per_query": metrics.get("avg_time_per_query", 0),
@@ -690,10 +972,14 @@ class RUMIREvaluator:
                     }
                 }
                 
+                # Add enhancement info for enhanced variants
+                if method_name.endswith("_enhanced"):
+                    base_method = method_name.replace("_enhanced", "")
+                    enhancement_stats_key = f"{base_method}_enhancement_stats"
+                    if enhancement_stats_key in dataset_results["metrics"]:
+                        detailed_method["enhancement_info"] = dataset_results["metrics"][enhancement_stats_key]
+                
                 detailed_data[dataset_name]["methods"][method_name] = detailed_method
-            
-            # Skip per-query details and cross-encoder stats to reduce file size - only keep metrics @ k values
-            # Cross-encoder scores are still available in the summary format
         
         return {
             "evaluation_date": datetime.now().isoformat(),
@@ -731,34 +1017,43 @@ class RUMIREvaluator:
         logger.info(f"Evaluation results saved:")
         logger.info(f"  Summary: {summary_file}")
         logger.info(f"  Detailed: {detailed_file}")
+        if self.show_tokens:
+            logger.info(f"  Token importance data included in detailed results for reranked methods")
     
     def _display_clean_summary(self, results: Dict[str, Any], k_values: List[int], ce_timing_stats: Dict[str, Any]):
         """Display clean evaluation summary."""
         print(f"\n{'='*80}")
-        print(f"RUMIR EVALUATION RESULTS")
+        if self.show_tokens:
+            print(f"RUMIR DUAL EVALUATION RESULTS (Original vs Token-Enhanced Queries)")
+        else:
+            print(f"RUMIR EVALUATION RESULTS")
         print(f"{'='*80}")
         
         summary_data = results["summary"]
         
         if summary_data:
-            # Display table header
-            headers = list(summary_data[0].keys())
-            print(f"\n📊 EVALUATION SUMMARY (k={k_values})")
-            print(f"{'-'*100}")
-            
-            # Create table format
-            col_widths = {header: max(len(header), max(len(str(row.get(header, ""))) for row in summary_data)) 
-                         for header in headers}
-            
-            # Print header
-            header_line = "  ".join(f"{header:<{col_widths[header]}}" for header in headers)
-            print(header_line)
-            print("-" * len(header_line))
-            
-            # Print data
-            for row in summary_data:
-                data_line = "  ".join(f"{str(row.get(header, '')):<{col_widths[header]}}" for header in headers)
-                print(data_line)
+            # If dual evaluation is enabled, group results by base method
+            if self.show_tokens:
+                self._display_dual_evaluation_summary(summary_data, k_values)
+            else:
+                # Standard display
+                headers = list(summary_data[0].keys())
+                print(f"\n📊 EVALUATION SUMMARY (k={k_values})")
+                print(f"{'-'*100}")
+                
+                # Create table format
+                col_widths = {header: max(len(header), max(len(str(row.get(header, ""))) for row in summary_data)) 
+                             for header in headers}
+                
+                # Print header
+                header_line = "  ".join(f"{header:<{col_widths[header]}}" for header in headers)
+                print(header_line)
+                print("-" * len(header_line))
+                
+                # Print data
+                for row in summary_data:
+                    data_line = "  ".join(f"{str(row.get(header, '')):<{col_widths[header]}}" for header in headers)
+                    print(data_line)
         
         print(f"\n✅ Evaluation complete!")
         print(f"Files saved to: {self.output_dir}")
@@ -766,6 +1061,10 @@ class RUMIREvaluator:
         # Add comprehensive timing comparison section
         if summary_data:
             self._display_timing_comparison(results)
+        
+        # Display enhancement statistics if dual evaluation was run
+        if self.show_tokens:
+            self._display_enhancement_statistics(results)
         
         if ce_timing_stats:
             print(f"\n📊 CROSS-ENCODER TIMING STATS")
@@ -778,6 +1077,100 @@ class RUMIREvaluator:
                 print(f"Total passages processed: {stats['total_passages']:,}")
                 print(f"Average time per passage: {stats['avg_time_per_passage']:.4f}s")
     
+    def _display_dual_evaluation_summary(self, summary_data: List[Dict], k_values: List[int]):
+        """Display dual evaluation results with original, enhanced, and delta comparison."""
+        print(f"\n🔄 DUAL EVALUATION RESULTS (Original vs Token-Enhanced)")
+        print(f"{'='*120}")
+        
+        # Group results by base method
+        method_groups = {}
+        for row in summary_data:
+            method_name = row["Method"]
+            
+            if "(Original)" in method_name:
+                base_name = method_name.replace(" (Original)", "")
+                if base_name not in method_groups:
+                    method_groups[base_name] = {}
+                method_groups[base_name]["original"] = row
+            elif "(Enhanced)" in method_name:
+                base_name = method_name.replace(" (Enhanced)", "")
+                if base_name not in method_groups:
+                    method_groups[base_name] = {}
+                method_groups[base_name]["enhanced"] = row
+            elif "(Δ)" in method_name:
+                base_name = method_name.replace(" (Δ)", "")
+                if base_name not in method_groups:
+                    method_groups[base_name] = {}
+                method_groups[base_name]["delta"] = row
+        
+        # Display grouped results
+        primary_k = k_values[0]
+        for base_method, method_data in method_groups.items():
+            print(f"\n📊 {base_method}")
+            print(f"{'-'*60}")
+            
+            if "original" in method_data and "enhanced" in method_data and "delta" in method_data:
+                orig = method_data["original"]
+                enh = method_data["enhanced"] 
+                delta = method_data["delta"]
+                
+                # Create comparison table
+                print(f"{'Metric':<15} {'Original':<12} {'Enhanced':<12} {'Delta':<12} {'% Change'}")
+                print(f"{'-'*60}")
+                
+                for metric in [f"Precision@{primary_k}", f"Recall@{primary_k}", f"MRR@{primary_k}", f"NDCG@{primary_k}"]:
+                    if metric in orig and metric in enh:
+                        orig_val = float(orig[metric])
+                        enh_val = float(enh[metric])
+                        delta_key = f"Δ{metric}"
+                        delta_val = float(delta.get(delta_key, "0").replace("+", ""))
+                        
+                        # Calculate percentage change
+                        pct_change = ((enh_val - orig_val) / orig_val * 100) if orig_val > 0 else 0
+                        pct_sign = "+" if pct_change >= 0 else ""
+                        
+                        # Color-coding concept (using symbols)
+                        improvement_indicator = "↑" if delta_val > 0 else "↓" if delta_val < 0 else "→"
+                        
+                        print(f"{metric:<15} {orig_val:<12.4f} {enh_val:<12.4f} {delta_val:+8.4f} {improvement_indicator} {pct_sign}{pct_change:6.1f}%")
+                
+                # Show timing comparison
+                if "Avg. Time (ms)" in orig and "Avg. Time (ms)" in enh:
+                    orig_time = float(orig["Avg. Time (ms)"])
+                    enh_time = float(enh["Avg. Time (ms)"])
+                    delta_time_str = delta.get("Δ Avg. Time (ms)", "+0.00")
+                    delta_time = float(delta_time_str.replace("+", ""))
+                    
+                    print(f"{'Time (ms)':<15} {orig_time:<12.2f} {enh_time:<12.2f} {delta_time:+8.2f}")
+    
+    def _display_enhancement_statistics(self, results: Dict[str, Any]):
+        """Display query enhancement statistics."""
+        print(f"\n🔍 QUERY ENHANCEMENT STATISTICS")
+        print(f"{'='*80}")
+        
+        for dataset_name, dataset_data in results["detailed"].items():
+            if "enhancement_statistics" in dataset_data:
+                print(f"\n📁 Dataset: {dataset_name}")
+                print(f"{'-'*40}")
+                
+                for method_key, stats in dataset_data["enhancement_statistics"].items():
+                    method_name = method_key.replace("_enhancement_stats", "")
+                    print(f"\n🔧 {method_name.upper()}:")
+                    print(f"  Total queries: {stats['total_queries']}")
+                    print(f"  Successfully enhanced: {stats['successful_enhancements']}")
+                    print(f"  Failed enhancements: {stats['failed_enhancements']}")
+                    print(f"  Success rate: {stats['successful_enhancements']/stats['total_queries']*100:.1f}%")
+                    print(f"  Average tokens added: {stats['average_tokens_added']:.1f}")
+                    
+                    # Show examples
+                    if stats.get("enhancement_examples"):
+                        print(f"\n  📝 Enhancement Examples:")
+                        for i, example in enumerate(stats["enhancement_examples"][:3], 1):
+                            print(f"    {i}. Original: '{example['original_query']}'")
+                            print(f"       Enhanced: '{example['enhanced_query']}'")
+                            print(f"       Added tokens: {example['added_tokens']}")
+                            print()
+
     def _display_timing_comparison(self, results: Dict[str, Any]):
         """Display comprehensive timing comparison for all methods."""
         print(f"\n⏱️  RETRIEVAL TIMING COMPARISON")
@@ -889,7 +1282,8 @@ class RUMIREvaluator:
                        query: str, 
                        dataset_name: str = None,
                        top_k: int = 10,
-                       display_results: bool = True) -> Dict[str, Any]:
+                       display_results: bool = True,
+                       show_tokens: bool = False) -> Dict[str, Any]:
         """
         Compare all methods on a single query (useful for analysis).
         
@@ -898,6 +1292,7 @@ class RUMIREvaluator:
             dataset_name: Dataset to use (if None, uses first dataset)
             top_k: Number of results to retrieve
             display_results: Whether to display results
+            show_tokens: Whether to show token importance from cross-encoders
             
         Returns:
             Comparison results
@@ -933,6 +1328,10 @@ class RUMIREvaluator:
                 search_kwargs["rerank_k"] = top_k * 2
                 logger.info(f"Using rerank_k={top_k * 2} for {method_name} in comparison (retrieving {top_k * 2}, reranking to {top_k})")
             
+            # Add token importance if requested (only works with reranked methods that use cross-encoders)
+            if show_tokens and ("reranked" in method_name or "ce" in method_name):
+                search_kwargs["include_token_importances"] = True
+            
             results = retriever.search(query, top_k=top_k, **search_kwargs)
             elapsed = time.time() - start_time
             
@@ -960,11 +1359,11 @@ class RUMIREvaluator:
             comparison_results["timing"][method_name] = elapsed
         
         if display_results:
-            self._display_comparison_results(comparison_results)
+            self._display_comparison_results(comparison_results, show_tokens=show_tokens)
         
         return comparison_results
     
-    def _display_comparison_results(self, comparison: Dict[str, Any]):
+    def _display_comparison_results(self, comparison: Dict[str, Any], show_tokens: bool = False):
         """Display single query comparison results."""
         query = comparison["query"]
         dataset = comparison["dataset"]
@@ -1004,9 +1403,108 @@ class RUMIREvaluator:
                     ce_info.append(f"MiniLM: {result['minilm_ce_score']:.3f}")
                 if ce_info:
                     print(f"   CE Scores: {', '.join(ce_info)}")
+                
+                # Show token importance if available and requested
+                if show_tokens and "minilm_token_importance" in result:
+                    self._display_token_importance(result, query, max_tokens=10)
+                
                 print()
         
         print(f"{'='*80}") 
+    
+    def _extract_token_importance_summary(self, method_results: Dict[str, List[Dict[str, Any]]]) -> Dict[str, Any]:
+        """Extract token importance summary from method results."""
+        token_summary = {
+            "total_queries_with_tokens": 0,
+            "sample_queries": {}
+        }
+        
+        sample_count = 0
+        max_samples = 5  # Limit samples to keep JSON size reasonable
+        
+        for query_id, results in method_results.items():
+            has_token_data = False
+            
+            for result in results:
+                if "minilm_token_importance" in result:
+                    token_data = result["minilm_token_importance"]
+                    if token_data.get("tokens_text") and token_data.get("tokens_query"):
+                        has_token_data = True
+                        break
+            
+            if has_token_data:
+                token_summary["total_queries_with_tokens"] += 1
+                
+                # Add to samples if we haven't reached the limit
+                if sample_count < max_samples:
+                    # Get the top result's token importance
+                    first_result = results[0] if results else {}
+                    if "minilm_token_importance" in first_result:
+                        token_data = first_result["minilm_token_importance"]
+                        
+                        # Take top 10 most important tokens from each
+                        top_query_tokens = []
+                        top_text_tokens = []
+                        
+                        if token_data.get("tokens_query") and token_data.get("importances_query"):
+                            query_pairs = list(zip(token_data["tokens_query"], token_data["importances_query"]))
+                            # Sort by importance (descending)
+                            query_pairs.sort(key=lambda x: x[1], reverse=True)
+                            top_query_tokens = [{"token": token, "importance": float(importance)} 
+                                               for token, importance in query_pairs[:10]]
+                        
+                        if token_data.get("tokens_text") and token_data.get("importances_text"):
+                            text_pairs = list(zip(token_data["tokens_text"], token_data["importances_text"]))
+                            # Sort by importance (descending)
+                            text_pairs.sort(key=lambda x: x[1], reverse=True)
+                            top_text_tokens = [{"token": token, "importance": float(importance)} 
+                                              for token, importance in text_pairs[:10]]
+                        
+                        token_summary["sample_queries"][query_id] = {
+                            "top_query_tokens": top_query_tokens,
+                            "top_text_tokens": top_text_tokens,
+                            "chunk_preview": first_result.get("text", "")[:200] + "..." if len(first_result.get("text", "")) > 200 else first_result.get("text", "")
+                        }
+                        
+                        sample_count += 1
+        
+        return token_summary
+    
+    def _display_token_importance(self, result: Dict[str, Any], query: str, max_tokens: int = 10):
+        """Display token importance data in a readable format."""
+        if "minilm_token_importance" not in result:
+            return
+        
+        token_data = result["minilm_token_importance"]
+        
+        if not token_data.get("tokens_text") or not token_data.get("tokens_query"):
+            return
+        
+        print(f"   🔍 Token Importance Analysis:")
+        
+        # Display query token importance
+        query_tokens = token_data["tokens_query"][:max_tokens]
+        query_importances = token_data["importances_query"][:max_tokens]
+        
+        if query_tokens:
+            print(f"   📝 Query tokens (top {len(query_tokens)}):")
+            for token, importance in zip(query_tokens, query_importances):
+                # Create a simple visual indicator based on importance
+                bar_length = int(importance * 10)  # Scale to 0-10 characters
+                bar = "█" * bar_length + "░" * (10 - bar_length)
+                print(f"     {token:12} |{bar}| {importance:.3f}")
+        
+        # Display text token importance
+        text_tokens = token_data["tokens_text"][:max_tokens]
+        text_importances = token_data["importances_text"][:max_tokens]
+        
+        if text_tokens:
+            print(f"   📄 Text tokens (top {len(text_tokens)}):")
+            for token, importance in zip(text_tokens, text_importances):
+                # Create a simple visual indicator based on importance
+                bar_length = int(importance * 10)  # Scale to 0-10 characters
+                bar = "█" * bar_length + "░" * (10 - bar_length)
+                print(f"     {token:12} |{bar}| {importance:.3f}")
     
     def _log_memory_usage(self, context: str = ""):
         """Log current memory usage."""

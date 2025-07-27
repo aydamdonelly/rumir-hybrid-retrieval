@@ -14,6 +14,160 @@ import numpy as np
 logger = logging.getLogger(__name__)
 
 
+def _normalize_scores(values: List[float]) -> List[float]:
+    """
+    Simple min-max normalization for a list of float values.
+    Returns a new list with each value scaled to [0..1].
+    """
+    if not values:
+        return []
+    min_val = min(values)
+    max_val = max(values)
+    if max_val > min_val:
+        return [(v - min_val) / (max_val - min_val) for v in values]
+    else:
+        # all values the same
+        return [0.5] * len(values)
+
+
+def merge_subwords(tokens: List[str], importances: List[float], subword_prefix: str = "##") -> Tuple[List[str], List[float]]:
+    """
+    Merge subword tokens (with their importance scores) back into whole words.
+    
+    Args:
+        tokens: e.g. ["doc", "##1", "is", "awesom", "##e"]
+        importances: same length as tokens
+        subword_prefix: the prefix that indicates a subword (default: "##")
+    
+    Returns:
+        merged_tokens: e.g. ["doc1", "is", "awesome"]
+        merged_importances: aggregated/averaged importance
+    """
+    merged_tokens = []
+    merged_importances = []
+    
+    current_word = ""
+    current_scores = []
+    
+    for tok, score in zip(tokens, importances):
+        if tok.startswith(subword_prefix):
+            # strip the prefix and append to the current word
+            part = tok[len(subword_prefix):]
+            current_word += part
+            current_scores.append(score)
+        else:
+            # if there's a current word, finalize it before starting a new one
+            if current_word:
+                # average the importance across the subwords
+                merged_tokens.append(current_word)
+                merged_importances.append(sum(current_scores) / len(current_scores))
+            
+            # start a new word
+            current_word = tok
+            current_scores = [score]
+    
+    # finalize the last word if it exists
+    if current_word:
+        merged_tokens.append(current_word)
+        merged_importances.append(sum(current_scores) / len(current_scores))
+    
+    return merged_tokens, merged_importances
+
+
+def compute_token_importances(
+    query: str,
+    text: str,
+    model,
+    tokenizer,
+    layer: int = -1
+) -> Tuple[List[str], List[float], List[str], List[float]]:
+    """
+    Compute rough 'importance' scores for both the text tokens and
+    the query tokens by looking at final-layer attention in both directions.
+    
+    Args:
+        query: The query string.
+        text: The candidate text.
+        model: A HuggingFace model that supports attention output
+        tokenizer: The corresponding tokenizer
+        layer: Which layer's attention to use (default: last layer).
+    
+    Returns:
+        tokens_text: List of text tokens (subwords) from the candidate text portion.
+        importances_text: List of floats (same length as tokens_text), normalized to [0..1].
+        tokens_query: List of query tokens (subwords).
+        importances_query: List of floats (same length as tokens_query), normalized to [0..1].
+    """
+    # 1) Tokenize and ensure we get attentions
+    inputs = tokenizer(
+        query,
+        text,
+        return_tensors='pt',
+        truncation=True,
+        max_length=512
+    )
+    
+    # Move inputs to same device as model
+    device = next(model.parameters()).device
+    inputs = {k: v.to(device) for k, v in inputs.items()}
+    
+    with torch.no_grad():
+        outputs = model(**inputs, output_attentions=True)
+    
+    # 2) Final layer attention => shape: (1, n_heads, seq_len, seq_len)
+    all_attentions = outputs.attentions
+    final_layer_attn = all_attentions[layer][0]  # remove batch dim => (n_heads, seq_len, seq_len)
+    
+    # 3) Identify [SEP] boundaries
+    input_ids = inputs["input_ids"][0].cpu().tolist()
+    sep_token_id = tokenizer.sep_token_id
+    
+    try:
+        sep_index = input_ids.index(sep_token_id)  # first [SEP]
+        try:
+            sep2_index = input_ids.index(sep_token_id, sep_index + 1)  # second [SEP]
+        except ValueError:
+            # If no second SEP, assume everything after first SEP is text
+            sep2_index = len(input_ids) - 1
+    except ValueError:
+        # fallback if we don't find them
+        sep_index, sep2_index = 0, len(input_ids) - 1
+    
+    query_token_indices = list(range(1, sep_index))  # Skip [CLS]
+    text_token_indices = list(range(sep_index + 1, sep2_index))
+
+    # 4) Average across all heads => shape: (seq_len, seq_len)
+    attn_avg = final_layer_attn.mean(dim=0).cpu()
+
+    # 5A) text importances = sum( query->text )
+    importances_text = []
+    for t_idx in text_token_indices:
+        if query_token_indices:
+            att_sum = sum(attn_avg[q_idx, t_idx].item() for q_idx in query_token_indices)
+            importances_text.append(att_sum / len(query_token_indices))
+        else:
+            importances_text.append(0.0)
+    importances_text = _normalize_scores(importances_text)
+
+    # 5B) query importances = sum( text->query )
+    importances_query = []
+    for q_idx in query_token_indices:
+        if text_token_indices:
+            att_sum = sum(attn_avg[t_idx, q_idx].item() for t_idx in text_token_indices)
+            importances_query.append(att_sum / len(text_token_indices))
+        else:
+            importances_query.append(0.0)
+    importances_query = _normalize_scores(importances_query)
+
+    # 6) Convert IDs to tokens
+    text_ids = [input_ids[idx] for idx in text_token_indices]
+    tokens_text = tokenizer.convert_ids_to_tokens(text_ids)
+    query_ids = [input_ids[idx] for idx in query_token_indices]
+    tokens_query = tokenizer.convert_ids_to_tokens(query_ids)
+
+    return tokens_text, importances_text, tokens_query, importances_query
+
+
 class NVIDIACrossEncoder:
     """
     NVIDIA Cross-Encoder using their API for reranking.
@@ -192,23 +346,25 @@ class MiniLMCrossEncoder:
         
         Args:
             model_name: HuggingFace model name
-            device: Device to run on (auto, cpu, cuda)
+            device: Device to run on (auto, cpu, cuda, mps)
         """
         self.model_name = model_name
         
-        # Auto-detect device
+        # Auto-detect device with fallback hierarchy: CUDA -> MPS -> CPU
         if device == "auto":
-            self.device = "cuda" if torch.cuda.is_available() else "cpu"
+            self.device = self._detect_best_device()
         else:
             self.device = device
         
         logger.info(f"Loading MiniLM Cross-Encoder: {model_name}")
-        logger.info(f"Device: {self.device}")
+        logger.info(f"Attempting to use device: {self.device}")
         
-        # Load model and tokenizer
+        # Load model and tokenizer with device fallback
         self.tokenizer = AutoTokenizer.from_pretrained(model_name)
         self.model = AutoModelForSequenceClassification.from_pretrained(model_name)
-        self.model.to(self.device)
+        
+        # Try to move model to the selected device with fallback
+        self.device = self._move_model_to_device(self.model, self.device)
         self.model.eval()
         
         # Timing statistics
@@ -218,7 +374,104 @@ class MiniLMCrossEncoder:
             "batch_times": []
         }
         
-        logger.info("MiniLM Cross-Encoder loaded successfully")
+        logger.info(f"MiniLM Cross-Encoder loaded successfully on device: {self.device}")
+    
+    def _detect_best_device(self) -> str:
+        """
+        Detect the best available device in order of preference: CUDA -> MPS -> CPU.
+        
+        Returns:
+            str: Best available device
+        """
+        # First try CUDA
+        if torch.cuda.is_available():
+            try:
+                # Test if CUDA actually works
+                test_tensor = torch.tensor([1.0])
+                test_tensor = test_tensor.cuda()
+                logger.info("CUDA detected and working")
+                return "cuda"
+            except Exception as e:
+                logger.warning(f"CUDA detected but not working: {e}")
+        
+        # Then try MPS (Metal Performance Shaders for Apple Silicon)
+        if hasattr(torch.backends, 'mps') and torch.backends.mps.is_available():
+            try:
+                # Test if MPS actually works
+                test_tensor = torch.tensor([1.0])
+                test_tensor = test_tensor.to('mps')
+                logger.info("MPS detected and working")
+                return "mps"
+            except Exception as e:
+                logger.warning(f"MPS detected but not working: {e}")
+        
+        # Fallback to CPU
+        logger.info("Using CPU as fallback device")
+        return "cpu"
+    
+    def _move_model_to_device(self, model, target_device: str) -> str:
+        """
+        Move model to target device with fallback on failure.
+        
+        Args:
+            model: PyTorch model to move
+            target_device: Target device string
+            
+        Returns:
+            str: Actual device used (may be different from target if fallback occurred)
+        """
+        try:
+            model.to(target_device)
+            # Test the device with a dummy forward pass
+            dummy_input = {
+                'input_ids': torch.tensor([[101, 2023, 2003, 1037, 3231, 102]], device=target_device),
+                'token_type_ids': torch.tensor([[0, 0, 0, 0, 0, 0]], device=target_device),
+                'attention_mask': torch.tensor([[1, 1, 1, 1, 1, 1]], device=target_device)
+            }
+            with torch.no_grad():
+                _ = model(**dummy_input)
+            
+            logger.info(f"Successfully moved model to {target_device}")
+            return target_device
+            
+        except Exception as e:
+            logger.warning(f"Failed to use {target_device}: {e}")
+            
+            # Try fallback devices
+            fallback_devices = []
+            if target_device == "cuda":
+                fallback_devices = ["mps", "cpu"]
+            elif target_device == "mps":
+                fallback_devices = ["cpu"]
+            elif target_device != "cpu":
+                fallback_devices = ["cpu"]
+            
+            for fallback_device in fallback_devices:
+                try:
+                    if fallback_device == "mps" and not (hasattr(torch.backends, 'mps') and torch.backends.mps.is_available()):
+                        continue
+                        
+                    model.to(fallback_device)
+                    # Test the fallback device
+                    dummy_input = {
+                        'input_ids': torch.tensor([[101, 2023, 2003, 1037, 3231, 102]], device=fallback_device),
+                        'token_type_ids': torch.tensor([[0, 0, 0, 0, 0, 0]], device=fallback_device),
+                        'attention_mask': torch.tensor([[1, 1, 1, 1, 1, 1]], device=fallback_device)
+                    }
+                    with torch.no_grad():
+                        _ = model(**dummy_input)
+                    
+                    logger.warning(f"Falling back to {fallback_device} device")
+                    return fallback_device
+                    
+                except Exception as fallback_e:
+                    logger.warning(f"Fallback to {fallback_device} also failed: {fallback_e}")
+                    continue
+            
+            # If all devices fail, force CPU as last resort
+            logger.error("All device options failed, forcing CPU")
+            model.to("cpu")
+            return "cpu"
     
     def score_passages(self, query: str, passages: List[str], batch_size: int = 16) -> List[float]:
         """
@@ -284,8 +537,16 @@ class MiniLMCrossEncoder:
                 max_length=512
             )
             
-            # Move to device
-            features = {k: v.to(self.device) for k, v in features.items()}
+            # Move to device with error handling
+            try:
+                features = {k: v.to(self.device) for k, v in features.items()}
+            except Exception as device_e:
+                logger.warning(f"Failed to move features to {self.device}: {device_e}")
+                # Try to fall back to CPU
+                self.device = "cpu"
+                self.model.to("cpu")
+                features = {k: v.to(self.device) for k, v in features.items()}
+                logger.warning("Fell back to CPU for feature processing")
             
             # Get scores
             with torch.no_grad():
@@ -333,16 +594,60 @@ class MiniLMCrossEncoder:
             "batch_times": []
         }
     
-    def score_query_results(self, query: str, results: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    def compute_token_importances_for_passage(
+        self, 
+        query: str, 
+        passage: str, 
+        merge_subword_tokens: bool = True
+    ) -> Dict[str, Any]:
+        """
+        Compute token importances for a single query-passage pair.
+        
+        Args:
+            query: Query text
+            passage: Passage text
+            merge_subword_tokens: Whether to merge subword tokens
+            
+        Returns:
+            Dictionary with token importance data
+        """
+        try:
+            tokens_text, importances_text, tokens_query, importances_query = compute_token_importances(
+                query, passage, self.model, self.tokenizer
+            )
+            
+            if merge_subword_tokens:
+                tokens_text, importances_text = merge_subwords(tokens_text, importances_text)
+                tokens_query, importances_query = merge_subwords(tokens_query, importances_query)
+            
+            return {
+                "tokens_text": tokens_text,
+                "importances_text": importances_text,
+                "tokens_query": tokens_query,
+                "importances_query": importances_query
+            }
+        except Exception as e:
+            logger.error(f"Token importance computation failed: {e}")
+            import traceback
+            logger.error(f"Token importance traceback: {traceback.format_exc()}")
+            return {
+                "tokens_text": [],
+                "importances_text": [],
+                "tokens_query": [],
+                "importances_query": []
+            }
+    
+    def score_query_results(self, query: str, results: List[Dict[str, Any]], include_token_importances: bool = False) -> List[Dict[str, Any]]:
         """
         Add MiniLM cross-encoder scores to query results.
         
         Args:
             query: Query text
             results: List of retrieval results
+            include_token_importances: Whether to include token importance data
             
         Returns:
-            Results with added minilm_ce_score field
+            Results with added minilm_ce_score field and optionally token importance data
         """
         if not results:
             return results
@@ -355,9 +660,15 @@ class MiniLMCrossEncoder:
         
         # Add scores to results
         scored_results = []
-        for result, score in zip(results, scores):
+        for result, score, passage in zip(results, scores, passages):
             scored_result = result.copy()
             scored_result["minilm_ce_score"] = score
+            
+            # Add token importance data if requested
+            if include_token_importances:
+                token_data = self.compute_token_importances_for_passage(query, passage)
+                scored_result["minilm_token_importance"] = token_data
+            
             scored_results.append(scored_result)
         
         return scored_results
@@ -393,16 +704,18 @@ class CrossEncoderEvaluator:
     
     def score_all_results(self, 
                          query: str, 
-                         results: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+                         results: List[Dict[str, Any]], 
+                         include_token_importances: bool = False) -> List[Dict[str, Any]]:
         """
         Score results with all available cross-encoders.
         
         Args:
             query: Query text
             results: List of retrieval results
+            include_token_importances: Whether to include token importance data
             
         Returns:
-            Results with cross-encoder scores added
+            Results with cross-encoder scores added and optionally token importance data
         """
         scored_results = results.copy()
         
@@ -415,8 +728,12 @@ class CrossEncoderEvaluator:
         
         if self.use_minilm and self.minilm_encoder:
             try:
-                scored_results = self.minilm_encoder.score_query_results(query, scored_results)
+                scored_results = self.minilm_encoder.score_query_results(
+                    query, scored_results, include_token_importances=include_token_importances
+                )
                 logger.debug(f"Added MiniLM cross-encoder scores for {len(scored_results)} results")
+                if include_token_importances:
+                    logger.debug(f"Added token importance data for {len(scored_results)} results")
             except Exception as e:
                 logger.error(f"MiniLM scoring failed: {e}")
         

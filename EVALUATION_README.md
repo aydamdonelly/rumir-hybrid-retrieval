@@ -482,8 +482,70 @@ evaluator = RUMIREvaluator(
 - Use `--no-cross-encoders` for faster evaluation during development
 - Limit `--max-queries` for quick testing across multiple datasets
 - The NVIDIA API has rate limits, so batch processing is handled automatically
-- Local MiniLM cross-encoder benefits from GPU acceleration
+- Local MiniLM cross-encoder benefits from GPU acceleration (CUDA, MPS on Apple Silicon, or CPU fallback)
 - Multi-dataset evaluation processes datasets sequentially for memory efficiency
+
+### Token Importance Analysis
+
+The `--show-tokens` flag enables **dual evaluation mode**, which compares original queries against token-enhanced queries:
+
+### How It Works
+
+1. **Original Query Evaluation**: Runs retrieval with the original query and extracts token importance using cross-encoder attention analysis
+2. **Query Enhancement**: Identifies the top 3 most important tokens from the retrieved passage and adds them to the original query
+3. **Enhanced Query Evaluation**: Runs retrieval again with the enhanced query
+4. **Comparison**: Computes metrics for both versions and shows deltas (Enhanced - Original)
+
+### Usage Examples
+
+```bash
+# Basic dual evaluation
+python scripts/evaluate_retrieval.py \
+  --datasets scidocs \
+  --retrievers bm25_reranked semantic_reranked \
+  --max-queries 10 \
+  --show-tokens \
+  --minilm-only
+
+# Your specific example
+python scripts/evaluate_retrieval.py \
+  --datasets scidocs \
+  --retrievers bm25 semantic_ivfpq bm25_reranked semantic_reranked \
+  --max-queries 5 \
+  --k-values 10 20 100 \
+  --top-k 100 \
+  --minilm-only \
+  --show-tokens
+```
+
+### Requirements
+
+- Only works with reranked methods (`bm25_reranked`, `semantic_reranked`, `rrf_reranked`)
+- Requires MiniLM cross-encoder (use `--minilm-only`)  
+- Cannot be used with `--no-cross-encoders`
+
+### Output Format
+
+Results are grouped by method showing:
+- **Original**: Metrics from original queries
+- **Enhanced**: Metrics from token-enhanced queries  
+- **Delta (Δ)**: Difference between enhanced and original
+- **% Change**: Percentage improvement/degradation
+- **Enhancement Statistics**: Success rate, tokens added, examples
+
+Example output:
+```
+📊 BM25 + CE Reranked
+──────────────────────
+Metric          Original    Enhanced    Delta       % Change
+──────────────────────────────────────────────────────────
+Precision@10    0.6500      0.7200      +0.0700 ↑  +10.8%
+Recall@10       0.4200      0.4850      +0.0650 ↑  +15.5%
+MRR@10          0.7100      0.7450      +0.0350 ↑  +4.9%
+NDCG@10         0.6800      0.7200      +0.0400 ↑  +5.9%
+```
+
+This analysis helps determine whether query expansion using cross-encoder token importance can improve retrieval performance.
 
 ## Integration with BEIR
 

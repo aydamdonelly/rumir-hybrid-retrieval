@@ -86,7 +86,7 @@ Edit `src/config/settings.py` to customize:
 - Model: `ibm-granite/granite-embedding-30m-english`
 - Batch size: 32
 - Max sequence length: 512
-- Auto GPU/CPU detection
+- Auto GPU/MPS/CPU detection with fallback
 
 ## Components
 
@@ -103,7 +103,7 @@ Edit `src/config/settings.py` to customize:
 ### GraniteEmbedder
 - IBM Granite embedding model
 - Automatic caching of embeddings
-- GPU acceleration support
+- GPU acceleration support (CUDA/MPS/CPU fallback)
 - L2 normalization for retrieval
 
 ## Output Format

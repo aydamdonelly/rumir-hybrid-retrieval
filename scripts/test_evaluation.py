@@ -197,6 +197,53 @@ def test_cross_encoder_separation():
         return False
 
 
+def test_cross_encoder_device_fallback():
+    """Test cross-encoder device selection and fallback."""
+    print("\n🔧 Testing Cross-Encoder Device Fallback")
+    print("=" * 50)
+    
+    try:
+        from src.evaluation.cross_encoders import MiniLMCrossEncoder
+        import torch
+        
+        # Test auto device detection
+        print("Testing automatic device detection...")
+        encoder_auto = MiniLMCrossEncoder(device="auto")
+        print(f"✅ Auto device selection: {encoder_auto.device}")
+        
+        # Test device fallback when explicitly specified
+        device_tests = ["cuda", "mps", "cpu"]
+        
+        for device in device_tests:
+            try:
+                print(f"Testing explicit {device} device...")
+                encoder = MiniLMCrossEncoder(device=device)
+                print(f"✅ {device} device result: {encoder.device}")
+                
+                # Test a quick scoring to ensure the device actually works
+                test_scores = encoder.score_passages("test query", ["test passage"])
+                print(f"✅ {device} scoring test passed: {len(test_scores)} scores")
+                
+            except Exception as e:
+                print(f"⚠️  {device} device test failed: {e}")
+        
+        # Test device availability detection
+        print("\nDevice availability:")
+        print(f"CUDA available: {torch.cuda.is_available()}")
+        if hasattr(torch.backends, 'mps'):
+            print(f"MPS available: {torch.backends.mps.is_available()}")
+        else:
+            print("MPS not supported in this PyTorch version")
+        
+        print("✅ Device fallback testing completed")
+        
+    except Exception as e:
+        print(f"❌ Device fallback test failed: {e}")
+        return False
+        
+    return True
+
+
 def main():
     """Run all tests."""
     setup_logging("INFO")
@@ -209,7 +256,8 @@ def main():
         test_cross_encoders,
         test_retriever_registry,
         test_cross_encoder_separation,
-        test_evaluator_setup
+        test_evaluator_setup,
+        test_cross_encoder_device_fallback
     ]
     
     passed = 0

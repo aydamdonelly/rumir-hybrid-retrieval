@@ -44,8 +44,8 @@ Dual Evaluation Mode (--show-tokens):
     are evaluated twice for each query:
     
     1. Original Query Evaluation: Standard retrieval with the original query
-    2. Token-Enhanced Evaluation: Extracts the top 3 most important tokens from cross-encoder 
-       attention analysis of the top result and adds them to the query for re-retrieval
+    2. Token-Enhanced Evaluation: Extracts the top 3 most important tokens (with importance > 0.1) 
+       from cross-encoder attention analysis of the top result and adds them to the query for re-retrieval
     
     The system then compares metrics between original and enhanced queries, showing:
     - Original metrics
@@ -182,7 +182,9 @@ def main():
     parser.add_argument("--minilm-only", action="store_true",
                        help="Use only MiniLM cross-encoder (no NVIDIA API)")
     parser.add_argument("--show-tokens", action="store_true",
-                       help="Enable dual evaluation: run each reranked method twice (original query vs query enhanced with top 3 cross-encoder important tokens), compare metrics and show deltas")
+                       help="Enable dual evaluation: run each reranked method twice (original query vs query enhanced with cross-encoder important tokens), compare metrics and show deltas")
+    parser.add_argument("--tokens-to-add", type=int, default=3,
+                       help="Number of important tokens to add to queries in dual evaluation mode (default: 3)")
     
     # FAISS index options
     parser.add_argument("--index-type", type=str,
@@ -308,7 +310,8 @@ def main():
             faiss_index_type=args.index_type,
             output_dir=args.output_dir,
             nprobe_override=args.nprobes,
-            show_tokens=args.show_tokens
+            show_tokens=args.show_tokens,
+            tokens_to_add=args.tokens_to_add
         )
         
         if args.compare_only:

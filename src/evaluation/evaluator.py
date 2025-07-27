@@ -36,7 +36,8 @@ class RUMIREvaluator:
                  faiss_index_type: str = None,
                  output_dir: Path = None,
                  nprobe_override: int = None,
-                 show_tokens: bool = False):
+                 show_tokens: bool = False,
+                 tokens_to_add: int = 3):
         """
         Initialize RUMIR evaluator.
         
@@ -49,6 +50,7 @@ class RUMIREvaluator:
             output_dir: Directory to save evaluation results
             nprobe_override: Optional runtime override for IVFPQ nprobe
             show_tokens: Whether to include token importance in results (requires MiniLM)
+            tokens_to_add: Number of important tokens to add in dual evaluation mode
         """
         # Handle single dataset vs multiple datasets
         if isinstance(dataset_names, str):
@@ -59,6 +61,7 @@ class RUMIREvaluator:
         self.use_cross_encoders = use_cross_encoders
         self.faiss_index_type = faiss_index_type
         self.show_tokens = show_tokens
+        self.tokens_to_add = tokens_to_add
         
         # Apply runtime override for IVFPQ nprobe if provided
         if nprobe_override is not None:
@@ -582,17 +585,22 @@ class RUMIREvaluator:
         
         # Step 1: Run original queries with token importance analysis
         logger.info(f"Step 1: Running original queries with token importance analysis...")
-        start_time = time.time()
         
-        # Get results from original queries with token importance
-        search_kwargs = {"include_token_importances": True}
+        # First run original queries WITHOUT token importance for fair timing comparison
+        start_time = time.time()
+        search_kwargs_no_tokens = {}
         if method_name == "semantic_reranked":
-            search_kwargs["rerank_k"] = top_k * 2
+            search_kwargs_no_tokens["rerank_k"] = top_k * 2
         elif method_name == "bm25_reranked":
-            search_kwargs["rerank_k"] = top_k * 2
+            search_kwargs_no_tokens["rerank_k"] = top_k * 2
             
-        original_results = retriever.search_from_dict(queries, top_k=top_k, **search_kwargs)
+        original_results_for_timing = retriever.search_from_dict(queries, top_k=top_k, **search_kwargs_no_tokens)
         original_time = time.time() - start_time
+        
+        # Then run WITH token importance for token extraction (timing not counted)
+        search_kwargs_with_tokens = search_kwargs_no_tokens.copy()
+        search_kwargs_with_tokens["include_token_importances"] = True
+        original_results = retriever.search_from_dict(queries, top_k=top_k, **search_kwargs_with_tokens)
         
         # Step 2: Extract important tokens and create enhanced queries
         logger.info(f"Step 2: Extracting important tokens and creating enhanced queries...")
@@ -608,7 +616,7 @@ class RUMIREvaluator:
         enhanced_time = time.time() - start_time
         
         return {
-            "original_results": original_results,
+            "original_results": original_results_for_timing,  # Use timing-fair results for metrics
             "enhanced_results": enhanced_results,
             "original_timing": {
                 "total_time": original_time,
@@ -617,22 +625,34 @@ class RUMIREvaluator:
             },
             "enhanced_timing": {
                 "total_time": enhanced_time,
-                "avg_time_per_query": enhanced_time / len(enhanced_queries),
-                "queries_per_second": len(enhanced_queries) / enhanced_time
+                "avg_time_per_query": enhanced_time / len(queries),  # Fixed: use original query count
+                "queries_per_second": len(queries) / enhanced_time   # Fixed: use original query count
             },
             "enhancement_stats": enhancement_stats,
-            "enhanced_queries": enhanced_queries
+            "enhanced_queries": enhanced_queries,
+            "token_extraction_results": original_results  # Keep token-enhanced results for analysis
         }
     
     def _create_enhanced_queries(self, 
                                 original_queries: Dict[str, str], 
                                 results: Dict[str, List[Dict[str, Any]]]) -> tuple:
         """
-        Create enhanced queries by adding top 3 most important tokens from cross-encoder analysis.
+        Create enhanced queries by adding most important tokens from cross-encoder analysis.
+        
+        Token Selection Process:
+        1. Extract token importance data from the TOP-RANKED result for each query
+        2. Sort tokens by importance score (descending)
+        3. Filter tokens that:
+           - Have importance score > 0.1 (threshold to avoid low-relevance tokens)
+           - Are longer than 1 character
+           - Don't start with '[' (special tokens)
+           - Aren't already present in the original query
+        4. Select up to self.tokens_to_add unique tokens meeting these criteria
+        5. Append selected tokens to original query: "original_query token1 token2 ..."
         
         Args:
             original_queries: Original query dictionary
-            results: Results with token importance data
+            results: Results with token importance data from cross-encoder attention analysis
             
         Returns:
             Tuple of (enhanced_queries_dict, enhancement_stats)
@@ -683,11 +703,12 @@ class RUMIREvaluator:
                 top_tokens = []
                 seen_tokens = set()
                 for token, importance in token_importance_pairs:
-                    if (len(top_tokens) < 15 and 
+                    if (len(top_tokens) < self.tokens_to_add and  # Use configurable token count
                         token not in seen_tokens and 
                         len(token) > 1 and  # Skip single characters
                         not token.startswith('[') and  # Skip special tokens
-                        token.lower() not in original_query.lower()):  # Skip tokens already in query
+                        token.lower() not in original_query.lower() and  # Skip tokens already in query
+                        importance > 0.1):  # Add importance threshold to avoid low-relevance tokens
                         top_tokens.append(token)
                         seen_tokens.add(token)
                 

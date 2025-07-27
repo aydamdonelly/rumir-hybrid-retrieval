@@ -9,7 +9,7 @@ set -e  # Exit on error
 # Configuration
 DATASETS="hotpotqa msmarco fever climate-fever nq"
 MAX_QUERIES=100
-BASE_CMD="python scripts/evaluate_retrieval.py"
+BASE_CMD="python3.10 scripts/evaluate_retrieval.py"
 RETRIEVERS="bm25_reranked semantic_reranked"
 LOG_DIR="evaluation_logs_$(date +%Y%m%d_%H%M%S)"
 
@@ -63,14 +63,20 @@ for tokens in "${TOKEN_COUNTS[@]}"; do
             --show-tokens \
             --tokens-to-add $tokens \
             --token-extraction-docs $docs \
-            --minilm-only"
+            --minilm-only \
+            --top-k 100 \
+            --k-values 1 3 5 10 20 50 100"
         
-        echo "Command: $eval_cmd" | tee "$log_file"
+        echo "Command: $eval_cmd > $log_file 2>&1" | tee "$log_file"
         echo "Started at: $(date)" | tee -a "$log_file"
         echo "" | tee -a "$log_file"
         
-        # Execute evaluation and capture all output
-        if $eval_cmd >> "$log_file" 2>&1; then
+        # Execute evaluation and capture all output (run in background, then wait)
+        $eval_cmd > "$log_file" 2>&1 &
+        eval_pid=$!
+        
+        # Wait for the background process to complete
+        if wait $eval_pid; then
             combo_end=$(date +%s)
             combo_duration=$((combo_end - combo_start))
             

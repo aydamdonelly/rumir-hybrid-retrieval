@@ -37,7 +37,8 @@ class RUMIREvaluator:
                  output_dir: Path = None,
                  nprobe_override: int = None,
                  show_tokens: bool = False,
-                 tokens_to_add: int = 3):
+                 tokens_to_add: int = 3,
+                 token_extraction_docs: int = 1):
         """
         Initialize RUMIR evaluator.
         
@@ -51,6 +52,7 @@ class RUMIREvaluator:
             nprobe_override: Optional runtime override for IVFPQ nprobe
             show_tokens: Whether to include token importance in results (requires MiniLM)
             tokens_to_add: Number of important tokens to add in dual evaluation mode
+            token_extraction_docs: Number of top documents to use for token extraction
         """
         # Handle single dataset vs multiple datasets
         if isinstance(dataset_names, str):
@@ -62,6 +64,7 @@ class RUMIREvaluator:
         self.faiss_index_type = faiss_index_type
         self.show_tokens = show_tokens
         self.tokens_to_add = tokens_to_add
+        self.token_extraction_docs = token_extraction_docs
         
         # Apply runtime override for IVFPQ nprobe if provided
         if nprobe_override is not None:
@@ -639,16 +642,18 @@ class RUMIREvaluator:
         """
         Create enhanced queries by adding most important tokens from cross-encoder analysis.
         
-        Token Selection Process:
-        1. Extract token importance data from the TOP-RANKED result for each query
-        2. Sort tokens by importance score (descending)
-        3. Filter tokens that:
+        Multi-Document Token Selection Process:
+        1. Extract token importance data from TOP-N results (self.token_extraction_docs)
+        2. Weight tokens by document rank (inverse rank weighting: 1/rank)
+        3. Aggregate token scores across all documents
+        4. Filter tokens that:
            - Have importance score > 0.1 (threshold to avoid low-relevance tokens)
            - Are longer than 1 character
            - Don't start with '[' (special tokens)
            - Aren't already present in the original query
-        4. Select up to self.tokens_to_add unique tokens meeting these criteria
-        5. Append selected tokens to original query: "original_query token1 token2 ..."
+        5. Sort by aggregated weighted importance scores
+        6. Select up to self.tokens_to_add unique tokens with highest scores
+        7. Append selected tokens to original query: "original_query token1 token2 ..."
         
         Args:
             original_queries: Original query dictionary
@@ -677,38 +682,55 @@ class RUMIREvaluator:
                     enhancement_stats["failed_enhancements"] += 1
                     continue
                 
-                # Extract tokens from the top result
-                top_result = query_results[0]
-                if "minilm_token_importance" not in top_result:
+                # Extract tokens from multiple top results (multi-document approach)
+                global_token_scores = {}  # token -> aggregated weighted importance score
+                valid_results_found = False
+                
+                # Extract tokens from top-N documents with rank weighting
+                for rank, result in enumerate(query_results[:self.token_extraction_docs], 1):
+                    if "minilm_token_importance" not in result:
+                        continue
+                    
+                    token_data = result["minilm_token_importance"]
+                    tokens_text = token_data.get("tokens_text", [])
+                    importances_text = token_data.get("importances_text", [])
+                    
+                    if not tokens_text or not importances_text:
+                        continue
+                    
+                    valid_results_found = True
+                    
+                    # Inverse rank weighting: higher rank gets higher weight
+                    doc_weight = 1.0 / rank  # rank 1 gets weight 1.0, rank 2 gets 0.5, etc.
+                    
+                    # Aggregate token scores across documents
+                    for token, importance in zip(tokens_text, importances_text):
+                        # Apply basic filtering first
+                        if (len(token) > 1 and  # Skip single characters
+                            not token.startswith('[') and  # Skip special tokens
+                            token.lower() not in original_query.lower() and  # Skip tokens already in query
+                            importance > 0.1):  # Importance threshold
+                            
+                            weighted_score = importance * doc_weight
+                            if token in global_token_scores:
+                                global_token_scores[token] += weighted_score
+                            else:
+                                global_token_scores[token] = weighted_score
+                
+                if not valid_results_found or not global_token_scores:
                     enhanced_queries[query_id] = original_query
                     enhancement_stats["failed_enhancements"] += 1
                     continue
                 
-                token_data = top_result["minilm_token_importance"]
+                # Sort tokens by aggregated weighted importance
+                sorted_tokens = sorted(global_token_scores.items(), key=lambda x: x[1], reverse=True)
                 
-                # Get top 3 most important text tokens (from the retrieved passage)
-                tokens_text = token_data.get("tokens_text", [])
-                importances_text = token_data.get("importances_text", [])
-                
-                if not tokens_text or not importances_text:
-                    enhanced_queries[query_id] = original_query
-                    enhancement_stats["failed_enhancements"] += 1
-                    continue
-                
-                # Sort tokens by importance and get top 3
-                token_importance_pairs = list(zip(tokens_text, importances_text))
-                token_importance_pairs.sort(key=lambda x: x[1], reverse=True)
-                
-                # Get top 3 unique tokens (filter out special tokens and duplicates)
+                # Select top N unique tokens
                 top_tokens = []
                 seen_tokens = set()
-                for token, importance in token_importance_pairs:
-                    if (len(top_tokens) < self.tokens_to_add and  # Use configurable token count
-                        token not in seen_tokens and 
-                        len(token) > 1 and  # Skip single characters
-                        not token.startswith('[') and  # Skip special tokens
-                        token.lower() not in original_query.lower() and  # Skip tokens already in query
-                        importance > 0.1):  # Add importance threshold to avoid low-relevance tokens
+                for token, score in sorted_tokens:
+                    if (len(top_tokens) < self.tokens_to_add and
+                        token not in seen_tokens):
                         top_tokens.append(token)
                         seen_tokens.add(token)
                 
@@ -726,7 +748,8 @@ class RUMIREvaluator:
                             "original_query": original_query,
                             "enhanced_query": enhanced_query,
                             "added_tokens": top_tokens,
-                            "token_importances": [imp for tok, imp in token_importance_pairs[:len(top_tokens)]]
+                            "token_scores": [global_token_scores[token] for token in top_tokens],
+                            "docs_used": min(len(query_results), self.token_extraction_docs)
                         })
                 else:
                     enhanced_queries[query_id] = original_query
@@ -741,7 +764,7 @@ class RUMIREvaluator:
         if enhancement_stats["successful_enhancements"] > 0:
             enhancement_stats["average_tokens_added"] = total_tokens_added / enhancement_stats["successful_enhancements"]
         
-        logger.info(f"Query enhancement complete:")
+        logger.info(f"Query enhancement complete (using top-{self.token_extraction_docs} docs for token extraction):")
         logger.info(f"  Successful: {enhancement_stats['successful_enhancements']}/{enhancement_stats['total_queries']}")
         logger.info(f"  Average tokens added: {enhancement_stats['average_tokens_added']:.1f}")
         

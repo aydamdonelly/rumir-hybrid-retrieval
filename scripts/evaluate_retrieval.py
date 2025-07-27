@@ -44,8 +44,8 @@ Dual Evaluation Mode (--show-tokens):
     are evaluated twice for each query:
     
     1. Original Query Evaluation: Standard retrieval with the original query
-    2. Token-Enhanced Evaluation: Extracts the top 3 most important tokens (with importance > 0.1) 
-       from cross-encoder attention analysis of the top result and adds them to the query for re-retrieval
+    2. Token-Enhanced Evaluation: Extracts important tokens (with importance > 0.1) from cross-encoder 
+       attention analysis of multiple top results (rank-weighted aggregation) and adds them to the query
     
     The system then compares metrics between original and enhanced queries, showing:
     - Original metrics
@@ -79,7 +79,7 @@ Usage:
     python scripts/evaluate_retrieval.py --datasets trec-covid --query "covid vaccine effectiveness" --compare-only
     
     # Dual evaluation with token-enhanced queries (compares original vs enhanced)
-    python scripts/evaluate_retrieval.py --datasets scidocs --retrievers bm25_reranked semantic_reranked --max-queries 10 --show-tokens --minilm-only
+    python scripts/evaluate_retrieval.py --datasets scidocs --retrievers bm25_reranked semantic_reranked --max-queries 10 --show-tokens --minilm-only --tokens-to-add 15 --token-extraction-docs 5
     
     # Force all methods to use specific index type
     python scripts/evaluate_retrieval.py --datasets scifact --max-queries 50 --index-type LanceDB
@@ -185,6 +185,8 @@ def main():
                        help="Enable dual evaluation: run each reranked method twice (original query vs query enhanced with cross-encoder important tokens), compare metrics and show deltas")
     parser.add_argument("--tokens-to-add", type=int, default=3,
                        help="Number of important tokens to add to queries in dual evaluation mode (default: 3)")
+    parser.add_argument("--token-extraction-docs", type=int, default=1,
+                       help="Number of top documents to use for token extraction (default: 1, recommend: 5-10)")
     
     # FAISS index options
     parser.add_argument("--index-type", type=str,
@@ -311,7 +313,8 @@ def main():
             output_dir=args.output_dir,
             nprobe_override=args.nprobes,
             show_tokens=args.show_tokens,
-            tokens_to_add=args.tokens_to_add
+            tokens_to_add=args.tokens_to_add,
+            token_extraction_docs=args.token_extraction_docs
         )
         
         if args.compare_only:

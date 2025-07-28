@@ -29,6 +29,15 @@ from .consensus_retriever import ConsensusRetriever
 from .registry import retriever_registry, register_retriever
 from .normalization_utils import min_max_normalize
 
+# New dual retrievers
+from .dual_retrievers import (
+    DualBM25Retriever,
+    DualSemanticIVFPQRetriever,
+    DualBM25RerankedRetriever,
+    DualSemanticIVFPQRerankedRetriever,
+    SemanticEnrichedBM25Retriever,
+)
+
 # Export the new architecture as the primary interface
 __all__ = [
     # New architecture (primary)
@@ -61,5 +70,12 @@ __all__ = [
     'ConsensusRetriever',
     'retriever_registry',
     'register_retriever',
-    'min_max_normalize'
+    'min_max_normalize',
+    
+    # New dual retrievers
+    'DualBM25Retriever',
+    'DualSemanticIVFPQRetriever',
+    'DualBM25RerankedRetriever',
+    'DualSemanticIVFPQRerankedRetriever',
+    'SemanticEnrichedBM25Retriever',
 ] 

@@ -175,12 +175,7 @@ if "rrf_reranked" not in retriever_registry._retrievers:
 if "dual_bm25" not in retriever_registry._retrievers:
     retriever_registry.register(
         name="dual_bm25",
-        retriever_class=lambda dataset_name, **kwargs: DualBM25Retriever(
-            dataset_name, 
-            max_tokens=kwargs.get("dual_max_tokens", 5),
-            max_docs=kwargs.get("dual_max_docs", 3),
-            **kwargs
-        ),
+        retriever_class=DualBM25Retriever,
         description="Dual BM25: extract tokens from initial results and re-search",
         category="hybrid",
         dependencies=["bm25_index"],
@@ -189,12 +184,7 @@ if "dual_bm25" not in retriever_registry._retrievers:
 if "dual_semantic_ivfpq" not in retriever_registry._retrievers:
     retriever_registry.register(
         name="dual_semantic_ivfpq",
-        retriever_class=lambda dataset_name, **kwargs: DualSemanticIVFPQRetriever(
-            dataset_name,
-            max_tokens=kwargs.get("dual_max_tokens", 5),
-            max_docs=kwargs.get("dual_max_docs", 3),
-            **kwargs
-        ),
+        retriever_class=DualSemanticIVFPQRetriever,
         description="Dual Semantic IVFPQ: extract tokens from initial semantic results and re-search",
         category="hybrid",
         dependencies=["vector_index"],
@@ -203,12 +193,7 @@ if "dual_semantic_ivfpq" not in retriever_registry._retrievers:
 if "dual_bm25_reranked" not in retriever_registry._retrievers:
     retriever_registry.register(
         name="dual_bm25_reranked",
-        retriever_class=lambda dataset_name, **kwargs: DualBM25RerankedRetriever(
-            dataset_name,
-            max_tokens=kwargs.get("dual_max_tokens", 5),
-            max_docs=kwargs.get("dual_max_docs", 3),
-            **kwargs
-        ),
+        retriever_class=DualBM25RerankedRetriever,
         description="Dual BM25 reranked: extract tokens from initial reranked results and re-search",
         category="hybrid",
         dependencies=["bm25_index"],
@@ -217,12 +202,7 @@ if "dual_bm25_reranked" not in retriever_registry._retrievers:
 if "dual_semantic_ivfpq_reranked" not in retriever_registry._retrievers:
     retriever_registry.register(
         name="dual_semantic_ivfpq_reranked",
-        retriever_class=lambda dataset_name, **kwargs: DualSemanticIVFPQRerankedRetriever(
-            dataset_name,
-            max_tokens=kwargs.get("dual_max_tokens", 5),
-            max_docs=kwargs.get("dual_max_docs", 3),
-            **kwargs
-        ),
+        retriever_class=DualSemanticIVFPQRerankedRetriever,
         description="Dual Semantic IVFPQ reranked: extract tokens from initial reranked results and re-search",
         category="hybrid",
         dependencies=["vector_index"],
@@ -231,12 +211,7 @@ if "dual_semantic_ivfpq_reranked" not in retriever_registry._retrievers:
 if "semantic_enriched_bm25" not in retriever_registry._retrievers:
     retriever_registry.register(
         name="semantic_enriched_bm25",
-        retriever_class=lambda dataset_name, **kwargs: SemanticEnrichedBM25Retriever(
-            dataset_name,
-            max_tokens=kwargs.get("dual_max_tokens", 5),
-            max_docs=kwargs.get("dual_max_docs", 3),
-            **kwargs
-        ),
+        retriever_class=SemanticEnrichedBM25Retriever,
         description="Semantic-enriched BM25: semantic retrieval -> token extraction -> BM25 search",
         category="hybrid",
         dependencies=["bm25_index", "vector_index"],

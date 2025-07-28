@@ -76,7 +76,9 @@ class DualRetriever(BaseRetriever):
                     continue
                     
                 # Get token importance using MiniLM cross-encoder
-                token_data = self.cross_encoder.compute_token_importances_for_passage(
+                if not self.cross_encoder.minilm_encoder:
+                    continue
+                token_data = self.cross_encoder.minilm_encoder.compute_token_importances_for_passage(
                     query=query,
                     passage=text
                 )
@@ -264,7 +266,9 @@ class SemanticEnrichedBM25Retriever(BaseRetriever):
                     continue
                     
                 # Get token importance using MiniLM cross-encoder
-                token_data = self.cross_encoder.compute_token_importances_for_passage(
+                if not self.cross_encoder.minilm_encoder:
+                    continue
+                token_data = self.cross_encoder.minilm_encoder.compute_token_importances_for_passage(
                     query=query,
                     passage=text
                 )

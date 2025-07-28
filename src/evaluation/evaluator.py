@@ -38,7 +38,9 @@ class RUMIREvaluator:
                  nprobe_override: int = None,
                  show_tokens: bool = False,
                  tokens_to_add: int = 3,
-                 token_extraction_docs: int = 1):
+                 token_extraction_docs: int = 1,
+                 dual_max_tokens: int = 5,
+                 dual_max_docs: int = 3):
         """
         Initialize RUMIR evaluator.
         
@@ -53,6 +55,8 @@ class RUMIREvaluator:
             show_tokens: Whether to include token importance in results (requires MiniLM)
             tokens_to_add: Number of important tokens to add in dual evaluation mode
             token_extraction_docs: Number of top documents to use for token extraction
+            dual_max_tokens: Maximum number of tokens to select for dual retrievers (i parameter)
+            dual_max_docs: Maximum number of documents to extract tokens from for dual retrievers (j parameter)
         """
         # Handle single dataset vs multiple datasets
         if isinstance(dataset_names, str):
@@ -65,6 +69,8 @@ class RUMIREvaluator:
         self.show_tokens = show_tokens
         self.tokens_to_add = tokens_to_add
         self.token_extraction_docs = token_extraction_docs
+        self.dual_max_tokens = dual_max_tokens
+        self.dual_max_docs = dual_max_docs
         
         # Apply runtime override for IVFPQ nprobe if provided
         if nprobe_override is not None:
@@ -191,6 +197,12 @@ class RUMIREvaluator:
                 
                 # Get retriever with cross-encoder support for methods that need it
                 retriever_kwargs = {}
+                
+                # Pass dual parameters to dual retrievers
+                if retriever_name.startswith('dual_') or retriever_name == 'semantic_enriched_bm25':
+                    retriever_kwargs["dual_max_tokens"] = self.dual_max_tokens
+                    retriever_kwargs["dual_max_docs"] = self.dual_max_docs
+                    logger.info(f"Passing dual parameters to {retriever_name}: max_tokens={self.dual_max_tokens}, max_docs={self.dual_max_docs}")
                 
                 # Pass cross-encoder evaluator to methods that need it
                 if (self.use_cross_encoders and self.cross_encoder_evaluator and 

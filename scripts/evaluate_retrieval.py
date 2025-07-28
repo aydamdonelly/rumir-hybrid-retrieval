@@ -33,6 +33,13 @@ Available Retrievers:
     - rrf_after_reranking: CE rerank both, then apply RRF (100/100)
     - rrf_after_reranking_bm25_heavy: CE rerank both, then RRF (1000 BM25 / 100 semantic)
     - rrf_after_reranking_semantic_heavy: CE rerank both, then RRF (100 BM25 / 1000 semantic)
+    
+    Dual Token-Based Methods:
+    - dual_bm25: BM25 retrieval with token extraction and re-search
+    - dual_semantic_ivfpq: Semantic IVFPQ retrieval with token extraction and re-search
+    - dual_bm25_reranked: BM25 reranked retrieval with token extraction and re-search
+    - dual_semantic_ivfpq_reranked: Semantic IVFPQ reranked retrieval with token extraction and re-search
+    - semantic_enriched_bm25: Sequential semantic->token extraction->BM25 search
 
 Vector Index Types:
     - FlatL2: FAISS exact search, suitable for smaller datasets
@@ -71,6 +78,9 @@ Usage:
 
     # Specific retrievers only  
     python scripts/evaluate_retrieval.py --datasets trec-covid --retrievers bm25 semantic_ivfpq rrf ce_score_fusion
+    
+    # Dual token-based retrievers with custom parameters
+    python scripts/evaluate_retrieval.py --datasets trec-covid --retrievers dual_bm25 dual_semantic_ivfpq semantic_enriched_bm25 --dual-max-tokens 7 --dual-max-docs 5
 
     # Cross-encoder methods with MiniLM
     python scripts/evaluate_retrieval.py --datasets trec-covid --max-queries 50 --minilm-only
@@ -113,6 +123,15 @@ from src.retrieval import (
     RRFRetriever,
 )
 
+# Import new dual retrievers
+from src.retrieval.dual_retrievers import (
+    DualBM25Retriever,
+    DualSemanticIVFPQRetriever,
+    DualBM25RerankedRetriever,
+    DualSemanticIVFPQRerankedRetriever,
+    SemanticEnrichedBM25Retriever,
+)
+
 if "bm25_reranked" not in retriever_registry._retrievers:
     retriever_registry.register(
         name="bm25_reranked",
@@ -151,6 +170,77 @@ if "rrf_reranked" not in retriever_registry._retrievers:
         category="neural",
         dependencies=["bm25_index", "vector_index"],
     )
+
+# Register dual retrievers
+if "dual_bm25" not in retriever_registry._retrievers:
+    retriever_registry.register(
+        name="dual_bm25",
+        retriever_class=lambda dataset_name, **kwargs: DualBM25Retriever(
+            dataset_name, 
+            max_tokens=kwargs.get("dual_max_tokens", 5),
+            max_docs=kwargs.get("dual_max_docs", 3),
+            **kwargs
+        ),
+        description="Dual BM25: extract tokens from initial results and re-search",
+        category="hybrid",
+        dependencies=["bm25_index"],
+    )
+
+if "dual_semantic_ivfpq" not in retriever_registry._retrievers:
+    retriever_registry.register(
+        name="dual_semantic_ivfpq",
+        retriever_class=lambda dataset_name, **kwargs: DualSemanticIVFPQRetriever(
+            dataset_name,
+            max_tokens=kwargs.get("dual_max_tokens", 5),
+            max_docs=kwargs.get("dual_max_docs", 3),
+            **kwargs
+        ),
+        description="Dual Semantic IVFPQ: extract tokens from initial semantic results and re-search",
+        category="hybrid",
+        dependencies=["vector_index"],
+    )
+
+if "dual_bm25_reranked" not in retriever_registry._retrievers:
+    retriever_registry.register(
+        name="dual_bm25_reranked",
+        retriever_class=lambda dataset_name, **kwargs: DualBM25RerankedRetriever(
+            dataset_name,
+            max_tokens=kwargs.get("dual_max_tokens", 5),
+            max_docs=kwargs.get("dual_max_docs", 3),
+            **kwargs
+        ),
+        description="Dual BM25 reranked: extract tokens from initial reranked results and re-search",
+        category="hybrid",
+        dependencies=["bm25_index"],
+    )
+
+if "dual_semantic_ivfpq_reranked" not in retriever_registry._retrievers:
+    retriever_registry.register(
+        name="dual_semantic_ivfpq_reranked",
+        retriever_class=lambda dataset_name, **kwargs: DualSemanticIVFPQRerankedRetriever(
+            dataset_name,
+            max_tokens=kwargs.get("dual_max_tokens", 5),
+            max_docs=kwargs.get("dual_max_docs", 3),
+            **kwargs
+        ),
+        description="Dual Semantic IVFPQ reranked: extract tokens from initial reranked results and re-search",
+        category="hybrid",
+        dependencies=["vector_index"],
+    )
+
+if "semantic_enriched_bm25" not in retriever_registry._retrievers:
+    retriever_registry.register(
+        name="semantic_enriched_bm25",
+        retriever_class=lambda dataset_name, **kwargs: SemanticEnrichedBM25Retriever(
+            dataset_name,
+            max_tokens=kwargs.get("dual_max_tokens", 5),
+            max_docs=kwargs.get("dual_max_docs", 3),
+            **kwargs
+        ),
+        description="Semantic-enriched BM25: semantic retrieval -> token extraction -> BM25 search",
+        category="hybrid",
+        dependencies=["bm25_index", "vector_index"],
+    )
     
 # NVIDIA API key - you can also set this as environment variable
 NVIDIA_API_KEY = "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"
@@ -187,6 +277,12 @@ def main():
                        help="Number of important tokens to add to queries in dual evaluation mode (default: 3)")
     parser.add_argument("--token-extraction-docs", type=int, default=1,
                        help="Number of top documents to use for token extraction (default: 1, recommend: 5-10)")
+    
+    # Dual retriever options
+    parser.add_argument("--dual-max-tokens", type=int, default=5,
+                       help="Maximum number of tokens to select for dual retrievers (i parameter, default: 5)")
+    parser.add_argument("--dual-max-docs", type=int, default=3,
+                       help="Maximum number of documents to extract tokens from for dual retrievers (j parameter, default: 3)")
     
     # FAISS index options
     parser.add_argument("--index-type", type=str,
@@ -314,7 +410,9 @@ def main():
             nprobe_override=args.nprobes,
             show_tokens=args.show_tokens,
             tokens_to_add=args.tokens_to_add,
-            token_extraction_docs=args.token_extraction_docs
+            token_extraction_docs=args.token_extraction_docs,
+            dual_max_tokens=args.dual_max_tokens,
+            dual_max_docs=args.dual_max_docs
         )
         
         if args.compare_only:

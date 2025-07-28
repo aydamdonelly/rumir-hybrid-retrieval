@@ -41,6 +41,16 @@ class DualRetriever(BaseRetriever):
         # Initialize cross-encoder for token extraction
         self.cross_encoder = CrossEncoderEvaluator()
         
+    def get_retriever_info(self) -> Dict[str, Any]:
+        """Get information about this retriever."""
+        return {
+            "name": self.__class__.__name__,
+            "dataset": self.dataset_name,
+            "max_tokens": self.max_tokens,
+            "max_docs": self.max_docs,
+            "base_retriever": self.base_retriever.__class__.__name__ if self.base_retriever else None
+        }
+        
     def _extract_top_tokens_from_results(self, query: str, results: List[Dict[str, Any]]) -> List[str]:
         """
         Extract top important tokens from the results using cross-encoder attention.
@@ -225,6 +235,16 @@ class SemanticEnrichedBM25Retriever(BaseRetriever):
         
         # Initialize cross-encoder for token extraction
         self.cross_encoder = CrossEncoderEvaluator()
+    
+    def get_retriever_info(self) -> Dict[str, Any]:
+        """Get information about this retriever."""
+        return {
+            "name": self.__class__.__name__,
+            "dataset": self.dataset_name,
+            "max_tokens": self.max_tokens,
+            "max_docs": self.max_docs,
+            "components": ["SemanticRetriever", "RerankedRetriever", "BM25Retriever"]
+        }
     
     def _extract_top_tokens_from_results(self, query: str, results: List[Dict[str, Any]]) -> List[str]:
         """

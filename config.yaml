@@ -216,8 +216,8 @@ retrieval:
           model_name: "cross-encoder/ms-marco-MiniLM-L-6-v2"
           max_length: 512
           batch_size: 32
-        nvidia:
-          model_name: "nvidia/nv-rerankqa-mistral-4b-v3"
+        bge:
+          model_name: "BAAI/bge-reranker-v2-m3"
           max_length: 512
           batch_size: 16
       default_model: "minilm"
@@ -259,7 +259,7 @@ evaluation:
     batch_size: 32
     models:
       - "minilm"
-      - "nvidia"
+      - "bge"
 
 # Clustering Configuration
 clustering:

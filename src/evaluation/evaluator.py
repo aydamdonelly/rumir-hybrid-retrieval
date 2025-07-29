@@ -31,7 +31,8 @@ class RUMIREvaluator:
     def __init__(self, 
                  dataset_names: Union[str, List[str]],
                  retriever_names: List[str] = None,
-                 nvidia_api_key: str = None,
+                 use_minilm: bool = True,
+                 use_bge: bool = False,
                  use_cross_encoders: bool = True,
                  faiss_index_type: str = None,
                  output_dir: Path = None,
@@ -40,23 +41,26 @@ class RUMIREvaluator:
                  tokens_to_add: int = 3,
                  token_extraction_docs: int = 1,
                  dual_max_tokens: int = 5,
-                 dual_max_docs: int = 3):
+                 dual_max_docs: int = 3,
+                 more_overlap: bool = False):
         """
         Initialize RUMIR evaluator.
         
         Args:
             dataset_names: Single dataset name or list of dataset names
             retriever_names: List of retriever names to evaluate (default: all available)
-            nvidia_api_key: NVIDIA API key for cross-encoder
+            use_minilm: Whether to use MiniLM cross-encoder
+            use_bge: Whether to use BGE cross-encoder
             use_cross_encoders: Whether to use cross-encoders for scoring
             faiss_index_type: Type of FAISS index to use ("FlatL2" or "IVFPQ", default from config)
             output_dir: Directory to save evaluation results
             nprobe_override: Optional runtime override for IVFPQ nprobe
-            show_tokens: Whether to include token importance in results (requires MiniLM)
+            show_tokens: Whether to include token importance in results
             tokens_to_add: Number of important tokens to add in dual evaluation mode
             token_extraction_docs: Number of top documents to use for token extraction
             dual_max_tokens: Maximum number of tokens to select for dual retrievers (i parameter)
             dual_max_docs: Maximum number of documents to extract tokens from for dual retrievers (j parameter)
+            more_overlap: Whether to analyze overlap with original BM25 query for semantic_enriched_* retrievers
         """
         # Handle single dataset vs multiple datasets
         if isinstance(dataset_names, str):
@@ -64,6 +68,8 @@ class RUMIREvaluator:
         else:
             self.dataset_names = dataset_names
             
+        self.use_minilm = use_minilm
+        self.use_bge = use_bge
         self.use_cross_encoders = use_cross_encoders
         self.faiss_index_type = faiss_index_type
         self.show_tokens = show_tokens
@@ -71,6 +77,7 @@ class RUMIREvaluator:
         self.token_extraction_docs = token_extraction_docs
         self.dual_max_tokens = dual_max_tokens
         self.dual_max_docs = dual_max_docs
+        self.more_overlap = more_overlap
         
         # Apply runtime override for IVFPQ nprobe if provided
         if nprobe_override is not None:
@@ -114,9 +121,8 @@ class RUMIREvaluator:
         self.cross_encoder_evaluator = None
         if use_cross_encoders:
             self.cross_encoder_evaluator = CrossEncoderEvaluator(
-                nvidia_api_key=nvidia_api_key,
-                use_nvidia=False,  # Disable NVIDIA, use only MiniLM
-                use_minilm=True
+                use_minilm=self.use_minilm,
+                use_bge=self.use_bge
             )
             
         logger.info(f"RUMIREvaluator initialized")
@@ -198,11 +204,22 @@ class RUMIREvaluator:
                 # Get retriever with cross-encoder support for methods that need it
                 retriever_kwargs = {}
                 
-                # Pass dual parameters to dual retrievers
-                if retriever_name.startswith('dual_') or retriever_name == 'semantic_enriched_bm25':
+                # Pass dual parameters to dual retrievers  
+                if retriever_name.startswith('dual_'):
                     retriever_kwargs["dual_max_tokens"] = self.dual_max_tokens
                     retriever_kwargs["dual_max_docs"] = self.dual_max_docs
-                    logger.info(f"Passing dual parameters to {retriever_name}: max_tokens={self.dual_max_tokens}, max_docs={self.dual_max_docs}")
+                    retriever_kwargs["use_minilm"] = self.use_minilm
+                    retriever_kwargs["use_bge"] = self.use_bge
+                    logger.info(f"Passing dual parameters to {retriever_name}: max_tokens={self.dual_max_tokens}, max_docs={self.dual_max_docs}, minilm={self.use_minilm}, bge={self.use_bge}")
+                
+                # Pass token parameters to semantic_enriched retrievers
+                if retriever_name.startswith('semantic_enriched'):
+                    retriever_kwargs["tokens_to_add"] = self.tokens_to_add
+                    retriever_kwargs["token_extraction_docs"] = self.token_extraction_docs
+                    retriever_kwargs["use_minilm"] = self.use_minilm
+                    retriever_kwargs["use_bge"] = self.use_bge
+                    retriever_kwargs["more_overlap"] = self.more_overlap
+                    logger.info(f"Passing token parameters to {retriever_name}: tokens_to_add={self.tokens_to_add}, token_extraction_docs={self.token_extraction_docs}, minilm={self.use_minilm}, bge={self.use_bge}, more_overlap={self.more_overlap}")
                 
                 # Pass cross-encoder evaluator to methods that need it
                 if (self.use_cross_encoders and self.cross_encoder_evaluator and 
@@ -1397,13 +1414,13 @@ class RUMIREvaluator:
                 results = self.cross_encoder_evaluator.score_all_results(query, results)
                 
                 # Extract cross-encoder scores
-                nvidia_scores = [r.get("nvidia_ce_score", 0) for r in results if "nvidia_ce_score" in r]
+                bge_scores = [r.get("bge_ce_score", 0) for r in results if "bge_ce_score" in r]
                 minilm_scores = [r.get("minilm_ce_score", 0) for r in results if "minilm_ce_score" in r]
                 
                 comparison_results["cross_encoder_scores"][method_name] = {
-                    "nvidia": {
-                        "avg": np.mean(nvidia_scores) if nvidia_scores else 0,
-                        "scores": nvidia_scores
+                    "bge": {
+                        "avg": np.mean(bge_scores) if bge_scores else 0,
+                        "scores": bge_scores
                     },
                     "minilm": {
                         "avg": np.mean(minilm_scores) if minilm_scores else 0,
@@ -1437,8 +1454,8 @@ class RUMIREvaluator:
             
             if method_name in ce_scores:
                 ce = ce_scores[method_name]
-                if ce["nvidia"]["scores"]:
-                    print(f"NVIDIA CE avg: {ce['nvidia']['avg']:.3f}")
+                if ce["bge"]["scores"]:
+                    print(f"BGE CE avg: {ce['bge']['avg']:.3f}")
                 if ce["minilm"]["scores"]:
                     print(f"MiniLM CE avg: {ce['minilm']['avg']:.3f}")
             
@@ -1453,8 +1470,8 @@ class RUMIREvaluator:
                 
                 # Show cross-encoder scores if available
                 ce_info = []
-                if "nvidia_ce_score" in result:
-                    ce_info.append(f"NVIDIA: {result['nvidia_ce_score']:.3f}")
+                if "bge_ce_score" in result:
+                    ce_info.append(f"BGE: {result['bge_ce_score']:.3f}")
                 if "minilm_ce_score" in result:
                     ce_info.append(f"MiniLM: {result['minilm_ce_score']:.3f}")
                 if ce_info:

@@ -63,7 +63,7 @@ for tokens in "${TOKEN_COUNTS[@]}"; do
             --show-tokens \
             --tokens-to-add $tokens \
             --token-extraction-docs $docs \
-            --minilm-only \
+            --minilm \
             --top-k 100 \
             --k-values 1 3 5 10 20 50 100"
         

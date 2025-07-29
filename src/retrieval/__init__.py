@@ -36,6 +36,8 @@ from .dual_retrievers import (
     DualBM25RerankedRetriever,
     DualSemanticIVFPQRerankedRetriever,
     SemanticEnrichedBM25Retriever,
+    SemanticEnrichedRRFRetriever,
+    SemanticEnrichedScoreFusionRetriever,
 )
 
 # Export the new architecture as the primary interface
@@ -78,4 +80,6 @@ __all__ = [
     'DualBM25RerankedRetriever',
     'DualSemanticIVFPQRerankedRetriever',
     'SemanticEnrichedBM25Retriever',
+    'SemanticEnrichedRRFRetriever',
+    'SemanticEnrichedScoreFusionRetriever',
 ] 

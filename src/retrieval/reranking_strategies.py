@@ -49,7 +49,7 @@ class CrossEncoderRerankingStrategy(RerankingStrategy):
         Initialize cross-encoder reranking strategy.
         
         Args:
-            model: Cross-encoder model to use ("minilm" or "nvidia")
+            model: Cross-encoder model to use ("minilm" or "bge")
             cross_encoder_evaluator: Pre-initialized evaluator
             **kwargs: Additional configuration
         """
@@ -62,8 +62,7 @@ class CrossEncoderRerankingStrategy(RerankingStrategy):
         if self.evaluator is None:
             from ..evaluation.cross_encoders import CrossEncoderEvaluator
             self.evaluator = CrossEncoderEvaluator(
-                nvidia_api_key=None,
-                use_nvidia=(self.model == "nvidia"),
+                use_bge=(self.model == "bge"),
                 use_minilm=(self.model == "minilm")
             )
     

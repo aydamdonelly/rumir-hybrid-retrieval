@@ -3,7 +3,7 @@
 # Quick results analysis script
 # Run this after the grid search completes
 
-LOG_DIR="${1:-evaluation_logs_*}"
+LOG_DIR="${1:-evaluation_logs_20250727_090224}"
 
 echo "🔍 ANALYZING TOKEN ENHANCEMENT RESULTS"
 echo "======================================"

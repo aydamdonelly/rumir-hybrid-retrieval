@@ -1,0 +1,1300 @@
+
+============================================================
+📄 Processing File: 3_tokens_1_doc.json (Tokens: 3, Docs: 1)
+============================================================
+
+📊 Dataset: HOTPOTQA
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.7250  | nDCG@10: 0.6952 
+    - Enhanced:  Recall@100: 0.7650  | nDCG@10: 0.6988 
+    - Delta (Δ): Recall@100: 0.0400  | nDCG@10: 0.0037 
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6700  | nDCG@10: 0.6501 
+    - Enhanced:  Recall@100: 0.6800  | nDCG@10: 0.6637 
+    - Delta (Δ): Recall@100: 0.0100  | nDCG@10: 0.0136 
+
+📊 Dataset: MSMARCO
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.6683  | nDCG@10: 0.3829 
+    - Enhanced:  Recall@100: 0.6583  | nDCG@10: 0.3704 
+    - Delta (Δ): Recall@100: -0.0100 | nDCG@10: -0.0126
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6983  | nDCG@10: 0.3815 
+    - Enhanced:  Recall@100: 0.6600  | nDCG@10: 0.3703 
+    - Delta (Δ): Recall@100: -0.0383 | nDCG@10: -0.0112
+
+📊 Dataset: FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.9467  | nDCG@10: 0.8730 
+    - Enhanced:  Recall@100: 0.9133  | nDCG@10: 0.8532 
+    - Delta (Δ): Recall@100: -0.0333 | nDCG@10: -0.0198
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9283  | nDCG@10: 0.8687 
+    - Enhanced:  Recall@100: 0.8817  | nDCG@10: 0.8490 
+    - Delta (Δ): Recall@100: -0.0467 | nDCG@10: -0.0197
+
+📊 Dataset: CLIMATE-FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.3912  | nDCG@10: 0.2343 
+    - Enhanced:  Recall@100: 0.4215  | nDCG@10: 0.2333 
+    - Delta (Δ): Recall@100: 0.0303  | nDCG@10: -0.0010
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.5447  | nDCG@10: 0.2551 
+    - Enhanced:  Recall@100: 0.5310  | nDCG@10: 0.2477 
+    - Delta (Δ): Recall@100: -0.0137 | nDCG@10: -0.0074
+
+📊 Dataset: NQ
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.8500  | nDCG@10: 0.5547 
+    - Enhanced:  Recall@100: 0.8500  | nDCG@10: 0.5121 
+    - Delta (Δ): Recall@100: 0.0000  | nDCG@10: -0.0426
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9117  | nDCG@10: 0.5777 
+    - Enhanced:  Recall@100: 0.9217  | nDCG@10: 0.5486 
+    - Delta (Δ): Recall@100: 0.0100  | nDCG@10: -0.0291
+
+============================================================
+📄 Processing File: 3_tokens_3_doc.json (Tokens: 3, Docs: 3)
+============================================================
+
+📊 Dataset: HOTPOTQA
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.7250  | nDCG@10: 0.6952 
+    - Enhanced:  Recall@100: 0.7450  | nDCG@10: 0.6766 
+    - Delta (Δ): Recall@100: 0.0200  | nDCG@10: -0.0186
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6700  | nDCG@10: 0.6501 
+    - Enhanced:  Recall@100: 0.6800  | nDCG@10: 0.6503 
+    - Delta (Δ): Recall@100: 0.0100  | nDCG@10: 0.0002 
+
+📊 Dataset: MSMARCO
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.6683  | nDCG@10: 0.3829 
+    - Enhanced:  Recall@100: 0.6383  | nDCG@10: 0.3751 
+    - Delta (Δ): Recall@100: -0.0300 | nDCG@10: -0.0078
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6983  | nDCG@10: 0.3815 
+    - Enhanced:  Recall@100: 0.6600  | nDCG@10: 0.3787 
+    - Delta (Δ): Recall@100: -0.0383 | nDCG@10: -0.0027
+
+📊 Dataset: FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.9467  | nDCG@10: 0.8730 
+    - Enhanced:  Recall@100: 0.9233  | nDCG@10: 0.8478 
+    - Delta (Δ): Recall@100: -0.0233 | nDCG@10: -0.0252
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9283  | nDCG@10: 0.8687 
+    - Enhanced:  Recall@100: 0.8767  | nDCG@10: 0.8357 
+    - Delta (Δ): Recall@100: -0.0517 | nDCG@10: -0.0330
+
+📊 Dataset: CLIMATE-FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.3912  | nDCG@10: 0.2343 
+    - Enhanced:  Recall@100: 0.4277  | nDCG@10: 0.2346 
+    - Delta (Δ): Recall@100: 0.0365  | nDCG@10: 0.0002 
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.5447  | nDCG@10: 0.2551 
+    - Enhanced:  Recall@100: 0.5563  | nDCG@10: 0.2497 
+    - Delta (Δ): Recall@100: 0.0117  | nDCG@10: -0.0054
+
+📊 Dataset: NQ
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.8500  | nDCG@10: 0.5547 
+    - Enhanced:  Recall@100: 0.8500  | nDCG@10: 0.5101 
+    - Delta (Δ): Recall@100: 0.0000  | nDCG@10: -0.0446
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9117  | nDCG@10: 0.5777 
+    - Enhanced:  Recall@100: 0.9117  | nDCG@10: 0.5449 
+    - Delta (Δ): Recall@100: 0.0000  | nDCG@10: -0.0328
+
+============================================================
+📄 Processing File: 3_tokens_5_doc.json (Tokens: 3, Docs: 5)
+============================================================
+
+📊 Dataset: HOTPOTQA
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.7250  | nDCG@10: 0.6952 
+    - Enhanced:  Recall@100: 0.7400  | nDCG@10: 0.6880 
+    - Delta (Δ): Recall@100: 0.0150  | nDCG@10: -0.0071
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6700  | nDCG@10: 0.6501 
+    - Enhanced:  Recall@100: 0.6650  | nDCG@10: 0.6440 
+    - Delta (Δ): Recall@100: -0.0050 | nDCG@10: -0.0061
+
+📊 Dataset: MSMARCO
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.6683  | nDCG@10: 0.3829 
+    - Enhanced:  Recall@100: 0.6383  | nDCG@10: 0.3574 
+    - Delta (Δ): Recall@100: -0.0300 | nDCG@10: -0.0256
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6983  | nDCG@10: 0.3815 
+    - Enhanced:  Recall@100: 0.6850  | nDCG@10: 0.3773 
+    - Delta (Δ): Recall@100: -0.0133 | nDCG@10: -0.0042
+
+📊 Dataset: FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.9467  | nDCG@10: 0.8730 
+    - Enhanced:  Recall@100: 0.9233  | nDCG@10: 0.8494 
+    - Delta (Δ): Recall@100: -0.0233 | nDCG@10: -0.0236
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9283  | nDCG@10: 0.8687 
+    - Enhanced:  Recall@100: 0.8867  | nDCG@10: 0.8368 
+    - Delta (Δ): Recall@100: -0.0417 | nDCG@10: -0.0319
+
+📊 Dataset: CLIMATE-FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.3912  | nDCG@10: 0.2343 
+    - Enhanced:  Recall@100: 0.4212  | nDCG@10: 0.2306 
+    - Delta (Δ): Recall@100: 0.0300  | nDCG@10: -0.0037
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.5447  | nDCG@10: 0.2551 
+    - Enhanced:  Recall@100: 0.5533  | nDCG@10: 0.2540 
+    - Delta (Δ): Recall@100: 0.0087  | nDCG@10: -0.0010
+
+📊 Dataset: NQ
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.8500  | nDCG@10: 0.5547 
+    - Enhanced:  Recall@100: 0.8600  | nDCG@10: 0.5066 
+    - Delta (Δ): Recall@100: 0.0100  | nDCG@10: -0.0481
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9117  | nDCG@10: 0.5777 
+    - Enhanced:  Recall@100: 0.9167  | nDCG@10: 0.5380 
+    - Delta (Δ): Recall@100: 0.0050  | nDCG@10: -0.0397
+
+============================================================
+📄 Processing File: 3_tokens_10_doc.json (Tokens: 3, Docs: 10)
+============================================================
+
+📊 Dataset: HOTPOTQA
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.7250  | nDCG@10: 0.6952 
+    - Enhanced:  Recall@100: 0.7400  | nDCG@10: 0.6847 
+    - Delta (Δ): Recall@100: 0.0150  | nDCG@10: -0.0104
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6700  | nDCG@10: 0.6501 
+    - Enhanced:  Recall@100: 0.6700  | nDCG@10: 0.6422 
+    - Delta (Δ): Recall@100: 0.0000  | nDCG@10: -0.0079
+
+📊 Dataset: MSMARCO
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.6683  | nDCG@10: 0.3829 
+    - Enhanced:  Recall@100: 0.6433  | nDCG@10: 0.3574 
+    - Delta (Δ): Recall@100: -0.0250 | nDCG@10: -0.0255
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6983  | nDCG@10: 0.3815 
+    - Enhanced:  Recall@100: 0.6850  | nDCG@10: 0.3790 
+    - Delta (Δ): Recall@100: -0.0133 | nDCG@10: -0.0025
+
+📊 Dataset: FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.9467  | nDCG@10: 0.8730 
+    - Enhanced:  Recall@100: 0.9233  | nDCG@10: 0.8575 
+    - Delta (Δ): Recall@100: -0.0233 | nDCG@10: -0.0155
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9283  | nDCG@10: 0.8687 
+    - Enhanced:  Recall@100: 0.9017  | nDCG@10: 0.8501 
+    - Delta (Δ): Recall@100: -0.0267 | nDCG@10: -0.0185
+
+📊 Dataset: CLIMATE-FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.3912  | nDCG@10: 0.2343 
+    - Enhanced:  Recall@100: 0.4177  | nDCG@10: 0.2384 
+    - Delta (Δ): Recall@100: 0.0265  | nDCG@10: 0.0041 
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.5447  | nDCG@10: 0.2551 
+    - Enhanced:  Recall@100: 0.5575  | nDCG@10: 0.2550 
+    - Delta (Δ): Recall@100: 0.0128  | nDCG@10: -0.0001
+
+📊 Dataset: NQ
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.8500  | nDCG@10: 0.5547 
+    - Enhanced:  Recall@100: 0.8500  | nDCG@10: 0.5011 
+    - Delta (Δ): Recall@100: 0.0000  | nDCG@10: -0.0536
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9117  | nDCG@10: 0.5777 
+    - Enhanced:  Recall@100: 0.9117  | nDCG@10: 0.5389 
+    - Delta (Δ): Recall@100: 0.0000  | nDCG@10: -0.0388
+
+============================================================
+📄 Processing File: 5_tokens_1_doc.json (Tokens: 5, Docs: 1)
+============================================================
+
+📊 Dataset: HOTPOTQA
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.7250  | nDCG@10: 0.6952 
+    - Enhanced:  Recall@100: 0.7300  | nDCG@10: 0.6762 
+    - Delta (Δ): Recall@100: 0.0050  | nDCG@10: -0.0190
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6700  | nDCG@10: 0.6501 
+    - Enhanced:  Recall@100: 0.6750  | nDCG@10: 0.6461 
+    - Delta (Δ): Recall@100: 0.0050  | nDCG@10: -0.0040
+
+📊 Dataset: MSMARCO
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.6683  | nDCG@10: 0.3829 
+    - Enhanced:  Recall@100: 0.6250  | nDCG@10: 0.3689 
+    - Delta (Δ): Recall@100: -0.0433 | nDCG@10: -0.0140
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6983  | nDCG@10: 0.3815 
+    - Enhanced:  Recall@100: 0.6567  | nDCG@10: 0.3665 
+    - Delta (Δ): Recall@100: -0.0417 | nDCG@10: -0.0150
+
+📊 Dataset: FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.9467  | nDCG@10: 0.8730 
+    - Enhanced:  Recall@100: 0.9183  | nDCG@10: 0.8496 
+    - Delta (Δ): Recall@100: -0.0283 | nDCG@10: -0.0234
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9283  | nDCG@10: 0.8687 
+    - Enhanced:  Recall@100: 0.8983  | nDCG@10: 0.8587 
+    - Delta (Δ): Recall@100: -0.0300 | nDCG@10: -0.0099
+
+📊 Dataset: CLIMATE-FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.3912  | nDCG@10: 0.2343 
+    - Enhanced:  Recall@100: 0.4207  | nDCG@10: 0.2285 
+    - Delta (Δ): Recall@100: 0.0295  | nDCG@10: -0.0058
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.5447  | nDCG@10: 0.2551 
+    - Enhanced:  Recall@100: 0.5208  | nDCG@10: 0.2354 
+    - Delta (Δ): Recall@100: -0.0238 | nDCG@10: -0.0196
+
+📊 Dataset: NQ
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.8500  | nDCG@10: 0.5547 
+    - Enhanced:  Recall@100: 0.8400  | nDCG@10: 0.5086 
+    - Delta (Δ): Recall@100: -0.0100 | nDCG@10: -0.0461
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9117  | nDCG@10: 0.5777 
+    - Enhanced:  Recall@100: 0.9167  | nDCG@10: 0.5454 
+    - Delta (Δ): Recall@100: 0.0050  | nDCG@10: -0.0323
+
+============================================================
+📄 Processing File: 5_tokens_3_doc.json (Tokens: 5, Docs: 3)
+============================================================
+
+📊 Dataset: HOTPOTQA
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.7250  | nDCG@10: 0.6952 
+    - Enhanced:  Recall@100: 0.7450  | nDCG@10: 0.6715 
+    - Delta (Δ): Recall@100: 0.0200  | nDCG@10: -0.0237
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6700  | nDCG@10: 0.6501 
+    - Enhanced:  Recall@100: 0.6800  | nDCG@10: 0.6428 
+    - Delta (Δ): Recall@100: 0.0100  | nDCG@10: -0.0073
+
+📊 Dataset: MSMARCO
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.6683  | nDCG@10: 0.3829 
+    - Enhanced:  Recall@100: 0.6150  | nDCG@10: 0.3472 
+    - Delta (Δ): Recall@100: -0.0533 | nDCG@10: -0.0358
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6983  | nDCG@10: 0.3815 
+    - Enhanced:  Recall@100: 0.6667  | nDCG@10: 0.3550 
+    - Delta (Δ): Recall@100: -0.0317 | nDCG@10: -0.0265
+
+📊 Dataset: FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.9467  | nDCG@10: 0.8730 
+    - Enhanced:  Recall@100: 0.9033  | nDCG@10: 0.8174 
+    - Delta (Δ): Recall@100: -0.0433 | nDCG@10: -0.0556
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9283  | nDCG@10: 0.8687 
+    - Enhanced:  Recall@100: 0.8833  | nDCG@10: 0.8383 
+    - Delta (Δ): Recall@100: -0.0450 | nDCG@10: -0.0303
+
+📊 Dataset: CLIMATE-FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.3912  | nDCG@10: 0.2343 
+    - Enhanced:  Recall@100: 0.4342  | nDCG@10: 0.2409 
+    - Delta (Δ): Recall@100: 0.0430  | nDCG@10: 0.0066 
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.5447  | nDCG@10: 0.2551 
+    - Enhanced:  Recall@100: 0.5418  | nDCG@10: 0.2448 
+    - Delta (Δ): Recall@100: -0.0028 | nDCG@10: -0.0102
+
+📊 Dataset: NQ
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.8500  | nDCG@10: 0.5547 
+    - Enhanced:  Recall@100: 0.8550  | nDCG@10: 0.4917 
+    - Delta (Δ): Recall@100: 0.0050  | nDCG@10: -0.0630
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9117  | nDCG@10: 0.5777 
+    - Enhanced:  Recall@100: 0.9167  | nDCG@10: 0.5087 
+    - Delta (Δ): Recall@100: 0.0050  | nDCG@10: -0.0690
+
+============================================================
+📄 Processing File: 5_tokens_5_doc.json (Tokens: 5, Docs: 5)
+============================================================
+
+📊 Dataset: HOTPOTQA
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.7250  | nDCG@10: 0.6952 
+    - Enhanced:  Recall@100: 0.7450  | nDCG@10: 0.6600 
+    - Delta (Δ): Recall@100: 0.0200  | nDCG@10: -0.0351
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6700  | nDCG@10: 0.6501 
+    - Enhanced:  Recall@100: 0.6850  | nDCG@10: 0.6360 
+    - Delta (Δ): Recall@100: 0.0150  | nDCG@10: -0.0141
+
+📊 Dataset: MSMARCO
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.6683  | nDCG@10: 0.3829 
+    - Enhanced:  Recall@100: 0.6100  | nDCG@10: 0.3410 
+    - Delta (Δ): Recall@100: -0.0583 | nDCG@10: -0.0419
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6983  | nDCG@10: 0.3815 
+    - Enhanced:  Recall@100: 0.6533  | nDCG@10: 0.3480 
+    - Delta (Δ): Recall@100: -0.0450 | nDCG@10: -0.0335
+
+📊 Dataset: FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.9467  | nDCG@10: 0.8730 
+    - Enhanced:  Recall@100: 0.9133  | nDCG@10: 0.8290 
+    - Delta (Δ): Recall@100: -0.0333 | nDCG@10: -0.0440
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9283  | nDCG@10: 0.8687 
+    - Enhanced:  Recall@100: 0.8967  | nDCG@10: 0.8511 
+    - Delta (Δ): Recall@100: -0.0317 | nDCG@10: -0.0175
+
+📊 Dataset: CLIMATE-FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.3912  | nDCG@10: 0.2343 
+    - Enhanced:  Recall@100: 0.4342  | nDCG@10: 0.2312 
+    - Delta (Δ): Recall@100: 0.0430  | nDCG@10: -0.0031
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.5447  | nDCG@10: 0.2551 
+    - Enhanced:  Recall@100: 0.5498  | nDCG@10: 0.2578 
+    - Delta (Δ): Recall@100: 0.0052  | nDCG@10: 0.0028 
+
+📊 Dataset: NQ
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.8500  | nDCG@10: 0.5547 
+    - Enhanced:  Recall@100: 0.8600  | nDCG@10: 0.4922 
+    - Delta (Δ): Recall@100: 0.0100  | nDCG@10: -0.0625
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9117  | nDCG@10: 0.5777 
+    - Enhanced:  Recall@100: 0.9167  | nDCG@10: 0.5149 
+    - Delta (Δ): Recall@100: 0.0050  | nDCG@10: -0.0628
+
+============================================================
+📄 Processing File: 5_tokens_10_doc.json (Tokens: 5, Docs: 10)
+============================================================
+
+📊 Dataset: HOTPOTQA
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.7250  | nDCG@10: 0.6952 
+    - Enhanced:  Recall@100: 0.7400  | nDCG@10: 0.6540 
+    - Delta (Δ): Recall@100: 0.0150  | nDCG@10: -0.0412
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6700  | nDCG@10: 0.6501 
+    - Enhanced:  Recall@100: 0.6850  | nDCG@10: 0.6434 
+    - Delta (Δ): Recall@100: 0.0150  | nDCG@10: -0.0067
+
+📊 Dataset: MSMARCO
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.6683  | nDCG@10: 0.3829 
+    - Enhanced:  Recall@100: 0.6300  | nDCG@10: 0.3490 
+    - Delta (Δ): Recall@100: -0.0383 | nDCG@10: -0.0339
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6983  | nDCG@10: 0.3815 
+    - Enhanced:  Recall@100: 0.6650  | nDCG@10: 0.3509 
+    - Delta (Δ): Recall@100: -0.0333 | nDCG@10: -0.0306
+
+📊 Dataset: FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.9467  | nDCG@10: 0.8730 
+    - Enhanced:  Recall@100: 0.9133  | nDCG@10: 0.8256 
+    - Delta (Δ): Recall@100: -0.0333 | nDCG@10: -0.0474
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9283  | nDCG@10: 0.8687 
+    - Enhanced:  Recall@100: 0.8967  | nDCG@10: 0.8585 
+    - Delta (Δ): Recall@100: -0.0317 | nDCG@10: -0.0102
+
+📊 Dataset: CLIMATE-FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.3912  | nDCG@10: 0.2343 
+    - Enhanced:  Recall@100: 0.4385  | nDCG@10: 0.2294 
+    - Delta (Δ): Recall@100: 0.0473  | nDCG@10: -0.0049
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.5447  | nDCG@10: 0.2551 
+    - Enhanced:  Recall@100: 0.5622  | nDCG@10: 0.2624 
+    - Delta (Δ): Recall@100: 0.0175  | nDCG@10: 0.0074 
+
+📊 Dataset: NQ
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.8500  | nDCG@10: 0.5547 
+    - Enhanced:  Recall@100: 0.8550  | nDCG@10: 0.4816 
+    - Delta (Δ): Recall@100: 0.0050  | nDCG@10: -0.0730
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9117  | nDCG@10: 0.5777 
+    - Enhanced:  Recall@100: 0.9167  | nDCG@10: 0.5407 
+    - Delta (Δ): Recall@100: 0.0050  | nDCG@10: -0.0370
+
+============================================================
+📄 Processing File: 10_tokens_1_doc.json (Tokens: 10, Docs: 1)
+============================================================
+
+📊 Dataset: HOTPOTQA
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.7250  | nDCG@10: 0.6952 
+    - Enhanced:  Recall@100: 0.7750  | nDCG@10: 0.6812 
+    - Delta (Δ): Recall@100: 0.0500  | nDCG@10: -0.0140
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6700  | nDCG@10: 0.6501 
+    - Enhanced:  Recall@100: 0.7000  | nDCG@10: 0.6576 
+    - Delta (Δ): Recall@100: 0.0300  | nDCG@10: 0.0074 
+
+📊 Dataset: MSMARCO
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.6683  | nDCG@10: 0.3829 
+    - Enhanced:  Recall@100: 0.6200  | nDCG@10: 0.3459 
+    - Delta (Δ): Recall@100: -0.0483 | nDCG@10: -0.0370
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6983  | nDCG@10: 0.3815 
+    - Enhanced:  Recall@100: 0.6650  | nDCG@10: 0.3366 
+    - Delta (Δ): Recall@100: -0.0333 | nDCG@10: -0.0449
+
+📊 Dataset: FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.9467  | nDCG@10: 0.8730 
+    - Enhanced:  Recall@100: 0.9100  | nDCG@10: 0.8514 
+    - Delta (Δ): Recall@100: -0.0367 | nDCG@10: -0.0216
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9283  | nDCG@10: 0.8687 
+    - Enhanced:  Recall@100: 0.8867  | nDCG@10: 0.8594 
+    - Delta (Δ): Recall@100: -0.0417 | nDCG@10: -0.0093
+
+📊 Dataset: CLIMATE-FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.3912  | nDCG@10: 0.2343 
+    - Enhanced:  Recall@100: 0.4433  | nDCG@10: 0.2359 
+    - Delta (Δ): Recall@100: 0.0522  | nDCG@10: 0.0015 
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.5447  | nDCG@10: 0.2551 
+    - Enhanced:  Recall@100: 0.5225  | nDCG@10: 0.2470 
+    - Delta (Δ): Recall@100: -0.0222 | nDCG@10: -0.0081
+
+📊 Dataset: NQ
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.8500  | nDCG@10: 0.5547 
+    - Enhanced:  Recall@100: 0.8167  | nDCG@10: 0.4862 
+    - Delta (Δ): Recall@100: -0.0333 | nDCG@10: -0.0685
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9117  | nDCG@10: 0.5777 
+    - Enhanced:  Recall@100: 0.9117  | nDCG@10: 0.5174 
+    - Delta (Δ): Recall@100: 0.0000  | nDCG@10: -0.0602
+
+============================================================
+📄 Processing File: 10_tokens_3_doc.json (Tokens: 10, Docs: 3)
+============================================================
+
+📊 Dataset: HOTPOTQA
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.7250  | nDCG@10: 0.6952 
+    - Enhanced:  Recall@100: 0.7650  | nDCG@10: 0.6833 
+    - Delta (Δ): Recall@100: 0.0400  | nDCG@10: -0.0118
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6700  | nDCG@10: 0.6501 
+    - Enhanced:  Recall@100: 0.6800  | nDCG@10: 0.6350 
+    - Delta (Δ): Recall@100: 0.0100  | nDCG@10: -0.0152
+
+📊 Dataset: MSMARCO
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.6683  | nDCG@10: 0.3829 
+    - Enhanced:  Recall@100: 0.6250  | nDCG@10: 0.3396 
+    - Delta (Δ): Recall@100: -0.0433 | nDCG@10: -0.0433
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6983  | nDCG@10: 0.3815 
+    - Enhanced:  Recall@100: 0.6650  | nDCG@10: 0.3138 
+    - Delta (Δ): Recall@100: -0.0333 | nDCG@10: -0.0677
+
+📊 Dataset: FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.9467  | nDCG@10: 0.8730 
+    - Enhanced:  Recall@100: 0.9083  | nDCG@10: 0.7983 
+    - Delta (Δ): Recall@100: -0.0383 | nDCG@10: -0.0747
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9283  | nDCG@10: 0.8687 
+    - Enhanced:  Recall@100: 0.8917  | nDCG@10: 0.8094 
+    - Delta (Δ): Recall@100: -0.0367 | nDCG@10: -0.0592
+
+📊 Dataset: CLIMATE-FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.3912  | nDCG@10: 0.2343 
+    - Enhanced:  Recall@100: 0.4282  | nDCG@10: 0.2196 
+    - Delta (Δ): Recall@100: 0.0370  | nDCG@10: -0.0147
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.5447  | nDCG@10: 0.2551 
+    - Enhanced:  Recall@100: 0.5342  | nDCG@10: 0.2383 
+    - Delta (Δ): Recall@100: -0.0105 | nDCG@10: -0.0167
+
+📊 Dataset: NQ
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.8500  | nDCG@10: 0.5547 
+    - Enhanced:  Recall@100: 0.8767  | nDCG@10: 0.4891 
+    - Delta (Δ): Recall@100: 0.0267  | nDCG@10: -0.0656
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9117  | nDCG@10: 0.5777 
+    - Enhanced:  Recall@100: 0.9267  | nDCG@10: 0.5118 
+    - Delta (Δ): Recall@100: 0.0150  | nDCG@10: -0.0659
+
+============================================================
+📄 Processing File: 10_tokens_5_doc.json (Tokens: 10, Docs: 5)
+============================================================
+
+📊 Dataset: HOTPOTQA
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.7250  | nDCG@10: 0.6952 
+    - Enhanced:  Recall@100: 0.7550  | nDCG@10: 0.6759 
+    - Delta (Δ): Recall@100: 0.0300  | nDCG@10: -0.0192
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6700  | nDCG@10: 0.6501 
+    - Enhanced:  Recall@100: 0.6800  | nDCG@10: 0.6234 
+    - Delta (Δ): Recall@100: 0.0100  | nDCG@10: -0.0267
+
+📊 Dataset: MSMARCO
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.6683  | nDCG@10: 0.3829 
+    - Enhanced:  Recall@100: 0.5950  | nDCG@10: 0.3279 
+    - Delta (Δ): Recall@100: -0.0733 | nDCG@10: -0.0550
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6983  | nDCG@10: 0.3815 
+    - Enhanced:  Recall@100: 0.6650  | nDCG@10: 0.3326 
+    - Delta (Δ): Recall@100: -0.0333 | nDCG@10: -0.0489
+
+📊 Dataset: FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.9467  | nDCG@10: 0.8730 
+    - Enhanced:  Recall@100: 0.9100  | nDCG@10: 0.8071 
+    - Delta (Δ): Recall@100: -0.0367 | nDCG@10: -0.0659
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9283  | nDCG@10: 0.8687 
+    - Enhanced:  Recall@100: 0.8717  | nDCG@10: 0.8135 
+    - Delta (Δ): Recall@100: -0.0567 | nDCG@10: -0.0551
+
+📊 Dataset: CLIMATE-FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.3912  | nDCG@10: 0.2343 
+    - Enhanced:  Recall@100: 0.4687  | nDCG@10: 0.2375 
+    - Delta (Δ): Recall@100: 0.0775  | nDCG@10: 0.0032 
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.5447  | nDCG@10: 0.2551 
+    - Enhanced:  Recall@100: 0.5262  | nDCG@10: 0.2532 
+    - Delta (Δ): Recall@100: -0.0185 | nDCG@10: -0.0019
+
+📊 Dataset: NQ
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.8500  | nDCG@10: 0.5547 
+    - Enhanced:  Recall@100: 0.8600  | nDCG@10: 0.4886 
+    - Delta (Δ): Recall@100: 0.0100  | nDCG@10: -0.0660
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9117  | nDCG@10: 0.5777 
+    - Enhanced:  Recall@100: 0.9217  | nDCG@10: 0.5198 
+    - Delta (Δ): Recall@100: 0.0100  | nDCG@10: -0.0579
+
+============================================================
+📄 Processing File: 10_tokens_10_doc.json (Tokens: 10, Docs: 10)
+============================================================
+
+📊 Dataset: HOTPOTQA
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.7250  | nDCG@10: 0.6952 
+    - Enhanced:  Recall@100: 0.7500  | nDCG@10: 0.6776 
+    - Delta (Δ): Recall@100: 0.0250  | nDCG@10: -0.0176
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6700  | nDCG@10: 0.6501 
+    - Enhanced:  Recall@100: 0.6950  | nDCG@10: 0.6395 
+    - Delta (Δ): Recall@100: 0.0250  | nDCG@10: -0.0106
+
+📊 Dataset: MSMARCO
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.6683  | nDCG@10: 0.3829 
+    - Enhanced:  Recall@100: 0.6300  | nDCG@10: 0.3184 
+    - Delta (Δ): Recall@100: -0.0383 | nDCG@10: -0.0646
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6983  | nDCG@10: 0.3815 
+    - Enhanced:  Recall@100: 0.6800  | nDCG@10: 0.3159 
+    - Delta (Δ): Recall@100: -0.0183 | nDCG@10: -0.0656
+
+📊 Dataset: FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.9467  | nDCG@10: 0.8730 
+    - Enhanced:  Recall@100: 0.9233  | nDCG@10: 0.7988 
+    - Delta (Δ): Recall@100: -0.0233 | nDCG@10: -0.0742
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9283  | nDCG@10: 0.8687 
+    - Enhanced:  Recall@100: 0.8767  | nDCG@10: 0.8213 
+    - Delta (Δ): Recall@100: -0.0517 | nDCG@10: -0.0473
+
+📊 Dataset: CLIMATE-FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.3912  | nDCG@10: 0.2343 
+    - Enhanced:  Recall@100: 0.4723  | nDCG@10: 0.2417 
+    - Delta (Δ): Recall@100: 0.0812  | nDCG@10: 0.0074 
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.5447  | nDCG@10: 0.2551 
+    - Enhanced:  Recall@100: 0.5515  | nDCG@10: 0.2613 
+    - Delta (Δ): Recall@100: 0.0068  | nDCG@10: 0.0062 
+
+📊 Dataset: NQ
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.8500  | nDCG@10: 0.5547 
+    - Enhanced:  Recall@100: 0.8750  | nDCG@10: 0.5195 
+    - Delta (Δ): Recall@100: 0.0250  | nDCG@10: -0.0352
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9117  | nDCG@10: 0.5777 
+    - Enhanced:  Recall@100: 0.9317  | nDCG@10: 0.5343 
+    - Delta (Δ): Recall@100: 0.0200  | nDCG@10: -0.0434
+
+============================================================
+📄 Processing File: 15_tokens_1_doc.json (Tokens: 15, Docs: 1)
+============================================================
+
+📊 Dataset: HOTPOTQA
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.7250  | nDCG@10: 0.6952 
+    - Enhanced:  Recall@100: 0.7900  | nDCG@10: 0.6946 
+    - Delta (Δ): Recall@100: 0.0650  | nDCG@10: -0.0006
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6700  | nDCG@10: 0.6501 
+    - Enhanced:  Recall@100: 0.7100  | nDCG@10: 0.6519 
+    - Delta (Δ): Recall@100: 0.0400  | nDCG@10: 0.0018 
+
+📊 Dataset: MSMARCO
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.6683  | nDCG@10: 0.3829 
+    - Enhanced:  Recall@100: 0.6083  | nDCG@10: 0.3497 
+    - Delta (Δ): Recall@100: -0.0600 | nDCG@10: -0.0332
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6983  | nDCG@10: 0.3815 
+    - Enhanced:  Recall@100: 0.6500  | nDCG@10: 0.3393 
+    - Delta (Δ): Recall@100: -0.0483 | nDCG@10: -0.0422
+
+📊 Dataset: FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.9467  | nDCG@10: 0.8730 
+    - Enhanced:  Recall@100: 0.9117  | nDCG@10: 0.8484 
+    - Delta (Δ): Recall@100: -0.0350 | nDCG@10: -0.0246
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9283  | nDCG@10: 0.8687 
+    - Enhanced:  Recall@100: 0.8867  | nDCG@10: 0.8602 
+    - Delta (Δ): Recall@100: -0.0417 | nDCG@10: -0.0085
+
+📊 Dataset: CLIMATE-FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.3912  | nDCG@10: 0.2343 
+    - Enhanced:  Recall@100: 0.4522  | nDCG@10: 0.2331 
+    - Delta (Δ): Recall@100: 0.0610  | nDCG@10: -0.0012
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.5447  | nDCG@10: 0.2551 
+    - Enhanced:  Recall@100: 0.5410  | nDCG@10: 0.2523 
+    - Delta (Δ): Recall@100: -0.0037 | nDCG@10: -0.0027
+
+📊 Dataset: NQ
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.8500  | nDCG@10: 0.5547 
+    - Enhanced:  Recall@100: 0.8267  | nDCG@10: 0.4990 
+    - Delta (Δ): Recall@100: -0.0233 | nDCG@10: -0.0556
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9117  | nDCG@10: 0.5777 
+    - Enhanced:  Recall@100: 0.9050  | nDCG@10: 0.5369 
+    - Delta (Δ): Recall@100: -0.0067 | nDCG@10: -0.0408
+
+============================================================
+📄 Processing File: 15_tokens_3_doc.json (Tokens: 15, Docs: 3)
+============================================================
+
+📊 Dataset: HOTPOTQA
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.7250  | nDCG@10: 0.6952 
+    - Enhanced:  Recall@100: 0.7750  | nDCG@10: 0.6991 
+    - Delta (Δ): Recall@100: 0.0500  | nDCG@10: 0.0039 
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6700  | nDCG@10: 0.6501 
+    - Enhanced:  Recall@100: 0.7000  | nDCG@10: 0.6468 
+    - Delta (Δ): Recall@100: 0.0300  | nDCG@10: -0.0034
+
+📊 Dataset: MSMARCO
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.6683  | nDCG@10: 0.3829 
+    - Enhanced:  Recall@100: 0.6133  | nDCG@10: 0.3235 
+    - Delta (Δ): Recall@100: -0.0550 | nDCG@10: -0.0594
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6983  | nDCG@10: 0.3815 
+    - Enhanced:  Recall@100: 0.6700  | nDCG@10: 0.3087 
+    - Delta (Δ): Recall@100: -0.0283 | nDCG@10: -0.0728
+
+📊 Dataset: FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.9467  | nDCG@10: 0.8730 
+    - Enhanced:  Recall@100: 0.9100  | nDCG@10: 0.8072 
+    - Delta (Δ): Recall@100: -0.0367 | nDCG@10: -0.0658
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9283  | nDCG@10: 0.8687 
+    - Enhanced:  Recall@100: 0.8833  | nDCG@10: 0.8150 
+    - Delta (Δ): Recall@100: -0.0450 | nDCG@10: -0.0537
+
+📊 Dataset: CLIMATE-FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.3912  | nDCG@10: 0.2343 
+    - Enhanced:  Recall@100: 0.4872  | nDCG@10: 0.2324 
+    - Delta (Δ): Recall@100: 0.0960  | nDCG@10: -0.0020
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.5447  | nDCG@10: 0.2551 
+    - Enhanced:  Recall@100: 0.5518  | nDCG@10: 0.2547 
+    - Delta (Δ): Recall@100: 0.0072  | nDCG@10: -0.0004
+
+📊 Dataset: NQ
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.8500  | nDCG@10: 0.5547 
+    - Enhanced:  Recall@100: 0.8550  | nDCG@10: 0.4872 
+    - Delta (Δ): Recall@100: 0.0050  | nDCG@10: -0.0675
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9117  | nDCG@10: 0.5777 
+    - Enhanced:  Recall@100: 0.9267  | nDCG@10: 0.5145 
+    - Delta (Δ): Recall@100: 0.0150  | nDCG@10: -0.0632
+
+============================================================
+📄 Processing File: 15_tokens_5_doc.json (Tokens: 15, Docs: 5)
+============================================================
+
+📊 Dataset: HOTPOTQA
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.7250  | nDCG@10: 0.6952 
+    - Enhanced:  Recall@100: 0.7800  | nDCG@10: 0.6869 
+    - Delta (Δ): Recall@100: 0.0550  | nDCG@10: -0.0082
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6700  | nDCG@10: 0.6501 
+    - Enhanced:  Recall@100: 0.7000  | nDCG@10: 0.6421 
+    - Delta (Δ): Recall@100: 0.0300  | nDCG@10: -0.0080
+
+📊 Dataset: MSMARCO
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.6683  | nDCG@10: 0.3829 
+    - Enhanced:  Recall@100: 0.6350  | nDCG@10: 0.3016 
+    - Delta (Δ): Recall@100: -0.0333 | nDCG@10: -0.0813
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6983  | nDCG@10: 0.3815 
+    - Enhanced:  Recall@100: 0.6800  | nDCG@10: 0.3053 
+    - Delta (Δ): Recall@100: -0.0183 | nDCG@10: -0.0762
+
+📊 Dataset: FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.9467  | nDCG@10: 0.8730 
+    - Enhanced:  Recall@100: 0.9133  | nDCG@10: 0.7973 
+    - Delta (Δ): Recall@100: -0.0333 | nDCG@10: -0.0757
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9283  | nDCG@10: 0.8687 
+    - Enhanced:  Recall@100: 0.8917  | nDCG@10: 0.8139 
+    - Delta (Δ): Recall@100: -0.0367 | nDCG@10: -0.0547
+
+📊 Dataset: CLIMATE-FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.3912  | nDCG@10: 0.2343 
+    - Enhanced:  Recall@100: 0.4858  | nDCG@10: 0.2336 
+    - Delta (Δ): Recall@100: 0.0947  | nDCG@10: -0.0007
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.5447  | nDCG@10: 0.2551 
+    - Enhanced:  Recall@100: 0.5385  | nDCG@10: 0.2495 
+    - Delta (Δ): Recall@100: -0.0062 | nDCG@10: -0.0055
+
+📊 Dataset: NQ
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.8500  | nDCG@10: 0.5547 
+    - Enhanced:  Recall@100: 0.8683  | nDCG@10: 0.4930 
+    - Delta (Δ): Recall@100: 0.0183  | nDCG@10: -0.0616
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9117  | nDCG@10: 0.5777 
+    - Enhanced:  Recall@100: 0.9317  | nDCG@10: 0.5292 
+    - Delta (Δ): Recall@100: 0.0200  | nDCG@10: -0.0485
+
+============================================================
+📄 Processing File: 15_tokens_10_doc.json (Tokens: 15, Docs: 10)
+============================================================
+
+📊 Dataset: HOTPOTQA
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.7250  | nDCG@10: 0.6952 
+    - Enhanced:  Recall@100: 0.7800  | nDCG@10: 0.6833 
+    - Delta (Δ): Recall@100: 0.0550  | nDCG@10: -0.0119
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6700  | nDCG@10: 0.6501 
+    - Enhanced:  Recall@100: 0.6950  | nDCG@10: 0.6447 
+    - Delta (Δ): Recall@100: 0.0250  | nDCG@10: -0.0054
+
+📊 Dataset: MSMARCO
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.6683  | nDCG@10: 0.3829 
+    - Enhanced:  Recall@100: 0.6300  | nDCG@10: 0.3118 
+    - Delta (Δ): Recall@100: -0.0383 | nDCG@10: -0.0712
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6983  | nDCG@10: 0.3815 
+    - Enhanced:  Recall@100: 0.6900  | nDCG@10: 0.2843 
+    - Delta (Δ): Recall@100: -0.0083 | nDCG@10: -0.0972
+
+📊 Dataset: FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.9467  | nDCG@10: 0.8730 
+    - Enhanced:  Recall@100: 0.9167  | nDCG@10: 0.8016 
+    - Delta (Δ): Recall@100: -0.0300 | nDCG@10: -0.0714
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9283  | nDCG@10: 0.8687 
+    - Enhanced:  Recall@100: 0.8867  | nDCG@10: 0.8025 
+    - Delta (Δ): Recall@100: -0.0417 | nDCG@10: -0.0662
+
+📊 Dataset: CLIMATE-FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.3912  | nDCG@10: 0.2343 
+    - Enhanced:  Recall@100: 0.4930  | nDCG@10: 0.2398 
+    - Delta (Δ): Recall@100: 0.1018  | nDCG@10: 0.0055 
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.5447  | nDCG@10: 0.2551 
+    - Enhanced:  Recall@100: 0.5542  | nDCG@10: 0.2607 
+    - Delta (Δ): Recall@100: 0.0095  | nDCG@10: 0.0056 
+
+📊 Dataset: NQ
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.8500  | nDCG@10: 0.5547 
+    - Enhanced:  Recall@100: 0.8733  | nDCG@10: 0.5032 
+    - Delta (Δ): Recall@100: 0.0233  | nDCG@10: -0.0515
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9117  | nDCG@10: 0.5777 
+    - Enhanced:  Recall@100: 0.9283  | nDCG@10: 0.5295 
+    - Delta (Δ): Recall@100: 0.0167  | nDCG@10: -0.0482
+
+============================================================
+📄 Processing File: 30_tokens_1_doc.json (Tokens: 30, Docs: 1)
+============================================================
+
+📊 Dataset: HOTPOTQA
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.7250  | nDCG@10: 0.6952 
+    - Enhanced:  Recall@100: 0.8150  | nDCG@10: 0.7161 
+    - Delta (Δ): Recall@100: 0.0900  | nDCG@10: 0.0210 
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6700  | nDCG@10: 0.6501 
+    - Enhanced:  Recall@100: 0.7200  | nDCG@10: 0.6687 
+    - Delta (Δ): Recall@100: 0.0500  | nDCG@10: 0.0186 
+
+📊 Dataset: MSMARCO
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.6683  | nDCG@10: 0.3829 
+    - Enhanced:  Recall@100: 0.5783  | nDCG@10: 0.3400 
+    - Delta (Δ): Recall@100: -0.0900 | nDCG@10: -0.0429
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6983  | nDCG@10: 0.3815 
+    - Enhanced:  Recall@100: 0.6850  | nDCG@10: 0.3540 
+    - Delta (Δ): Recall@100: -0.0133 | nDCG@10: -0.0275
+
+📊 Dataset: FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.9467  | nDCG@10: 0.8730 
+    - Enhanced:  Recall@100: 0.9100  | nDCG@10: 0.8485 
+    - Delta (Δ): Recall@100: -0.0367 | nDCG@10: -0.0245
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9283  | nDCG@10: 0.8687 
+    - Enhanced:  Recall@100: 0.8850  | nDCG@10: 0.8628 
+    - Delta (Δ): Recall@100: -0.0433 | nDCG@10: -0.0058
+
+📊 Dataset: CLIMATE-FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.3912  | nDCG@10: 0.2343 
+    - Enhanced:  Recall@100: 0.4598  | nDCG@10: 0.2387 
+    - Delta (Δ): Recall@100: 0.0687  | nDCG@10: 0.0044 
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.5447  | nDCG@10: 0.2551 
+    - Enhanced:  Recall@100: 0.4930  | nDCG@10: 0.2349 
+    - Delta (Δ): Recall@100: -0.0517 | nDCG@10: -0.0201
+
+📊 Dataset: NQ
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.8500  | nDCG@10: 0.5547 
+    - Enhanced:  Recall@100: 0.8100  | nDCG@10: 0.4951 
+    - Delta (Δ): Recall@100: -0.0400 | nDCG@10: -0.0596
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9117  | nDCG@10: 0.5777 
+    - Enhanced:  Recall@100: 0.9133  | nDCG@10: 0.5364 
+    - Delta (Δ): Recall@100: 0.0017  | nDCG@10: -0.0413
+
+============================================================
+📄 Processing File: 30_tokens_3_doc.json (Tokens: 30, Docs: 3)
+============================================================
+
+📊 Dataset: HOTPOTQA
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.7250  | nDCG@10: 0.6952 
+    - Enhanced:  Recall@100: 0.8050  | nDCG@10: 0.7210 
+    - Delta (Δ): Recall@100: 0.0800  | nDCG@10: 0.0258 
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6700  | nDCG@10: 0.6501 
+    - Enhanced:  Recall@100: 0.7050  | nDCG@10: 0.6603 
+    - Delta (Δ): Recall@100: 0.0350  | nDCG@10: 0.0102 
+
+📊 Dataset: MSMARCO
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.6683  | nDCG@10: 0.3829 
+    - Enhanced:  Recall@100: 0.6100  | nDCG@10: 0.3453 
+    - Delta (Δ): Recall@100: -0.0583 | nDCG@10: -0.0376
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6983  | nDCG@10: 0.3815 
+    - Enhanced:  Recall@100: 0.6650  | nDCG@10: 0.3263 
+    - Delta (Δ): Recall@100: -0.0333 | nDCG@10: -0.0552
+
+📊 Dataset: FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.9467  | nDCG@10: 0.8730 
+    - Enhanced:  Recall@100: 0.9233  | nDCG@10: 0.8293 
+    - Delta (Δ): Recall@100: -0.0233 | nDCG@10: -0.0437
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9283  | nDCG@10: 0.8687 
+    - Enhanced:  Recall@100: 0.8883  | nDCG@10: 0.8256 
+    - Delta (Δ): Recall@100: -0.0400 | nDCG@10: -0.0430
+
+📊 Dataset: CLIMATE-FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.3912  | nDCG@10: 0.2343 
+    - Enhanced:  Recall@100: 0.4940  | nDCG@10: 0.2296 
+    - Delta (Δ): Recall@100: 0.1028  | nDCG@10: -0.0047
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.5447  | nDCG@10: 0.2551 
+    - Enhanced:  Recall@100: 0.5312  | nDCG@10: 0.2417 
+    - Delta (Δ): Recall@100: -0.0135 | nDCG@10: -0.0134
+
+📊 Dataset: NQ
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.8500  | nDCG@10: 0.5547 
+    - Enhanced:  Recall@100: 0.8400  | nDCG@10: 0.5057 
+    - Delta (Δ): Recall@100: -0.0100 | nDCG@10: -0.0489
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9117  | nDCG@10: 0.5777 
+    - Enhanced:  Recall@100: 0.9283  | nDCG@10: 0.5198 
+    - Delta (Δ): Recall@100: 0.0167  | nDCG@10: -0.0579
+
+============================================================
+📄 Processing File: 30_tokens_5_doc.json (Tokens: 30, Docs: 5)
+============================================================
+
+📊 Dataset: HOTPOTQA
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.7250  | nDCG@10: 0.6952 
+    - Enhanced:  Recall@100: 0.8100  | nDCG@10: 0.7146 
+    - Delta (Δ): Recall@100: 0.0850  | nDCG@10: 0.0195 
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6700  | nDCG@10: 0.6501 
+    - Enhanced:  Recall@100: 0.6950  | nDCG@10: 0.6566 
+    - Delta (Δ): Recall@100: 0.0250  | nDCG@10: 0.0065 
+
+📊 Dataset: MSMARCO
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.6683  | nDCG@10: 0.3829 
+    - Enhanced:  Recall@100: 0.6250  | nDCG@10: 0.3482 
+    - Delta (Δ): Recall@100: -0.0433 | nDCG@10: -0.0347
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6983  | nDCG@10: 0.3815 
+    - Enhanced:  Recall@100: 0.6800  | nDCG@10: 0.3319 
+    - Delta (Δ): Recall@100: -0.0183 | nDCG@10: -0.0496
+
+📊 Dataset: FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.9467  | nDCG@10: 0.8730 
+    - Enhanced:  Recall@100: 0.9267  | nDCG@10: 0.8243 
+    - Delta (Δ): Recall@100: -0.0200 | nDCG@10: -0.0487
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9283  | nDCG@10: 0.8687 
+    - Enhanced:  Recall@100: 0.8883  | nDCG@10: 0.8183 
+    - Delta (Δ): Recall@100: -0.0400 | nDCG@10: -0.0504
+
+📊 Dataset: CLIMATE-FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.3912  | nDCG@10: 0.2343 
+    - Enhanced:  Recall@100: 0.4990  | nDCG@10: 0.2380 
+    - Delta (Δ): Recall@100: 0.1078  | nDCG@10: 0.0037 
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.5447  | nDCG@10: 0.2551 
+    - Enhanced:  Recall@100: 0.5630  | nDCG@10: 0.2575 
+    - Delta (Δ): Recall@100: 0.0183  | nDCG@10: 0.0025 
+
+📊 Dataset: NQ
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.8500  | nDCG@10: 0.5547 
+    - Enhanced:  Recall@100: 0.8717  | nDCG@10: 0.5201 
+    - Delta (Δ): Recall@100: 0.0217  | nDCG@10: -0.0346
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9117  | nDCG@10: 0.5777 
+    - Enhanced:  Recall@100: 0.9217  | nDCG@10: 0.5481 
+    - Delta (Δ): Recall@100: 0.0100  | nDCG@10: -0.0296
+
+============================================================
+📄 Processing File: 30_tokens_10_doc.json (Tokens: 30, Docs: 10)
+============================================================
+
+📊 Dataset: HOTPOTQA
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.7250  | nDCG@10: 0.6952 
+    - Enhanced:  Recall@100: 0.8000  | nDCG@10: 0.7123 
+    - Delta (Δ): Recall@100: 0.0750  | nDCG@10: 0.0171 
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6700  | nDCG@10: 0.6501 
+    - Enhanced:  Recall@100: 0.7150  | nDCG@10: 0.6702 
+    - Delta (Δ): Recall@100: 0.0450  | nDCG@10: 0.0201 
+
+📊 Dataset: MSMARCO
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.6683  | nDCG@10: 0.3829 
+    - Enhanced:  Recall@100: 0.6300  | nDCG@10: 0.3203 
+    - Delta (Δ): Recall@100: -0.0383 | nDCG@10: -0.0627
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6983  | nDCG@10: 0.3815 
+    - Enhanced:  Recall@100: 0.6950  | nDCG@10: 0.2983 
+    - Delta (Δ): Recall@100: -0.0033 | nDCG@10: -0.0832
+
+📊 Dataset: FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.9467  | nDCG@10: 0.8730 
+    - Enhanced:  Recall@100: 0.9283  | nDCG@10: 0.8177 
+    - Delta (Δ): Recall@100: -0.0183 | nDCG@10: -0.0553
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9283  | nDCG@10: 0.8687 
+    - Enhanced:  Recall@100: 0.8867  | nDCG@10: 0.8403 
+    - Delta (Δ): Recall@100: -0.0417 | nDCG@10: -0.0284
+
+📊 Dataset: CLIMATE-FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.3912  | nDCG@10: 0.2343 
+    - Enhanced:  Recall@100: 0.5043  | nDCG@10: 0.2365 
+    - Delta (Δ): Recall@100: 0.1132  | nDCG@10: 0.0021 
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.5447  | nDCG@10: 0.2551 
+    - Enhanced:  Recall@100: 0.5513  | nDCG@10: 0.2663 
+    - Delta (Δ): Recall@100: 0.0067  | nDCG@10: 0.0112 
+
+📊 Dataset: NQ
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.8500  | nDCG@10: 0.5547 
+    - Enhanced:  Recall@100: 0.8550  | nDCG@10: 0.5133 
+    - Delta (Δ): Recall@100: 0.0050  | nDCG@10: -0.0414
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9117  | nDCG@10: 0.5777 
+    - Enhanced:  Recall@100: 0.9383  | nDCG@10: 0.5424 
+    - Delta (Δ): Recall@100: 0.0267  | nDCG@10: -0.0353
+
+============================================================
+📄 Processing File: 50_tokens_1_doc.json (Tokens: 50, Docs: 1)
+============================================================
+
+📊 Dataset: HOTPOTQA
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.7250  | nDCG@10: 0.6952 
+    - Enhanced:  Recall@100: 0.8350  | nDCG@10: 0.7299 
+    - Delta (Δ): Recall@100: 0.1100  | nDCG@10: 0.0347 
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6700  | nDCG@10: 0.6501 
+    - Enhanced:  Recall@100: 0.7200  | nDCG@10: 0.6662 
+    - Delta (Δ): Recall@100: 0.0500  | nDCG@10: 0.0161 
+
+📊 Dataset: MSMARCO
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.6683  | nDCG@10: 0.3829 
+    - Enhanced:  Recall@100: 0.5733  | nDCG@10: 0.3391 
+    - Delta (Δ): Recall@100: -0.0950 | nDCG@10: -0.0438
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6983  | nDCG@10: 0.3815 
+    - Enhanced:  Recall@100: 0.6950  | nDCG@10: 0.3571 
+    - Delta (Δ): Recall@100: -0.0033 | nDCG@10: -0.0244
+
+📊 Dataset: FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.9467  | nDCG@10: 0.8730 
+    - Enhanced:  Recall@100: 0.9067  | nDCG@10: 0.8535 
+    - Delta (Δ): Recall@100: -0.0400 | nDCG@10: -0.0195
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9283  | nDCG@10: 0.8687 
+    - Enhanced:  Recall@100: 0.8850  | nDCG@10: 0.8653 
+    - Delta (Δ): Recall@100: -0.0433 | nDCG@10: -0.0033
+
+📊 Dataset: CLIMATE-FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.3912  | nDCG@10: 0.2343 
+    - Enhanced:  Recall@100: 0.4610  | nDCG@10: 0.2304 
+    - Delta (Δ): Recall@100: 0.0698  | nDCG@10: -0.0040
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.5447  | nDCG@10: 0.2551 
+    - Enhanced:  Recall@100: 0.5058  | nDCG@10: 0.2348 
+    - Delta (Δ): Recall@100: -0.0388 | nDCG@10: -0.0203
+
+📊 Dataset: NQ
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.8500  | nDCG@10: 0.5547 
+    - Enhanced:  Recall@100: 0.8317  | nDCG@10: 0.5087 
+    - Delta (Δ): Recall@100: -0.0183 | nDCG@10: -0.0460
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9117  | nDCG@10: 0.5777 
+    - Enhanced:  Recall@100: 0.9000  | nDCG@10: 0.5475 
+    - Delta (Δ): Recall@100: -0.0117 | nDCG@10: -0.0302
+
+============================================================
+📄 Processing File: 50_tokens_3_doc.json (Tokens: 50, Docs: 3)
+============================================================
+
+📊 Dataset: HOTPOTQA
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.7250  | nDCG@10: 0.6952 
+    - Enhanced:  Recall@100: 0.8150  | nDCG@10: 0.7220 
+    - Delta (Δ): Recall@100: 0.0900  | nDCG@10: 0.0268 
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6700  | nDCG@10: 0.6501 
+    - Enhanced:  Recall@100: 0.7200  | nDCG@10: 0.6623 
+    - Delta (Δ): Recall@100: 0.0500  | nDCG@10: 0.0122 
+
+📊 Dataset: MSMARCO
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.6683  | nDCG@10: 0.3829 
+    - Enhanced:  Recall@100: 0.5933  | nDCG@10: 0.3270 
+    - Delta (Δ): Recall@100: -0.0750 | nDCG@10: -0.0560
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6983  | nDCG@10: 0.3815 
+    - Enhanced:  Recall@100: 0.6850  | nDCG@10: 0.3423 
+    - Delta (Δ): Recall@100: -0.0133 | nDCG@10: -0.0392
+
+📊 Dataset: FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.9467  | nDCG@10: 0.8730 
+    - Enhanced:  Recall@100: 0.9117  | nDCG@10: 0.8199 
+    - Delta (Δ): Recall@100: -0.0350 | nDCG@10: -0.0531
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9283  | nDCG@10: 0.8687 
+    - Enhanced:  Recall@100: 0.8850  | nDCG@10: 0.8315 
+    - Delta (Δ): Recall@100: -0.0433 | nDCG@10: -0.0372
+
+📊 Dataset: CLIMATE-FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.3912  | nDCG@10: 0.2343 
+    - Enhanced:  Recall@100: 0.5122  | nDCG@10: 0.2242 
+    - Delta (Δ): Recall@100: 0.1210  | nDCG@10: -0.0102
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.5447  | nDCG@10: 0.2551 
+    - Enhanced:  Recall@100: 0.5190  | nDCG@10: 0.2360 
+    - Delta (Δ): Recall@100: -0.0257 | nDCG@10: -0.0191
+
+📊 Dataset: NQ
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.8500  | nDCG@10: 0.5547 
+    - Enhanced:  Recall@100: 0.8550  | nDCG@10: 0.4911 
+    - Delta (Δ): Recall@100: 0.0050  | nDCG@10: -0.0636
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9117  | nDCG@10: 0.5777 
+    - Enhanced:  Recall@100: 0.9283  | nDCG@10: 0.5163 
+    - Delta (Δ): Recall@100: 0.0167  | nDCG@10: -0.0614
+
+============================================================
+📄 Processing File: 50_tokens_5_doc.json (Tokens: 50, Docs: 5)
+============================================================
+
+📊 Dataset: HOTPOTQA
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.7250  | nDCG@10: 0.6952 
+    - Enhanced:  Recall@100: 0.8350  | nDCG@10: 0.7137 
+    - Delta (Δ): Recall@100: 0.1100  | nDCG@10: 0.0186 
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6700  | nDCG@10: 0.6501 
+    - Enhanced:  Recall@100: 0.6950  | nDCG@10: 0.6510 
+    - Delta (Δ): Recall@100: 0.0250  | nDCG@10: 0.0009 
+
+📊 Dataset: MSMARCO
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.6683  | nDCG@10: 0.3829 
+    - Enhanced:  Recall@100: 0.6150  | nDCG@10: 0.3365 
+    - Delta (Δ): Recall@100: -0.0533 | nDCG@10: -0.0464
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6983  | nDCG@10: 0.3815 
+    - Enhanced:  Recall@100: 0.6850  | nDCG@10: 0.3457 
+    - Delta (Δ): Recall@100: -0.0133 | nDCG@10: -0.0358
+
+📊 Dataset: FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.9467  | nDCG@10: 0.8730 
+    - Enhanced:  Recall@100: 0.9033  | nDCG@10: 0.8209 
+    - Delta (Δ): Recall@100: -0.0433 | nDCG@10: -0.0521
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9283  | nDCG@10: 0.8687 
+    - Enhanced:  Recall@100: 0.8883  | nDCG@10: 0.8279 
+    - Delta (Δ): Recall@100: -0.0400 | nDCG@10: -0.0408
+
+📊 Dataset: CLIMATE-FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.3912  | nDCG@10: 0.2343 
+    - Enhanced:  Recall@100: 0.5125  | nDCG@10: 0.2337 
+    - Delta (Δ): Recall@100: 0.1213  | nDCG@10: -0.0007
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.5447  | nDCG@10: 0.2551 
+    - Enhanced:  Recall@100: 0.5512  | nDCG@10: 0.2507 
+    - Delta (Δ): Recall@100: 0.0065  | nDCG@10: -0.0044
+
+📊 Dataset: NQ
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.8500  | nDCG@10: 0.5547 
+    - Enhanced:  Recall@100: 0.8767  | nDCG@10: 0.5078 
+    - Delta (Δ): Recall@100: 0.0267  | nDCG@10: -0.0469
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9117  | nDCG@10: 0.5777 
+    - Enhanced:  Recall@100: 0.9283  | nDCG@10: 0.5400 
+    - Delta (Δ): Recall@100: 0.0167  | nDCG@10: -0.0377
+
+============================================================
+📄 Processing File: 50_tokens_10_doc.json (Tokens: 50, Docs: 10)
+============================================================
+
+📊 Dataset: HOTPOTQA
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.7250  | nDCG@10: 0.6952 
+    - Enhanced:  Recall@100: 0.8050  | nDCG@10: 0.7112 
+    - Delta (Δ): Recall@100: 0.0800  | nDCG@10: 0.0160 
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6700  | nDCG@10: 0.6501 
+    - Enhanced:  Recall@100: 0.7000  | nDCG@10: 0.6570 
+    - Delta (Δ): Recall@100: 0.0300  | nDCG@10: 0.0068 
+
+📊 Dataset: MSMARCO
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.6683  | nDCG@10: 0.3829 
+    - Enhanced:  Recall@100: 0.6000  | nDCG@10: 0.3093 
+    - Delta (Δ): Recall@100: -0.0683 | nDCG@10: -0.0736
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.6983  | nDCG@10: 0.3815 
+    - Enhanced:  Recall@100: 0.6900  | nDCG@10: 0.3120 
+    - Delta (Δ): Recall@100: -0.0083 | nDCG@10: -0.0695
+
+📊 Dataset: FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.9467  | nDCG@10: 0.8730 
+    - Enhanced:  Recall@100: 0.9183  | nDCG@10: 0.8191 
+    - Delta (Δ): Recall@100: -0.0283 | nDCG@10: -0.0539
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9283  | nDCG@10: 0.8687 
+    - Enhanced:  Recall@100: 0.8883  | nDCG@10: 0.8292 
+    - Delta (Δ): Recall@100: -0.0400 | nDCG@10: -0.0394
+
+📊 Dataset: CLIMATE-FEVER
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.3912  | nDCG@10: 0.2343 
+    - Enhanced:  Recall@100: 0.5260  | nDCG@10: 0.2259 
+    - Delta (Δ): Recall@100: 0.1348  | nDCG@10: -0.0084
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.5447  | nDCG@10: 0.2551 
+    - Enhanced:  Recall@100: 0.5482  | nDCG@10: 0.2534 
+    - Delta (Δ): Recall@100: 0.0035  | nDCG@10: -0.0016
+
+📊 Dataset: NQ
+  ▶️  BM25 + Reranker:
+    - Original:  Recall@100: 0.8500  | nDCG@10: 0.5547 
+    - Enhanced:  Recall@100: 0.8800  | nDCG@10: 0.5157 
+    - Delta (Δ): Recall@100: 0.0300  | nDCG@10: -0.0390
+  ▶️  Semantic + Reranker:
+    - Original:  Recall@100: 0.9117  | nDCG@10: 0.5777 
+    - Enhanced:  Recall@100: 0.9283  | nDCG@10: 0.5483 
+    - Delta (Δ): Recall@100: 0.0167  | nDCG@10: -0.0294
+
+============================================================
+✅ Script finished.
+============================================================

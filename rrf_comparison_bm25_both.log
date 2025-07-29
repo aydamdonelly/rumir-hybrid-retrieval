@@ -1,0 +1,1429 @@
+/data/user_data/adam/rumir/rumir_venv/lib/python3.10/site-packages/transformers/utils/hub.py:127: FutureWarning: Using `TRANSFORMERS_CACHE` is deprecated and will be removed in v5 of Transformers. Use `HF_HOME` instead.
+  warnings.warn(
+RetrieverRegistry is deprecated. Use SimpleRetrieverRegistry or factory functions instead.
+🔍 RUMIR COMPREHENSIVE EVALUATION
+============================================================
+Datasets: msmarco, hotpotqa
+Retrievers: semantic_enriched_bm25
+Max queries per dataset: 50
+Top-k retrieval: 100
+K values for metrics: [100]
+Cross-encoders: True
+  - MiniLM local: ✓
+  - BGE local: ✗
+============================================================
+2025-07-29 18:47:02,691 - src.evaluation.evaluator - INFO - Loading dataset: msmarco
+2025-07-29 18:47:11,104 - src.evaluation.evaluator - INFO - Loaded msmarco: 8841823 docs, 6980 queries, 6980 qrels
+2025-07-29 18:47:11,105 - src.evaluation.evaluator - INFO - Loading dataset: hotpotqa
+2025-07-29 18:47:16,078 - src.evaluation.evaluator - INFO - Loaded hotpotqa: 5233329 docs, 7405 queries, 7405 qrels
+2025-07-29 18:47:17,655 - src.evaluation.cross_encoders - INFO - CUDA detected and working
+2025-07-29 18:47:17,655 - src.evaluation.cross_encoders - INFO - Loading MiniLM Cross-Encoder: cross-encoder/ms-marco-MiniLM-L12-v2
+2025-07-29 18:47:17,655 - src.evaluation.cross_encoders - INFO - Attempting to use device: cuda
+2025-07-29 18:47:21,675 - src.evaluation.cross_encoders - INFO - Successfully moved model to cuda
+2025-07-29 18:47:21,676 - src.evaluation.cross_encoders - INFO - MiniLM Cross-Encoder loaded successfully on device: cuda
+2025-07-29 18:47:21,676 - src.evaluation.cross_encoders - INFO - CrossEncoderEvaluator initialized: MiniLM=True, BGE=False
+2025-07-29 18:47:21,676 - src.evaluation.evaluator - INFO - RUMIREvaluator initialized
+2025-07-29 18:47:21,676 - src.evaluation.evaluator - INFO - Datasets: ['msmarco', 'hotpotqa']
+2025-07-29 18:47:21,676 - src.evaluation.evaluator - INFO - Retrievers: ['semantic_enriched_bm25']
+2025-07-29 18:47:21,676 - src.evaluation.evaluator - INFO - Output directory: /data/user_data/adam/rumir/results/evaluations/multi_dataset
+2025-07-29 18:47:21,676 - src.evaluation.evaluator - INFO - Cross-encoders enabled: True
+2025-07-29 18:47:21,677 - src.evaluation.evaluator - INFO - Memory usage Evaluator initialization: 12732.2 MB
+
+📊 COMPREHENSIVE EVALUATION MODE
+
+🚀 Starting full evaluation...
+2025-07-29 18:47:21,677 - src.evaluation.evaluator - INFO - Starting comprehensive multi-dataset evaluation...
+2025-07-29 18:47:21,677 - src.evaluation.evaluator - INFO - 
+================================================================================
+2025-07-29 18:47:21,677 - src.evaluation.evaluator - INFO - EVALUATING DATASET: MSMARCO
+2025-07-29 18:47:21,677 - src.evaluation.evaluator - INFO - ================================================================================
+2025-07-29 18:47:21,677 - src.evaluation.evaluator - INFO - Memory usage before msmarco: 12732.2 MB
+2025-07-29 18:47:21,678 - src.evaluation.evaluator - INFO - Sampling 50 queries from 6980 total for msmarco
+2025-07-29 18:47:21,679 - src.indexing.bm25_indexer - INFO - BM25Indexer initialized: /tmp/rumir_lancedb
+2025-07-29 18:47:21,679 - src.indexing.bm25_indexer - INFO - Using enhanced analyzer with stemming and stopword removal
+2025-07-29 18:47:21,683 - src.indexing.lancedb_vector_indexer - INFO - LanceDBVectorIndexer connected to /tmp/rumir_lancedb
+2025-07-29 18:47:21,683 - src.indexing.lancedb_vector_indexer - INFO - IVFPQ parameters: nlist=4096, m=32, nbits=8, nprobe=128
+2025-07-29 18:47:21,683 - src.evaluation.evaluator - INFO - Passing token parameters to semantic_enriched_bm25: tokens_to_add=10, token_extraction_docs=10, minilm=True, bge=False, more_overlap=False
+2025-07-29 18:47:21,696 - src.embeddings.embedding_cache - INFO - EmbeddingCache initialized: /tmp/rumir_cache/embeddings/persistent
+2025-07-29 18:47:21,696 - src.embeddings.embedding_cache - INFO - Policy: always, TTL: Nones, Max size: 1024MB
+2025-07-29 18:47:21,696 - src.embeddings.embedding_cache - INFO - EmbeddingCache initialized: /tmp/rumir_cache/embeddings/temporary
+2025-07-29 18:47:21,696 - src.embeddings.embedding_cache - INFO - Policy: time_based, TTL: 3600s, Max size: 1024MB
+2025-07-29 18:47:21,696 - src.embeddings.embedding_cache - INFO - EmbeddingCache initialized: /tmp/rumir_cache/embeddings/size_based
+2025-07-29 18:47:21,696 - src.embeddings.embedding_cache - INFO - Policy: size_based, TTL: Nones, Max size: 512MB
+2025-07-29 18:47:21,696 - src.embeddings.embedding_cache - INFO - EmbeddingCache initialized: /tmp/rumir_cache/embeddings/disabled
+2025-07-29 18:47:21,696 - src.embeddings.embedding_cache - INFO - Policy: never, TTL: Nones, Max size: 1024MB
+2025-07-29 18:47:21,696 - src.embeddings.embedding_cache - INFO - CacheManager initialized with multiple cache policies
+2025-07-29 18:47:21,696 - src.embeddings.embedder - INFO - Loading embedding model: ibm-granite/granite-embedding-30m-english
+2025-07-29 18:47:21,697 - sentence_transformers.SentenceTransformer - INFO - Load pretrained SentenceTransformer: ibm-granite/granite-embedding-30m-english
+2025-07-29 18:47:23,117 - src.embeddings.embedder - INFO - GraniteEmbedder initialized:
+2025-07-29 18:47:23,117 - src.embeddings.embedder - INFO -   Model: ibm-granite/granite-embedding-30m-english on cuda
+2025-07-29 18:47:23,117 - src.embeddings.embedder - INFO -   Max sequence length: 512
+2025-07-29 18:47:23,117 - src.embeddings.embedder - INFO -   Cache type: persistent
+2025-07-29 18:47:23,117 - src.embeddings.embedder - INFO -   Embedding dimension: 384
+2025-07-29 18:47:23,117 - src.indexing.lancedb_vector_indexer - INFO - LanceDBVectorIndexer connected to /tmp/rumir_lancedb
+2025-07-29 18:47:23,117 - src.indexing.lancedb_vector_indexer - INFO - IVFPQ parameters: nlist=4096, m=32, nbits=8, nprobe=128
+2025-07-29 18:47:23,117 - src.retrieval.semantic_retriever - INFO - SemanticRetriever initialized for: msmarco
+2025-07-29 18:47:23,117 - src.retrieval.semantic_retriever - INFO - Index type: LanceDB
+2025-07-29 18:47:23,117 - src.retrieval.semantic_retriever - INFO - Embedding model: ibm-granite/granite-embedding-30m-english
+2025-07-29 18:47:23,117 - src.retrieval.semantic_retriever - INFO - Embedding dimension: 384
+2025-07-29 18:47:23,118 - src.retrieval.semantic_retriever - INFO - Caching LanceDB vector table for msmarco (first time)...
+2025-07-29 18:47:23,125 - src.evaluation.cross_encoders - INFO - CUDA detected and working
+2025-07-29 18:47:23,125 - src.evaluation.cross_encoders - INFO - Loading MiniLM Cross-Encoder: cross-encoder/ms-marco-MiniLM-L12-v2
+2025-07-29 18:47:23,125 - src.evaluation.cross_encoders - INFO - Attempting to use device: cuda
+2025-07-29 18:47:24,103 - src.evaluation.cross_encoders - INFO - Successfully moved model to cuda
+2025-07-29 18:47:24,104 - src.evaluation.cross_encoders - INFO - MiniLM Cross-Encoder loaded successfully on device: cuda
+2025-07-29 18:47:24,106 - src.evaluation.cross_encoders - INFO - CUDA detected and working
+2025-07-29 18:47:24,106 - src.evaluation.cross_encoders - INFO - Loading BGE Cross-Encoder: BAAI/bge-reranker-v2-m3
+2025-07-29 18:47:24,106 - src.evaluation.cross_encoders - INFO - Attempting to use device: cuda
+2025-07-29 18:47:27,083 - src.evaluation.cross_encoders - INFO - Successfully moved model to cuda
+2025-07-29 18:47:27,084 - src.evaluation.cross_encoders - INFO - BGE Cross-Encoder loaded successfully on device: cuda
+2025-07-29 18:47:27,084 - src.evaluation.cross_encoders - INFO - CrossEncoderEvaluator initialized: MiniLM=True, BGE=True
+2025-07-29 18:47:27,084 - src.retrieval.reranked_retriever - INFO - RerankedRetriever initialized wrapping: semantic
+2025-07-29 18:47:27,084 - src.retrieval.reranked_retriever - INFO - CE Model for reranking: minilm
+2025-07-29 18:47:27,084 - src.indexing.bm25_indexer - INFO - BM25Indexer initialized: /tmp/rumir_lancedb
+2025-07-29 18:47:27,085 - src.indexing.bm25_indexer - INFO - Using enhanced analyzer with stemming and stopword removal
+2025-07-29 18:47:27,085 - src.retrieval.basic_bm25_retriever - INFO - BM25Retriever initialized: msmarco_bm25
+2025-07-29 18:47:27,085 - src.retrieval.basic_bm25_retriever - INFO - Using enhanced analyzer with stemming and stopword removal
+2025-07-29 18:47:27,088 - src.evaluation.cross_encoders - INFO - CUDA detected and working
+2025-07-29 18:47:27,088 - src.evaluation.cross_encoders - INFO - Loading MiniLM Cross-Encoder: cross-encoder/ms-marco-MiniLM-L12-v2
+2025-07-29 18:47:27,088 - src.evaluation.cross_encoders - INFO - Attempting to use device: cuda
+2025-07-29 18:47:27,881 - src.evaluation.cross_encoders - INFO - Successfully moved model to cuda
+2025-07-29 18:47:27,882 - src.evaluation.cross_encoders - INFO - MiniLM Cross-Encoder loaded successfully on device: cuda
+2025-07-29 18:47:27,882 - src.evaluation.cross_encoders - INFO - CrossEncoderEvaluator initialized: MiniLM=True, BGE=False
+2025-07-29 18:47:27,882 - src.evaluation.evaluator - INFO - Initialized semantic_enriched_bm25 for msmarco
+2025-07-29 18:47:27,882 - src.evaluation.evaluator - INFO - Auto variants disabled - using only explicitly specified retrievers
+2025-07-29 18:47:27,882 - src.evaluation.evaluator - INFO - Evaluating semantic_enriched_bm25 on msmarco...
+2025-07-29 18:47:27,882 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:27,883 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_10e5b32f30216c25
+2025-07-29 18:47:28,076 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:31,091 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: what is facebook used for platform applications friends developers social graph access connect services service
+2025-07-29 18:47:31,092 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'what is facebook used for platform applications friends developers social graph access connect services service'
+
+=== OVERLAP ANALYSIS ===
+Query: what is facebook used for
+Semantic (reranked) vs Enhanced BM25: 4/10 (4.0%)
+Extracted tokens: ['platform', 'applications', 'friends', 'developers', 'social', 'graph', 'access', 'connect', 'services', 'service']
+========================
+
+2025-07-29 18:47:31,092 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:31,093 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_4720b20321034a9d
+2025-07-29 18:47:31,215 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:31,496 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: is a physician assistant a bachelors program programs degree pa assistants level sciences mandatory available typically courses
+2025-07-29 18:47:31,497 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'is a physician assistant a bachelors program programs degree pa assistants level sciences mandatory available typically courses'
+
+=== OVERLAP ANALYSIS ===
+Query: is a physician assistant a bachelors program
+Semantic (reranked) vs Enhanced BM25: 7/10 (7.0%)
+Extracted tokens: ['programs', 'degree', 'pa', 'assistants', 'level', 'sciences', 'mandatory', 'available', 'typically', 'courses']
+========================
+
+2025-07-29 18:47:31,497 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:31,498 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_8fff5eebc5d96556
+2025-07-29 18:47:31,674 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:32,021 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: what county is champlain va located in virginia community lies population essex united unincorporated historic seat mainly
+2025-07-29 18:47:32,022 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'what county is champlain va located in virginia community lies population essex united unincorporated historic seat mainly'
+
+=== OVERLAP ANALYSIS ===
+Query: what county is champlain va located in
+Semantic (reranked) vs Enhanced BM25: 3/10 (3.0%)
+Extracted tokens: ['virginia', 'community', 'lies', 'population', 'essex', 'united', 'unincorporated', 'historic', 'seat', 'mainly']
+========================
+
+2025-07-29 18:47:32,022 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:32,023 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_43455bd65b524e48
+2025-07-29 18:47:32,232 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:32,593 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: is medicaid free health care services policy recipients medicare pay cms providers patients program including
+2025-07-29 18:47:32,594 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'is medicaid free health care services policy recipients medicare pay cms providers patients program including'
+
+=== OVERLAP ANALYSIS ===
+Query: is medicaid free health care
+Semantic (reranked) vs Enhanced BM25: 3/10 (3.0%)
+Extracted tokens: ['services', 'policy', 'recipients', 'medicare', 'pay', 'cms', 'providers', 'patients', 'program', 'including']
+========================
+
+2025-07-29 18:47:32,594 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:32,594 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_accd519753a04385
+2025-07-29 18:47:33,106 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:33,538 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: what diseases are associated with low white blood cell count causes cells threat include wbc due conditions infections counts iv
+2025-07-29 18:47:33,538 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'what diseases are associated with low white blood cell count causes cells threat include wbc due conditions infections counts iv'
+
+=== OVERLAP ANALYSIS ===
+Query: what diseases are associated with low white blood cell count
+Semantic (reranked) vs Enhanced BM25: 3/10 (3.0%)
+Extracted tokens: ['causes', 'cells', 'threat', 'include', 'wbc', 'due', 'conditions', 'infections', 'counts', 'iv']
+========================
+
+2025-07-29 18:47:33,539 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:33,539 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_87886c7b31b1c6fc
+2025-07-29 18:47:33,841 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:34,117 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: what does fermentation mean means definitions simply fermented process production alcohol produce conversion answer
+2025-07-29 18:47:34,117 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'what does fermentation mean means definitions simply fermented process production alcohol produce conversion answer'
+
+=== OVERLAP ANALYSIS ===
+Query: what does fermentation mean
+Semantic (reranked) vs Enhanced BM25: 6/10 (6.0%)
+Extracted tokens: ['means', 'definitions', 'simply', 'fermented', 'process', 'production', 'alcohol', 'produce', 'conversion', 'answer']
+========================
+
+2025-07-29 18:47:34,118 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:34,118 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_e9cf92b4af93d4b1
+2025-07-29 18:47:34,299 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:34,797 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: what is the sheath that runs up the outside of the leg knee thigh ligament femoral medial collateral lateral pain foam connects
+2025-07-29 18:47:34,798 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'what is the sheath that runs up the outside of the leg? knee thigh ligament femoral medial collateral lateral pain foam connects'
+
+=== OVERLAP ANALYSIS ===
+Query: what is the sheath that runs up the outside of the leg?
+Semantic (reranked) vs Enhanced BM25: 3/10 (3.0%)
+Extracted tokens: ['knee', 'thigh', 'ligament', 'femoral', 'medial', 'collateral', 'lateral', 'pain', 'foam', 'connects']
+========================
+
+2025-07-29 18:47:34,799 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:34,799 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_9454af2c2bd5dd8f
+2025-07-29 18:47:34,917 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:35,153 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: who internship glassdoor interview world jobs organization people health interviewed reviews reports roland
+2025-07-29 18:47:35,154 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'who internship glassdoor interview world jobs organization people health interviewed reviews reports roland'
+
+=== OVERLAP ANALYSIS ===
+Query: who internship glassdoor
+Semantic (reranked) vs Enhanced BM25: 7/10 (7.0%)
+Extracted tokens: ['interview', 'world', 'jobs', 'organization', 'people', 'health', 'interviewed', 'reviews', 'reports', 'roland']
+========================
+
+2025-07-29 18:47:35,154 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:35,155 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_86408ea6eb4b2671
+2025-07-29 18:47:35,480 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:35,928 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: cost of simple cremation in los angeles california average funeral burial costs 000 casket services basic fraction cemetery
+2025-07-29 18:47:35,929 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'cost of simple cremation in los angeles california average funeral burial costs 000 casket services basic fraction cemetery'
+
+=== OVERLAP ANALYSIS ===
+Query: cost of simple cremation in los angeles california
+Semantic (reranked) vs Enhanced BM25: 8/10 (8.0%)
+Extracted tokens: ['average', 'funeral', 'burial', 'costs', '000', 'casket', 'services', 'basic', 'fraction', 'cemetery']
+========================
+
+2025-07-29 18:47:35,930 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:35,930 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_196ef49e2a5be040
+2025-07-29 18:47:36,236 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:36,714 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: what is the temp for costa rica temperature average degrees annual months celsius 21 climate season hottest
+2025-07-29 18:47:36,715 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'what is the temp for costa rica temperature average degrees annual months celsius 21 climate season hottest'
+
+=== OVERLAP ANALYSIS ===
+Query: what is the temp for costa rica
+Semantic (reranked) vs Enhanced BM25: 4/10 (4.0%)
+Extracted tokens: ['temperature', 'average', 'degrees', 'annual', 'months', 'celsius', '21', 'climate', 'season', 'hottest']
+========================
+
+2025-07-29 18:47:36,715 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:36,715 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_7737f82c4ed32544
+2025-07-29 18:47:37,026 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:37,500 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: what should a single saunas temp be set at temperature minutes saunas range degrees humidity heat session infrared conventional
+2025-07-29 18:47:37,501 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'what should a single sauna's temp be set at temperature minutes saunas range degrees humidity heat session infrared conventional'
+
+=== OVERLAP ANALYSIS ===
+Query: what should a single sauna's temp be set at
+Semantic (reranked) vs Enhanced BM25: 9/10 (9.0%)
+Extracted tokens: ['temperature', 'minutes', 'saunas', 'range', 'degrees', 'humidity', 'heat', 'session', 'infrared', 'conventional']
+========================
+
+2025-07-29 18:47:37,501 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:37,502 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_f223fa6f99019e50
+2025-07-29 18:47:37,794 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:38,106 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: what is jokull journal impact scientific journals rg pan african publication value data studies
+2025-07-29 18:47:38,107 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'what is jokull journal impact scientific journals rg pan african publication value data studies'
+
+=== OVERLAP ANALYSIS ===
+Query: what is jokull journal
+Semantic (reranked) vs Enhanced BM25: 4/10 (4.0%)
+Extracted tokens: ['impact', 'scientific', 'journals', 'rg', 'pan', 'african', 'publication', 'value', 'data', 'studies']
+========================
+
+2025-07-29 18:47:38,107 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:38,108 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_65548c248bc1594c
+2025-07-29 18:47:38,333 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:38,572 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: who sings the song animals animals band maroon single recorded released written remix album nickelback 2014
+2025-07-29 18:47:38,573 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'who sings the song animals animals band maroon single recorded released written remix album nickelback 2014'
+
+=== OVERLAP ANALYSIS ===
+Query: who sings the song animals animals
+Semantic (reranked) vs Enhanced BM25: 5/10 (5.0%)
+Extracted tokens: ['band', 'maroon', 'single', 'recorded', 'released', 'written', 'remix', 'album', 'nickelback', '2014']
+========================
+
+2025-07-29 18:47:38,573 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:38,574 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_15221a150f871f4b
+2025-07-29 18:47:38,648 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:38,837 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: who is ben hanisch relationship relationships single possibly amy connect list statistics according profile
+2025-07-29 18:47:38,838 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'who is ben hanisch relationship relationships single possibly amy connect list statistics according profile'
+
+=== OVERLAP ANALYSIS ===
+Query: who is ben hanisch
+Semantic (reranked) vs Enhanced BM25: 4/10 (4.0%)
+Extracted tokens: ['relationship', 'relationships', 'single', 'possibly', 'amy', 'connect', 'list', 'statistics', 'according', 'profile']
+========================
+
+2025-07-29 18:47:38,838 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:38,838 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_248167465045594c
+2025-07-29 18:47:39,128 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:39,485 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: cost for child cineplex pricing package movie cinemas admit tickets admission options landmark adventure
+2025-07-29 18:47:39,487 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'cost for child cineplex pricing package movie cinemas admit tickets admission options landmark adventure'
+
+=== OVERLAP ANALYSIS ===
+Query: cost for child cineplex
+Semantic (reranked) vs Enhanced BM25: 4/10 (4.0%)
+Extracted tokens: ['pricing', 'package', 'movie', 'cinemas', 'admit', 'tickets', 'admission', 'options', 'landmark', 'adventure']
+========================
+
+2025-07-29 18:47:39,487 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:39,487 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_6af0c192bcf0892d
+2025-07-29 18:47:39,803 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:40,110 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: banana cultivars whereas varieties hybrids bananas list fruit cultivated species produce classified
+2025-07-29 18:47:40,111 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'banana cultivars whereas varieties hybrids bananas list fruit cultivated species produce classified'
+
+=== OVERLAP ANALYSIS ===
+Query: banana cultivars
+Semantic (reranked) vs Enhanced BM25: 9/10 (9.0%)
+Extracted tokens: ['whereas', 'varieties', 'hybrids', 'bananas', 'list', 'fruit', 'cultivated', 'species', 'produce', 'classified']
+========================
+
+2025-07-29 18:47:40,112 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:40,112 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_4cf7f834200ca6c6
+2025-07-29 18:47:40,431 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:40,823 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: what is instant yeast bread machine yeast baking products excellent performance methods dough using active recommended traditional
+2025-07-29 18:47:40,824 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'what is instant yeast/bread machine yeast baking products excellent performance methods dough using active recommended traditional'
+
+=== OVERLAP ANALYSIS ===
+Query: what is instant yeast/bread machine yeast
+Semantic (reranked) vs Enhanced BM25: 9/10 (9.0%)
+Extracted tokens: ['baking', 'products', 'excellent', 'performance', 'methods', 'dough', 'using', 'active', 'recommended', 'traditional']
+========================
+
+2025-07-29 18:47:40,824 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:40,824 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_a076330a237e26ac
+2025-07-29 18:47:41,188 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:41,515 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: how many square kilometers is scotlands islands location miles population occupies uk borders kingdom geography north
+2025-07-29 18:47:41,516 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'how many square kilometers is scotland's islands location miles population occupies uk borders kingdom geography north'
+
+=== OVERLAP ANALYSIS ===
+Query: how many square kilometers is scotland's
+Semantic (reranked) vs Enhanced BM25: 2/10 (2.0%)
+Extracted tokens: ['islands', 'location', 'miles', 'population', 'occupies', 'uk', 'borders', 'kingdom', 'geography', 'north']
+========================
+
+2025-07-29 18:47:41,516 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:41,517 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_06f33c2bfa465a4c
+2025-07-29 18:47:41,637 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:41,871 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: definition of morse mood define indicative denotes form express verb action morose command imperative
+2025-07-29 18:47:41,872 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'definition of morse mood define indicative denotes form express verb action morose command imperative'
+
+=== OVERLAP ANALYSIS ===
+Query: definition of morse mood
+Semantic (reranked) vs Enhanced BM25: 4/10 (4.0%)
+Extracted tokens: ['define', 'indicative', 'denotes', 'form', 'express', 'verb', 'action', 'morose', 'command', 'imperative']
+========================
+
+2025-07-29 18:47:41,872 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:41,873 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_aea2bf08417c8c48
+2025-07-29 18:47:41,966 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:42,102 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: define wrongful prosecution conviction definition malicious person crime convicted accused wrongly act persons
+2025-07-29 18:47:42,103 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'define: wrongful prosecution conviction definition malicious person crime convicted accused wrongly act persons'
+
+=== OVERLAP ANALYSIS ===
+Query: define: wrongful prosecution
+Semantic (reranked) vs Enhanced BM25: 3/10 (3.0%)
+Extracted tokens: ['conviction', 'definition', 'malicious', 'person', 'crime', 'convicted', 'accused', 'wrongly', 'act', 'persons']
+========================
+
+2025-07-29 18:47:42,104 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:42,104 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_5d60631568c99180
+2025-07-29 18:47:42,242 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:42,578 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: causes of roof of mouth soreness sores swollen common virus pain due apart cold swelling infection
+2025-07-29 18:47:42,579 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'causes of roof of mouth soreness sores swollen common virus pain due apart cold swelling infection'
+
+=== OVERLAP ANALYSIS ===
+Query: causes of roof of mouth soreness
+Semantic (reranked) vs Enhanced BM25: 5/10 (5.0%)
+Extracted tokens: ['sores', 'swollen', 'common', 'virus', 'pain', 'due', 'apart', 'cold', 'swelling', 'infection']
+========================
+
+2025-07-29 18:47:42,579 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:42,579 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_15c6c7105a471ad8
+2025-07-29 18:47:42,908 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:43,296 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: how much money a human resources management makes manager salary managers median annual earned hr 2016 average 2014
+2025-07-29 18:47:43,297 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'how much money a human resources management makes manager salary managers median annual earned hr 2016 average 2014'
+
+=== OVERLAP ANALYSIS ===
+Query: how much money a human resources management makes
+Semantic (reranked) vs Enhanced BM25: 7/10 (7.0%)
+Extracted tokens: ['manager', 'salary', 'managers', 'median', 'annual', 'earned', 'hr', '2016', 'average', '2014']
+========================
+
+2025-07-29 18:47:43,297 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:43,297 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_6f4557a688bf7aaa
+2025-07-29 18:47:43,620 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:43,932 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: current assets current liabilities company obligations payable include divided balance liability cash date ratio
+2025-07-29 18:47:43,933 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'current assets / current liabilities company obligations payable include divided balance liability cash date ratio'
+
+=== OVERLAP ANALYSIS ===
+Query: current assets / current liabilities
+Semantic (reranked) vs Enhanced BM25: 4/10 (4.0%)
+Extracted tokens: ['company', 'obligations', 'payable', 'include', 'divided', 'balance', 'liability', 'cash', 'date', 'ratio']
+========================
+
+2025-07-29 18:47:43,933 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:43,934 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_de7a2f6bb8b0295f
+2025-07-29 18:47:44,174 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:44,566 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: who wrote the wagner matinee willa cather clark letter nebraska written narrator aunt protagonist theme
+2025-07-29 18:47:44,567 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'who wrote the wagner matinee willa cather clark letter nebraska written narrator aunt protagonist theme'
+
+=== OVERLAP ANALYSIS ===
+Query: who wrote the wagner matinee
+Semantic (reranked) vs Enhanced BM25: 5/10 (5.0%)
+Extracted tokens: ['willa', 'cather', 'clark', 'letter', 'nebraska', 'written', 'narrator', 'aunt', 'protagonist', 'theme']
+========================
+
+2025-07-29 18:47:44,567 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:44,568 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_5e59a32c16293185
+2025-07-29 18:47:44,796 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:45,095 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: calories in fresh vegetable juice fruit glass ounce vary contain serving fruits typical 16 averages
+2025-07-29 18:47:45,096 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'calories in fresh vegetable juice fruit glass ounce vary contain serving fruits typical 16 averages'
+
+=== OVERLAP ANALYSIS ===
+Query: calories in fresh vegetable juice
+Semantic (reranked) vs Enhanced BM25: 2/10 (2.0%)
+Extracted tokens: ['fruit', 'glass', 'ounce', 'vary', 'contain', 'serving', 'fruits', 'typical', '16', 'averages']
+========================
+
+2025-07-29 18:47:45,096 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:45,097 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_5c14bab2a4d6593f
+2025-07-29 18:47:45,242 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:45,434 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: what is pharmaceutical medical waste pharmaceuticals generated defined facilities care materials regulations health disposal infectious
+2025-07-29 18:47:45,435 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'what is pharmaceutical/medical waste pharmaceuticals generated defined facilities care materials regulations health disposal infectious'
+
+=== OVERLAP ANALYSIS ===
+Query: what is pharmaceutical/medical waste
+Semantic (reranked) vs Enhanced BM25: 6/10 (6.0%)
+Extracted tokens: ['pharmaceuticals', 'generated', 'defined', 'facilities', 'care', 'materials', 'regulations', 'health', 'disposal', 'infectious']
+========================
+
+2025-07-29 18:47:45,435 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:45,436 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_33ead769db92149d
+2025-07-29 18:47:45,588 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:45,814 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: midland states bank aba number routing code search dixon branch digit assigned identifies midwest association
+2025-07-29 18:47:45,814 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'midland states bank aba number routing code search dixon branch digit assigned identifies midwest association'
+
+=== OVERLAP ANALYSIS ===
+Query: midland states bank aba number
+Semantic (reranked) vs Enhanced BM25: 3/10 (3.0%)
+Extracted tokens: ['routing', 'code', 'search', 'dixon', 'branch', 'digit', 'assigned', 'identifies', 'midwest', 'association']
+========================
+
+2025-07-29 18:47:45,815 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:45,815 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_c2d48bf12b17e5d8
+2025-07-29 18:47:46,022 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:46,330 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: what does exempt or non-exempt employee mean employees definition refers term anon employeea pay worker entitled category
+2025-07-29 18:47:46,331 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'what does exempt or non-exempt employee mean employees definition refers term anon employeea pay worker entitled category'
+
+=== OVERLAP ANALYSIS ===
+Query: what does exempt or non-exempt employee mean
+Semantic (reranked) vs Enhanced BM25: 5/10 (5.0%)
+Extracted tokens: ['employees', 'definition', 'refers', 'term', 'anon', 'employeea', 'pay', 'worker', 'entitled', 'category']
+========================
+
+2025-07-29 18:47:46,331 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:46,332 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_eefbcff409775f81
+2025-07-29 18:47:46,605 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:46,944 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: what is aragonite used for mineral carbonate crystal forms healing properties calcium naturally brings calcite
+2025-07-29 18:47:46,945 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'what is aragonite used for mineral carbonate crystal forms healing properties calcium naturally brings calcite'
+
+=== OVERLAP ANALYSIS ===
+Query: what is aragonite used for
+Semantic (reranked) vs Enhanced BM25: 8/10 (8.0%)
+Extracted tokens: ['mineral', 'carbonate', 'crystal', 'forms', 'healing', 'properties', 'calcium', 'naturally', 'brings', 'calcite']
+========================
+
+2025-07-29 18:47:46,945 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:46,945 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_a086d7e95e136683
+2025-07-29 18:47:47,116 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:47,509 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: causes of severe itching all over body caused occurs called conditions skin condition commonly due affect variety
+2025-07-29 18:47:47,511 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'causes of severe itching all over body caused occurs called conditions skin condition commonly due affect variety'
+
+=== OVERLAP ANALYSIS ===
+Query: causes of severe itching all over body
+Semantic (reranked) vs Enhanced BM25: 8/10 (8.0%)
+Extracted tokens: ['caused', 'occurs', 'called', 'conditions', 'skin', 'condition', 'commonly', 'due', 'affect', 'variety']
+========================
+
+2025-07-29 18:47:47,511 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:47,512 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_2accec4ff5807570
+2025-07-29 18:47:47,788 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:48,145 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: what county is naples fl population city florida 2015 united collier census residents manor principal
+2025-07-29 18:47:48,146 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'what county is naples fl population city florida 2015 united collier census residents manor principal'
+
+=== OVERLAP ANALYSIS ===
+Query: what county is naples fl
+Semantic (reranked) vs Enhanced BM25: 7/10 (7.0%)
+Extracted tokens: ['population', 'city', 'florida', '2015', 'united', 'collier', 'census', 'residents', 'manor', 'principal']
+========================
+
+2025-07-29 18:47:48,147 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:48,147 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_cbd976dd65f135aa
+2025-07-29 18:47:48,442 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:48,821 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: can we sponsor for brothers immigration canada immigrant citizen eligible visa sisters petition canadian relative age
+2025-07-29 18:47:48,822 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'can we sponsor for brothers immigration canada immigrant citizen eligible visa sisters petition canadian relative age'
+
+=== OVERLAP ANALYSIS ===
+Query: can we sponsor for brothers immigration
+Semantic (reranked) vs Enhanced BM25: 5/10 (5.0%)
+Extracted tokens: ['canada', 'immigrant', 'citizen', 'eligible', 'visa', 'sisters', 'petition', 'canadian', 'relative', 'age']
+========================
+
+2025-07-29 18:47:48,823 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:48,823 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_f38821515f27ac41
+2025-07-29 18:47:49,097 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:49,773 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: what is the purpose of the twenty-fifth amendment constitution united rights a bill amendments sixth importance deals 1962
+2025-07-29 18:47:49,774 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'what is the purpose of the twenty-fifth amendment? constitution united rights a¦ bill amendments sixth importance deals 1962'
+
+=== OVERLAP ANALYSIS ===
+Query: what is the purpose of the twenty-fifth amendment?
+Semantic (reranked) vs Enhanced BM25: 2/10 (2.0%)
+Extracted tokens: ['constitution', 'united', 'rights', 'a¦', 'bill', 'amendments', 'sixth', 'importance', 'deals', '1962']
+========================
+
+2025-07-29 18:47:49,774 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:49,775 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_5abff6b56e3922b5
+2025-07-29 18:47:50,072 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:50,235 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: cincinnati baseball teams reds ohio played titles plays cup series won game league
+2025-07-29 18:47:50,236 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'cincinnati baseball teams reds ohio played titles plays cup series won game league'
+
+=== OVERLAP ANALYSIS ===
+Query: cincinnati baseball teams
+Semantic (reranked) vs Enhanced BM25: 8/10 (8.0%)
+Extracted tokens: ['reds', 'ohio', 'played', 'titles', 'plays', 'cup', 'series', 'won', 'game', 'league']
+========================
+
+2025-07-29 18:47:50,236 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:50,236 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_d6c1d26af018bab0
+2025-07-29 18:47:50,438 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:50,729 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: calories in homemade apple butter peanut serving total fat tbsp roughly salted pork oz pumpkin
+2025-07-29 18:47:50,730 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'calories in homemade apple butter peanut serving total fat tbsp roughly salted pork oz pumpkin'
+
+=== OVERLAP ANALYSIS ===
+Query: calories in homemade apple butter
+Semantic (reranked) vs Enhanced BM25: 3/10 (3.0%)
+Extracted tokens: ['peanut', 'serving', 'total', 'fat', 'tbsp', 'roughly', 'salted', 'pork', 'oz', 'pumpkin']
+========================
+
+2025-07-29 18:47:50,731 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:50,731 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_6b92346c1de44b81
+2025-07-29 18:47:50,989 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:51,377 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: what moves around on the asthenosphere rock lithosphere plate plates crust boundary mantle slowly earth liquid
+2025-07-29 18:47:51,378 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'what moves around on the asthenosphere rock lithosphere plate plates crust boundary mantle slowly earth liquid'
+
+=== OVERLAP ANALYSIS ===
+Query: what moves around on the asthenosphere
+Semantic (reranked) vs Enhanced BM25: 1/10 (1.0%)
+Extracted tokens: ['rock', 'lithosphere', 'plate', 'plates', 'crust', 'boundary', 'mantle', 'slowly', 'earth', 'liquid']
+========================
+
+2025-07-29 18:47:51,378 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:51,379 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_a8728a8e2c496645
+2025-07-29 18:47:51,602 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:51,948 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: where is ohio caverns located formations crystal tourist map largest contains near destination attractions systems
+2025-07-29 18:47:51,949 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'where is ohio caverns located formations crystal tourist map largest contains near destination attractions systems'
+
+=== OVERLAP ANALYSIS ===
+Query: where is ohio caverns located
+Semantic (reranked) vs Enhanced BM25: 10/10 (10.0%)
+Extracted tokens: ['formations', 'crystal', 'tourist', 'map', 'largest', 'contains', 'near', 'destination', 'attractions', 'systems']
+========================
+
+2025-07-29 18:47:51,949 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:51,949 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_ae0334b051396d7c
+2025-07-29 18:47:52,195 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:52,585 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: does mustard help lower blood pressure a reduce herbs pepper spices seeds flour essential reducing contains
+2025-07-29 18:47:52,586 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'does mustard help lower blood pressure a¢ reduce herbs pepper spices seeds flour essential reducing contains'
+
+=== OVERLAP ANALYSIS ===
+Query: does mustard help lower blood pressure
+Semantic (reranked) vs Enhanced BM25: 4/10 (4.0%)
+Extracted tokens: ['a¢', 'reduce', 'herbs', 'pepper', 'spices', 'seeds', 'flour', 'essential', 'reducing', 'contains']
+========================
+
+2025-07-29 18:47:52,586 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:52,587 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_84d08859da4f3b68
+2025-07-29 18:47:52,772 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:53,120 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: what types of organisms go through fermentation alcoholic common bacteria acid main conditions yeast alcohol product takes
+2025-07-29 18:47:53,121 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'what types of organisms go through fermentation? alcoholic common bacteria acid main conditions yeast alcohol product takes'
+
+=== OVERLAP ANALYSIS ===
+Query: what types of organisms go through fermentation?
+Semantic (reranked) vs Enhanced BM25: 6/10 (6.0%)
+Extracted tokens: ['alcoholic', 'common', 'bacteria', 'acid', 'main', 'conditions', 'yeast', 'alcohol', 'product', 'takes']
+========================
+
+2025-07-29 18:47:53,122 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:53,122 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_934e9664c841cd47
+2025-07-29 18:47:53,324 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:53,517 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: age requirements for name change california 18 changing childas texas law meet child include poll
+2025-07-29 18:47:53,518 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'age requirements for name change california 18 changing childas texas law meet child include poll'
+
+=== OVERLAP ANALYSIS ===
+Query: age requirements for name change
+Semantic (reranked) vs Enhanced BM25: 7/10 (7.0%)
+Extracted tokens: ['california', '18', 'changing', 'childas', 'texas', 'law', 'meet', 'child', 'include', 'poll']
+========================
+
+2025-07-29 18:47:53,519 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:53,519 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_568634344cebd969
+2025-07-29 18:47:53,694 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:54,100 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: which contestant on the bachelor was missing martinez reported rebekah hiding season daughter 22 mother nov episode
+2025-07-29 18:47:54,101 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'which contestant on the bachelor was missing martinez reported rebekah hiding season daughter 22 mother nov episode'
+
+=== OVERLAP ANALYSIS ===
+Query: which contestant on the bachelor was missing
+Semantic (reranked) vs Enhanced BM25: 7/10 (7.0%)
+Extracted tokens: ['martinez', 'reported', 'rebekah', 'hiding', 'season', 'daughter', '22', 'mother', 'nov', 'episode']
+========================
+
+2025-07-29 18:47:54,101 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:54,101 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_d29b592091bdc025
+2025-07-29 18:47:54,265 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:54,642 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: what is analytical approach to intelligence analysis refers process theory processes component cycle mental sternberg situations
+2025-07-29 18:47:54,643 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'what is analytical approach to intelligence analysis refers process theory processes component cycle mental sternberg situations'
+
+=== OVERLAP ANALYSIS ===
+Query: what is analytical approach to intelligence
+Semantic (reranked) vs Enhanced BM25: 6/10 (6.0%)
+Extracted tokens: ['analysis', 'refers', 'process', 'theory', 'processes', 'component', 'cycle', 'mental', 'sternberg', 'situations']
+========================
+
+2025-07-29 18:47:54,643 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:54,644 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_5c2b5f73427244f4
+2025-07-29 18:47:54,888 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:55,286 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: what injectable meds treat cervical dystonia tremor treatment injection indicated reduce adults drugs a head pain
+2025-07-29 18:47:55,287 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'what injectable meds treat cervical dystonia tremor treatment injection indicated reduce adults drugs a® head pain'
+
+=== OVERLAP ANALYSIS ===
+Query: what injectable meds treat cervical dystonia
+Semantic (reranked) vs Enhanced BM25: 4/10 (4.0%)
+Extracted tokens: ['tremor', 'treatment', 'injection', 'indicated', 'reduce', 'adults', 'drugs', 'a®', 'head', 'pain']
+========================
+
+2025-07-29 18:47:55,287 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:55,288 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_9c31b97a1454f54f
+2025-07-29 18:47:55,576 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:55,973 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: how many weeks is best to do gender ultrasound baby 20 18 pictures ultrasounds wait checking performed determine 16
+2025-07-29 18:47:55,974 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'how many weeks is best to do gender ultrasound baby 20 18 pictures ultrasounds wait checking performed determine 16'
+
+=== OVERLAP ANALYSIS ===
+Query: how many weeks is best to do gender ultrasound
+Semantic (reranked) vs Enhanced BM25: 8/10 (8.0%)
+Extracted tokens: ['baby', '20', '18', 'pictures', 'ultrasounds', 'wait', 'checking', 'performed', 'determine', '16']
+========================
+
+2025-07-29 18:47:55,975 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:55,975 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_cb5425de823d8997
+2025-07-29 18:47:56,181 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:56,603 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: the temperature at which an enzyme functions most efficiently is the__ temperature enzymes reaction rate cell degrees 37 increases activity question typical
+2025-07-29 18:47:56,604 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'the temperature at which an enzyme functions most efficiently is the__ temperature enzymes reaction rate cell degrees 37 increases activity question typical'
+
+=== OVERLAP ANALYSIS ===
+Query: the temperature at which an enzyme functions most efficiently is the__ temperature
+Semantic (reranked) vs Enhanced BM25: 7/10 (7.0%)
+Extracted tokens: ['enzymes', 'reaction', 'rate', 'cell', 'degrees', '37', 'increases', 'activity', 'question', 'typical']
+========================
+
+2025-07-29 18:47:56,604 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:56,604 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_09ea5412ae92988c
+2025-07-29 18:47:56,765 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:57,050 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: when was guillermo anderson born honduras 1962 music musicians february 2016 gerald died la 26
+2025-07-29 18:47:57,051 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'when was guillermo anderson born honduras 1962 music musicians february 2016 gerald died la 26'
+
+=== OVERLAP ANALYSIS ===
+Query: when was guillermo anderson born
+Semantic (reranked) vs Enhanced BM25: 6/10 (6.0%)
+Extracted tokens: ['honduras', '1962', 'music', 'musicians', 'february', '2016', 'gerald', 'died', 'la', '26']
+========================
+
+2025-07-29 18:47:57,051 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:57,052 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_4e39cf1843bb80d3
+2025-07-29 18:47:57,262 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:57,549 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: tsca definition malpractice claim medical negligence texas care professional health refers suits patient filed
+2025-07-29 18:47:57,550 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'tsca definition malpractice claim medical negligence texas care professional health refers suits patient filed'
+
+=== OVERLAP ANALYSIS ===
+Query: tsca definition malpractice claim
+Semantic (reranked) vs Enhanced BM25: 6/10 (6.0%)
+Extracted tokens: ['medical', 'negligence', 'texas', 'care', 'professional', 'health', 'refers', 'suits', 'patient', 'filed']
+========================
+
+2025-07-29 18:47:57,550 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:57,550 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_72b09e64ba4f63c6
+2025-07-29 18:47:57,841 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:58,169 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: pottawatomie massacre quizlet kansas 1856 creek brown occurred murder five john abolitionist settlers
+2025-07-29 18:47:58,170 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'pottawatomie massacre quizlet kansas 1856 creek brown occurred murder five john abolitionist settlers'
+
+=== OVERLAP ANALYSIS ===
+Query: pottawatomie massacre quizlet
+Semantic (reranked) vs Enhanced BM25: 10/10 (10.0%)
+Extracted tokens: ['kansas', '1856', 'creek', 'brown', 'occurred', 'murder', 'five', 'john', 'abolitionist', 'settlers']
+========================
+
+2025-07-29 18:47:58,170 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:58,171 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_81825589d2857c10
+2025-07-29 18:47:58,420 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:58,805 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: what does fractional mean definition dictionary adjective noun comprising verb a share sense rate
+2025-07-29 18:47:58,806 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'what does fractional mean? definition dictionary adjective noun comprising verb a¢ share sense rate'
+
+=== OVERLAP ANALYSIS ===
+Query: what does fractional mean?
+Semantic (reranked) vs Enhanced BM25: 1/10 (1.0%)
+Extracted tokens: ['definition', 'dictionary', 'adjective', 'noun', 'comprising', 'verb', 'a¢', 'share', 'sense', 'rate']
+========================
+
+2025-07-29 18:47:58,806 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:47:58,806 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_54720790f0394d90
+2025-07-29 18:47:59,144 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:47:59,453 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: who is michael dukakis governor born dudikoff president actor history candidate remembered son massachusetts
+2025-07-29 18:47:59,454 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'who is michael dukakis governor born dudikoff president actor history candidate remembered son massachusetts'
+
+=== OVERLAP ANALYSIS ===
+Query: who is michael dukakis
+Semantic (reranked) vs Enhanced BM25: 5/10 (5.0%)
+Extracted tokens: ['governor', 'born', 'dudikoff', 'president', 'actor', 'history', 'candidate', 'remembered', 'son', 'massachusetts']
+========================
+
+2025-07-29 18:47:59,455 - src.evaluation.evaluator - INFO - Skipping cross-encoder for semantic_enriched_bm25 (not CE-dependent, eval speed boost)
+2025-07-29 18:47:59,461 - src.evaluation.evaluator - INFO - Completed semantic_enriched_bm25 on msmarco: 31.57s
+2025-07-29 18:47:59,647 - src.evaluation.evaluator - INFO - Memory usage after msmarco: 14827.6 MB
+2025-07-29 18:47:59,647 - src.retrieval.semantic_retriever - INFO - Cleared SemanticRetriever index cache
+2025-07-29 18:47:59,647 - src.evaluation.evaluator - INFO - Cleared semantic retriever cache after large dataset msmarco
+2025-07-29 18:47:59,647 - src.evaluation.evaluator - INFO - Memory usage after cache clear after msmarco: 14827.6 MB
+2025-07-29 18:47:59,647 - src.evaluation.evaluator - INFO - 
+================================================================================
+2025-07-29 18:47:59,647 - src.evaluation.evaluator - INFO - EVALUATING DATASET: HOTPOTQA
+2025-07-29 18:47:59,647 - src.evaluation.evaluator - INFO - ================================================================================
+2025-07-29 18:47:59,647 - src.evaluation.evaluator - INFO - Memory usage before hotpotqa: 14827.6 MB
+2025-07-29 18:47:59,647 - src.retrieval.semantic_retriever - INFO - Cleared SemanticRetriever index cache
+2025-07-29 18:47:59,647 - src.evaluation.evaluator - INFO - Cleared semantic retriever cache before hotpotqa
+2025-07-29 18:47:59,647 - src.evaluation.evaluator - INFO - Memory usage after cache clear before hotpotqa: 14827.6 MB
+2025-07-29 18:47:59,648 - src.evaluation.evaluator - INFO - Sampling 50 queries from 7405 total for hotpotqa
+2025-07-29 18:47:59,649 - src.indexing.bm25_indexer - INFO - BM25Indexer initialized: /tmp/rumir_lancedb
+2025-07-29 18:47:59,649 - src.indexing.bm25_indexer - INFO - Using enhanced analyzer with stemming and stopword removal
+2025-07-29 18:47:59,650 - src.indexing.lancedb_vector_indexer - INFO - LanceDBVectorIndexer connected to /tmp/rumir_lancedb
+2025-07-29 18:47:59,650 - src.indexing.lancedb_vector_indexer - INFO - IVFPQ parameters: nlist=4096, m=32, nbits=8, nprobe=128
+2025-07-29 18:47:59,651 - src.evaluation.evaluator - INFO - Passing token parameters to semantic_enriched_bm25: tokens_to_add=10, token_extraction_docs=10, minilm=True, bge=False, more_overlap=False
+2025-07-29 18:47:59,651 - src.embeddings.embedding_cache - INFO - EmbeddingCache initialized: /tmp/rumir_cache/embeddings/persistent
+2025-07-29 18:47:59,651 - src.embeddings.embedding_cache - INFO - Policy: always, TTL: Nones, Max size: 1024MB
+2025-07-29 18:47:59,651 - src.embeddings.embedding_cache - INFO - EmbeddingCache initialized: /tmp/rumir_cache/embeddings/temporary
+2025-07-29 18:47:59,651 - src.embeddings.embedding_cache - INFO - Policy: time_based, TTL: 3600s, Max size: 1024MB
+2025-07-29 18:47:59,651 - src.embeddings.embedding_cache - INFO - EmbeddingCache initialized: /tmp/rumir_cache/embeddings/size_based
+2025-07-29 18:47:59,651 - src.embeddings.embedding_cache - INFO - Policy: size_based, TTL: Nones, Max size: 512MB
+2025-07-29 18:47:59,651 - src.embeddings.embedding_cache - INFO - EmbeddingCache initialized: /tmp/rumir_cache/embeddings/disabled
+2025-07-29 18:47:59,651 - src.embeddings.embedding_cache - INFO - Policy: never, TTL: Nones, Max size: 1024MB
+2025-07-29 18:47:59,651 - src.embeddings.embedding_cache - INFO - CacheManager initialized with multiple cache policies
+2025-07-29 18:47:59,651 - src.embeddings.embedder - INFO - Loading embedding model: ibm-granite/granite-embedding-30m-english
+2025-07-29 18:47:59,652 - sentence_transformers.SentenceTransformer - INFO - Load pretrained SentenceTransformer: ibm-granite/granite-embedding-30m-english
+2025-07-29 18:48:04,683 - src.embeddings.embedder - INFO - GraniteEmbedder initialized:
+2025-07-29 18:48:04,683 - src.embeddings.embedder - INFO -   Model: ibm-granite/granite-embedding-30m-english on cuda
+2025-07-29 18:48:04,683 - src.embeddings.embedder - INFO -   Max sequence length: 512
+2025-07-29 18:48:04,683 - src.embeddings.embedder - INFO -   Cache type: persistent
+2025-07-29 18:48:04,683 - src.embeddings.embedder - INFO -   Embedding dimension: 384
+2025-07-29 18:48:04,683 - src.indexing.lancedb_vector_indexer - INFO - LanceDBVectorIndexer connected to /tmp/rumir_lancedb
+2025-07-29 18:48:04,683 - src.indexing.lancedb_vector_indexer - INFO - IVFPQ parameters: nlist=4096, m=32, nbits=8, nprobe=128
+2025-07-29 18:48:04,684 - src.retrieval.semantic_retriever - INFO - SemanticRetriever initialized for: hotpotqa
+2025-07-29 18:48:04,684 - src.retrieval.semantic_retriever - INFO - Index type: LanceDB
+2025-07-29 18:48:04,684 - src.retrieval.semantic_retriever - INFO - Embedding model: ibm-granite/granite-embedding-30m-english
+2025-07-29 18:48:04,684 - src.retrieval.semantic_retriever - INFO - Embedding dimension: 384
+2025-07-29 18:48:04,685 - src.retrieval.semantic_retriever - INFO - Caching LanceDB vector table for hotpotqa (first time)...
+2025-07-29 18:48:04,688 - src.evaluation.cross_encoders - INFO - CUDA detected and working
+2025-07-29 18:48:04,689 - src.evaluation.cross_encoders - INFO - Loading MiniLM Cross-Encoder: cross-encoder/ms-marco-MiniLM-L12-v2
+2025-07-29 18:48:04,689 - src.evaluation.cross_encoders - INFO - Attempting to use device: cuda
+2025-07-29 18:48:05,644 - src.evaluation.cross_encoders - INFO - Successfully moved model to cuda
+2025-07-29 18:48:05,644 - src.evaluation.cross_encoders - INFO - MiniLM Cross-Encoder loaded successfully on device: cuda
+2025-07-29 18:48:05,645 - src.evaluation.cross_encoders - INFO - CUDA detected and working
+2025-07-29 18:48:05,645 - src.evaluation.cross_encoders - INFO - Loading BGE Cross-Encoder: BAAI/bge-reranker-v2-m3
+2025-07-29 18:48:05,645 - src.evaluation.cross_encoders - INFO - Attempting to use device: cuda
+2025-07-29 18:48:08,327 - src.evaluation.cross_encoders - INFO - Successfully moved model to cuda
+2025-07-29 18:48:08,328 - src.evaluation.cross_encoders - INFO - BGE Cross-Encoder loaded successfully on device: cuda
+2025-07-29 18:48:08,329 - src.evaluation.cross_encoders - INFO - CrossEncoderEvaluator initialized: MiniLM=True, BGE=True
+2025-07-29 18:48:08,329 - src.retrieval.reranked_retriever - INFO - RerankedRetriever initialized wrapping: semantic
+2025-07-29 18:48:08,329 - src.retrieval.reranked_retriever - INFO - CE Model for reranking: minilm
+2025-07-29 18:48:08,329 - src.indexing.bm25_indexer - INFO - BM25Indexer initialized: /tmp/rumir_lancedb
+2025-07-29 18:48:08,329 - src.indexing.bm25_indexer - INFO - Using enhanced analyzer with stemming and stopword removal
+2025-07-29 18:48:08,329 - src.retrieval.basic_bm25_retriever - INFO - BM25Retriever initialized: hotpotqa_bm25
+2025-07-29 18:48:08,329 - src.retrieval.basic_bm25_retriever - INFO - Using enhanced analyzer with stemming and stopword removal
+2025-07-29 18:48:08,331 - src.evaluation.cross_encoders - INFO - CUDA detected and working
+2025-07-29 18:48:08,331 - src.evaluation.cross_encoders - INFO - Loading MiniLM Cross-Encoder: cross-encoder/ms-marco-MiniLM-L12-v2
+2025-07-29 18:48:08,331 - src.evaluation.cross_encoders - INFO - Attempting to use device: cuda
+2025-07-29 18:48:09,886 - src.evaluation.cross_encoders - INFO - Successfully moved model to cuda
+2025-07-29 18:48:09,887 - src.evaluation.cross_encoders - INFO - MiniLM Cross-Encoder loaded successfully on device: cuda
+2025-07-29 18:48:09,887 - src.evaluation.cross_encoders - INFO - CrossEncoderEvaluator initialized: MiniLM=True, BGE=False
+2025-07-29 18:48:09,887 - src.evaluation.evaluator - INFO - Initialized semantic_enriched_bm25 for hotpotqa
+2025-07-29 18:48:09,887 - src.evaluation.evaluator - INFO - Auto variants disabled - using only explicitly specified retrievers
+2025-07-29 18:48:09,887 - src.evaluation.evaluator - INFO - Evaluating semantic_enriched_bm25 on hotpotqa...
+2025-07-29 18:48:09,887 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:09,888 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_1d5317eb85598c01
+2025-07-29 18:48:10,204 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:10,660 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: VIVA Media AG changed its name in 2004 What does their new acronym stand for gmbh communication germany network asia channels television founded manager valenciana
+2025-07-29 18:48:10,661 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'VIVA Media AG changed it's name in 2004. What does their new acronym stand for? gmbh communication germany network asia channels television founded manager valenciana'
+
+=== OVERLAP ANALYSIS ===
+Query: VIVA Media AG changed it's name in 2004. What does their new acronym stand for?
+Semantic (reranked) vs Enhanced BM25: 4/10 (4.0%)
+Extracted tokens: ['gmbh', 'communication', 'germany', 'network', 'asia', 'channels', 'television', 'founded', 'manager', 'valenciana']
+========================
+
+2025-07-29 18:48:10,661 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:10,662 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_11fbcb1f5d8e14eb
+2025-07-29 18:48:11,008 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:11,326 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: Which of Jonny Craig and Pete Doherty has been a member of more bands born musician solo artist singer songwriter album dance donnelly vocalist
+2025-07-29 18:48:11,327 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'Which of Jonny Craig and Pete Doherty has been a member of more bands ? born musician solo artist singer songwriter album dance donnelly vocalist'
+
+=== OVERLAP ANALYSIS ===
+Query: Which of Jonny Craig and Pete Doherty has been a member of more bands ?
+Semantic (reranked) vs Enhanced BM25: 7/10 (7.0%)
+Extracted tokens: ['born', 'musician', 'solo', 'artist', 'singer', 'songwriter', 'album', 'dance', 'donnelly', 'vocalist']
+========================
+
+2025-07-29 18:48:11,327 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:11,328 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_5b3dcef0aaf6a684
+2025-07-29 18:48:11,479 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:11,849 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: Where was the first governor after the The Missouri Compromise from election 1820 gubernatorial alexander executive mcnair boggs issued provisional 44
+2025-07-29 18:48:11,849 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'Where was the first governor after the The Missouri Compromise from? election 1820 gubernatorial alexander executive mcnair boggs issued provisional 44'
+
+=== OVERLAP ANALYSIS ===
+Query: Where was the first governor after the The Missouri Compromise from?
+Semantic (reranked) vs Enhanced BM25: 6/10 (6.0%)
+Extracted tokens: ['election', '1820', 'gubernatorial', 'alexander', 'executive', 'mcnair', 'boggs', 'issued', 'provisional', '44']
+========================
+
+2025-07-29 18:48:11,849 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:11,850 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_61513a736c7c0cd1
+2025-07-29 18:48:12,098 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:12,686 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: The creator of Wallace and Gromit also created what animation comedy that matched animated zoo animals with a soundtrack of people talking about their homes series film creature comforts park british animations game short clay
+2025-07-29 18:48:12,687 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'The creator of "Wallace and Gromit" also created what animation comedy that matched animated zoo animals with a soundtrack of people talking about their homes? series film creature comforts park british animations game short clay'
+
+=== OVERLAP ANALYSIS ===
+Query: The creator of "Wallace and Gromit" also created what animation comedy that matched animated zoo animals with a soundtrack of people talking about their homes?
+Semantic (reranked) vs Enhanced BM25: 6/10 (6.0%)
+Extracted tokens: ['series', 'film', 'creature', 'comforts', 'park', 'british', 'animations', 'game', 'short', 'clay']
+========================
+
+2025-07-29 18:48:12,687 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:12,688 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_6e3b30a4f386a6e1
+2025-07-29 18:48:12,976 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:13,382 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: Womans Era and Naj are what kind of magazines published women day list india english arabic delhi editor started
+2025-07-29 18:48:13,382 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'Woman's Era and Naj are what kind of magazines? published women day list india english arabic delhi editor started'
+
+=== OVERLAP ANALYSIS ===
+Query: Woman's Era and Naj are what kind of magazines?
+Semantic (reranked) vs Enhanced BM25: 6/10 (6.1%)
+Extracted tokens: ['published', 'women', 'day', 'list', 'india', 'english', 'arabic', 'delhi', 'editor', 'started']
+========================
+
+2025-07-29 18:48:13,383 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:13,383 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_5bcf08306130c9b5
+2025-07-29 18:48:13,829 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:14,328 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: The Rome Protocols were signed by three Prime Ministers one of which was assassinated as part of what 1934 agreement italian peace negotiations mussolini moscow agreements mozambique 1935
+2025-07-29 18:48:14,329 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'The Rome Protocols were signed by three Prime Ministers one of which was assassinated as part of what? 1934 agreement italian peace negotiations mussolini moscow agreements mozambique 1935'
+
+=== OVERLAP ANALYSIS ===
+Query: The Rome Protocols were signed by three Prime Ministers one of which was assassinated as part of what?
+Semantic (reranked) vs Enhanced BM25: 5/10 (5.0%)
+Extracted tokens: ['1934', 'agreement', 'italian', 'peace', 'negotiations', 'mussolini', 'moscow', 'agreements', 'mozambique', '1935']
+========================
+
+2025-07-29 18:48:14,329 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:14,329 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_dbf3732fa2b8d18c
+2025-07-29 18:48:14,645 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:15,064 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: Jaclyn Stapp is married to the former frontman of a band that disbanded in what year scott born cassidy florida church vocalist creed queen jenny ross
+2025-07-29 18:48:15,064 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'Jaclyn Stapp is married to the former frontman of a band that disbanded in what year? scott born cassidy florida church vocalist creed queen jenny ross'
+
+=== OVERLAP ANALYSIS ===
+Query: Jaclyn Stapp is married to the former frontman of a band that disbanded in what year?
+Semantic (reranked) vs Enhanced BM25: 3/10 (3.0%)
+Extracted tokens: ['scott', 'born', 'cassidy', 'florida', 'church', 'vocalist', 'creed', 'queen', 'jenny', 'ross']
+========================
+
+2025-07-29 18:48:15,065 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:15,065 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_1bf5468c0d52952a
+2025-07-29 18:48:15,271 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:15,628 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: If You Ever Get Lonely was covered by what Lyric Street Records-affiliated band album single song released written recorded theft love music country
+2025-07-29 18:48:15,629 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'If You Ever Get Lonely was covered by what Lyric Street Records-affiliated band? album single song released written recorded theft love music country'
+
+=== OVERLAP ANALYSIS ===
+Query: If You Ever Get Lonely was covered by what Lyric Street Records-affiliated band?
+Semantic (reranked) vs Enhanced BM25: 5/10 (5.0%)
+Extracted tokens: ['album', 'single', 'song', 'released', 'written', 'recorded', 'theft', 'love', 'music', 'country']
+========================
+
+2025-07-29 18:48:15,629 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:15,629 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_1ad67af619d51d56
+2025-07-29 18:48:15,897 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:16,277 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: When was the Argentine former footballer which Dutch manager Ronald Koeman replaced in 2014 15 Southampton F C season born defender everton erwin player coach current 1963 defenders played club
+2025-07-29 18:48:16,278 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'When was the  Argentine former footballer which  Dutch manager Ronald Koeman replaced in  2014–15 Southampton F.C. season born defender everton erwin player coach current 1963 defenders played club'
+
+=== OVERLAP ANALYSIS ===
+Query: When was the  Argentine former footballer which  Dutch manager Ronald Koeman replaced in  2014–15 Southampton F.C. season born
+Semantic (reranked) vs Enhanced BM25: 3/10 (3.0%)
+Extracted tokens: ['defender', 'everton', 'erwin', 'player', 'coach', 'current', '1963', 'defenders', 'played', 'club']
+========================
+
+2025-07-29 18:48:16,278 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:16,279 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_83c60a1efd827684
+2025-07-29 18:48:16,482 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:17,049 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: Which character does this protagonist who secretly loves and marries a member of the rival house of William Shakespeares tragedy that has a fictional character Benvolio slay romeo juliet bianca montague maria play female son italian macbeth
+2025-07-29 18:48:17,049 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'Which character does this protagonist, who secretly loves and marries a member of the rival house, of William Shakespeare's tragedy that has a fictional character Benvolio slay? romeo juliet bianca montague maria play female son italian macbeth'
+
+=== OVERLAP ANALYSIS ===
+Query: Which character does this protagonist, who secretly loves and marries a member of the rival house, of William Shakespeare's tragedy that has a fictional character Benvolio slay?
+Semantic (reranked) vs Enhanced BM25: 6/10 (6.0%)
+Extracted tokens: ['romeo', 'juliet', 'bianca', 'montague', 'maria', 'play', 'female', 'son', 'italian', 'macbeth']
+========================
+
+2025-07-29 18:48:17,049 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:17,050 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_cb95fe0bd607fc73
+2025-07-29 18:48:17,280 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:17,693 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: Stronger Together was used for the campaign comprised of the Vice Presidential candidate who was a Senator from what state book election 2016 senate advertisement clinton bring mate united nixon
+2025-07-29 18:48:17,694 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'Stronger Together was used for the campaign comprised of the Vice Presidential candidate who was a Senator from what state? book election 2016 senate advertisement clinton bring mate united nixon'
+
+=== OVERLAP ANALYSIS ===
+Query: Stronger Together was used for the campaign comprised of the Vice Presidential candidate who was a Senator from what state?
+Semantic (reranked) vs Enhanced BM25: 2/10 (2.0%)
+Extracted tokens: ['book', 'election', '2016', 'senate', 'advertisement', 'clinton', 'bring', 'mate', 'united', 'nixon']
+========================
+
+2025-07-29 18:48:17,694 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:17,695 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_d94b8d6256522d5e
+2025-07-29 18:48:17,979 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:18,281 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: Are Darren Benjamin Shepherd and Rémi Lange both American film richard screenwriter director producer born kenny editor songwriter writer
+2025-07-29 18:48:18,282 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'Are Darren Benjamin Shepherd and Rémi Lange both American? film richard screenwriter director producer born kenny editor songwriter writer'
+
+=== OVERLAP ANALYSIS ===
+Query: Are Darren Benjamin Shepherd and Rémi Lange both American?
+Semantic (reranked) vs Enhanced BM25: 4/10 (4.0%)
+Extracted tokens: ['film', 'richard', 'screenwriter', 'director', 'producer', 'born', 'kenny', 'editor', 'songwriter', 'writer']
+========================
+
+2025-07-29 18:48:18,282 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:18,282 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_cc8dffceb9c1b2cb
+2025-07-29 18:48:18,629 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:19,270 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: The head of the Foreign Relations Department of the Rastriya Janashakti Party holds a degree that can be abbreviated MS M S or ScM in what field indian student union students school nepal maharaja rasgotra krishna jaishankar
+2025-07-29 18:48:19,271 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'The head of the Foreign Relations Department of the Rastriya Janashakti Party holds a degree that can be abbreviated MS, M.S., or ScM, in what field? indian student union students school nepal maharaja rasgotra krishna jaishankar'
+
+=== OVERLAP ANALYSIS ===
+Query: The head of the Foreign Relations Department of the Rastriya Janashakti Party holds a degree that can be abbreviated MS, M.S., or ScM, in what field?
+Semantic (reranked) vs Enhanced BM25: 2/10 (2.0%)
+Extracted tokens: ['indian', 'student', 'union', 'students', 'school', 'nepal', 'maharaja', 'rasgotra', 'krishna', 'jaishankar']
+========================
+
+2025-07-29 18:48:19,271 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:19,271 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_2ebe0abda8675a33
+2025-07-29 18:48:19,796 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:20,415 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: Lollipop Chainsaw featured Juliet Starling who was voiced by a Canadian-American actress who has done voice roles for what Teen Titans spinoff series tara strong taylor caroline games born film animated video performed
+2025-07-29 18:48:20,416 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'Lollipop Chainsaw featured Juliet Starling, who was voiced by a Canadian-American actress who has done voice roles for what Teen Titans spinoff series? tara strong taylor caroline games born film animated video performed'
+
+=== OVERLAP ANALYSIS ===
+Query: Lollipop Chainsaw featured Juliet Starling, who was voiced by a Canadian-American actress who has done voice roles for what Teen Titans spinoff series?
+Semantic (reranked) vs Enhanced BM25: 4/10 (4.0%)
+Extracted tokens: ['tara', 'strong', 'taylor', 'caroline', 'games', 'born', 'film', 'animated', 'video', 'performed']
+========================
+
+2025-07-29 18:48:20,416 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:20,416 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_71c94714af6bc56d
+2025-07-29 18:48:20,756 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:21,280 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: What team was led to victory in 1939 by a two-time All-American basketball player nicknamed Scat mcnatt oklahoma jimmy ralph giannini 1940 toddy university aau illinois
+2025-07-29 18:48:21,281 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'What team was led to victory in 1939 by a two-time All-American basketball player nicknamed "Scat"? mcnatt oklahoma jimmy ralph giannini 1940 toddy university aau illinois'
+
+=== OVERLAP ANALYSIS ===
+Query: What team was led to victory in 1939 by a two-time All-American basketball player nicknamed "Scat"?
+Semantic (reranked) vs Enhanced BM25: 3/10 (3.0%)
+Extracted tokens: ['mcnatt', 'oklahoma', 'jimmy', 'ralph', 'giannini', '1940', 'toddy', 'university', 'aau', 'illinois']
+========================
+
+2025-07-29 18:48:21,281 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:21,281 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_b0907796573d2671
+2025-07-29 18:48:21,579 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:22,063 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: This expansion of the 2008 magazine article Is Google Making Us Stoopid was a finalist for what award carr internet cognition stupid argument technology crunchies published io9 blog
+2025-07-29 18:48:22,064 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'This expansion of the 2008 magazine article "Is Google Making Us Stoopid?" was a finalist for what award? carr internet cognition stupid argument technology crunchies published io9 blog'
+
+=== OVERLAP ANALYSIS ===
+Query: This expansion of the 2008 magazine article "Is Google Making Us Stoopid?" was a finalist for what award?
+Semantic (reranked) vs Enhanced BM25: 4/10 (4.0%)
+Extracted tokens: ['carr', 'internet', 'cognition', 'stupid', 'argument', 'technology', 'crunchies', 'published', 'io9', 'blog']
+========================
+
+2025-07-29 18:48:22,064 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:22,064 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_b50b82a2ba8fca02
+2025-07-29 18:48:22,407 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:22,775 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: What year did The Chronicle of Philanthropys publishing overlap with Antic newspaper publishes magazine ohio founded pennsylvania philanthropist jewish cincinnati published
+2025-07-29 18:48:22,776 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'What year did The Chronicle of Philanthropy's publishing overlap with Antic? newspaper publishes magazine ohio founded pennsylvania philanthropist jewish cincinnati published'
+
+=== OVERLAP ANALYSIS ===
+Query: What year did The Chronicle of Philanthropy's publishing overlap with Antic?
+Semantic (reranked) vs Enhanced BM25: 4/10 (4.0%)
+Extracted tokens: ['newspaper', 'publishes', 'magazine', 'ohio', 'founded', 'pennsylvania', 'philanthropist', 'jewish', 'cincinnati', 'published']
+========================
+
+2025-07-29 18:48:22,776 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:22,777 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_1c34b01749729e80
+2025-07-29 18:48:23,036 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:23,420 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: The W H Shipman House is in what Hawaii county historic william herbert home family hawaiian called honolulu businessman located
+2025-07-29 18:48:23,421 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'The W. H. Shipman House is in what Hawaii county? historic william herbert home family hawaiian called honolulu businessman located'
+
+=== OVERLAP ANALYSIS ===
+Query: The W. H. Shipman House is in what Hawaii county?
+Semantic (reranked) vs Enhanced BM25: 4/10 (4.0%)
+Extracted tokens: ['historic', 'william', 'herbert', 'home', 'family', 'hawaiian', 'called', 'honolulu', 'businessman', 'located']
+========================
+
+2025-07-29 18:48:23,421 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:23,422 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_0369c685047e8c25
+2025-07-29 18:48:23,734 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:24,313 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: The trophy given to the winner of the college football game between University of Idaho Vandals and University of Montana Grizzlies is derived from which European culture rivalry stein awarded dakota oregon little nevada brown annual school
+2025-07-29 18:48:24,315 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'The trophy given to the winner of the college football game between University of Idaho Vandals and University of Montana Grizzlies is derived from which European culture? rivalry stein awarded dakota oregon little nevada brown annual school'
+
+=== OVERLAP ANALYSIS ===
+Query: The trophy given to the winner of the college football game between University of Idaho Vandals and University of Montana Grizzlies is derived from which European culture?
+Semantic (reranked) vs Enhanced BM25: 5/10 (5.0%)
+Extracted tokens: ['rivalry', 'stein', 'awarded', 'dakota', 'oregon', 'little', 'nevada', 'brown', 'annual', 'school']
+========================
+
+2025-07-29 18:48:24,315 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:24,316 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_73b38244b2fd6af2
+2025-07-29 18:48:24,650 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:25,159 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: What stadium does the team who has Kent Baer as the defensive coordinator play its home games purdue football coach university american boilermakers butler keith arkansas rebels
+2025-07-29 18:48:25,160 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'What stadium does the team who has Kent Baer as the defensive coordinator play its home games? purdue football coach university american boilermakers butler keith arkansas rebels'
+
+=== OVERLAP ANALYSIS ===
+Query: What stadium does the team who has Kent Baer as the defensive coordinator play its home games?
+Semantic (reranked) vs Enhanced BM25: 3/10 (3.0%)
+Extracted tokens: ['purdue', 'football', 'coach', 'university', 'american', 'boilermakers', 'butler', 'keith', 'arkansas', 'rebels']
+========================
+
+2025-07-29 18:48:25,160 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:25,161 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_b08b49cf938bd421
+2025-07-29 18:48:25,522 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:25,935 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: Operation Cold Comfort was a failed raid by a special forces unit founded in what year ii provide war zombie 1945 operations security sas corps military
+2025-07-29 18:48:25,935 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'Operation Cold Comfort was a failed raid by a special forces unit founded in what year? ii provide war zombie 1945 operations security sas corps military'
+
+=== OVERLAP ANALYSIS ===
+Query: Operation Cold Comfort was a failed raid by a special forces unit founded in what year?
+Semantic (reranked) vs Enhanced BM25: 4/10 (4.0%)
+Extracted tokens: ['ii', 'provide', 'war', 'zombie', '1945', 'operations', 'security', 'sas', 'corps', 'military']
+========================
+
+2025-07-29 18:48:25,935 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:25,936 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_c4dff12e3114a705
+2025-07-29 18:48:26,145 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:26,458 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: The organization that Nicolae Titulescu served two terms as president was founded on what date romania romanian minister presidents bucharest march diplomat moldova 1882 1941
+2025-07-29 18:48:26,458 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'The organization that Nicolae Titulescu served two terms as president was founded on what date? romania romanian minister presidents bucharest march diplomat moldova 1882 1941'
+
+=== OVERLAP ANALYSIS ===
+Query: The organization that Nicolae Titulescu served two terms as president was founded on what date?
+Semantic (reranked) vs Enhanced BM25: 6/10 (6.0%)
+Extracted tokens: ['romania', 'romanian', 'minister', 'presidents', 'bucharest', 'march', 'diplomat', 'moldova', '1882', '1941']
+========================
+
+2025-07-29 18:48:26,459 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:26,459 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_50d6047452fb0765
+2025-07-29 18:48:26,600 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:26,918 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: What is Opry Mills in Nashville Tennessee mall brookside shopping company martin woodland owned community unincorporated crockett
+2025-07-29 18:48:26,919 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'What is Opry Mills in Nashville, Tennessee? mall brookside shopping company martin woodland owned community unincorporated crockett'
+
+=== OVERLAP ANALYSIS ===
+Query: What is Opry Mills in Nashville, Tennessee?
+Semantic (reranked) vs Enhanced BM25: 6/10 (6.0%)
+Extracted tokens: ['mall', 'brookside', 'shopping', 'company', 'martin', 'woodland', 'owned', 'community', 'unincorporated', 'crockett']
+========================
+
+2025-07-29 18:48:26,919 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:26,920 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_0366c24251eaa60a
+2025-07-29 18:48:27,092 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:27,448 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: Ed Oxenbould plays Tyler in a film directed by which famous director actor australian brien born ben dylan character acted 2014 anthony
+2025-07-29 18:48:27,449 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'Ed Oxenbould plays Tyler in a film directed by which famous director? actor australian brien born ben dylan character acted 2014 anthony'
+
+=== OVERLAP ANALYSIS ===
+Query: Ed Oxenbould plays Tyler in a film directed by which famous director?
+Semantic (reranked) vs Enhanced BM25: 3/10 (3.0%)
+Extracted tokens: ['actor', 'australian', 'brien', 'born', 'ben', 'dylan', 'character', 'acted', '2014', 'anthony']
+========================
+
+2025-07-29 18:48:27,449 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:27,450 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_35114821c4e52e89
+2025-07-29 18:48:27,718 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:28,226 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: Sadok Sassi played for a national team that made its first World Cup in what year tunisian born india club tunis mascot arabic fifa footballer african
+2025-07-29 18:48:28,227 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'Sadok Sassi played for a national team that made its first World Cup in what year? tunisian born india club tunis mascot arabic fifa footballer african'
+
+=== OVERLAP ANALYSIS ===
+Query: Sadok Sassi played for a national team that made its first World Cup in what year?
+Semantic (reranked) vs Enhanced BM25: 3/10 (3.0%)
+Extracted tokens: ['tunisian', 'born', 'india', 'club', 'tunis', 'mascot', 'arabic', 'fifa', 'footballer', 'african']
+========================
+
+2025-07-29 18:48:28,227 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:28,228 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_d5d0a07b68abf9d7
+2025-07-29 18:48:28,536 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:28,920 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: Otterington railway station was on a 393 mi major railway that linked Edinburgh to what city waverley scotland line newington trains junction serving suburban glasgow coast
+2025-07-29 18:48:28,920 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'Otterington railway station was on a 393 mi major railway that linked Edinburgh to what city? waverley scotland line newington trains junction serving suburban glasgow coast'
+
+=== OVERLAP ANALYSIS ===
+Query: Otterington railway station was on a 393 mi major railway that linked Edinburgh to what city?
+Semantic (reranked) vs Enhanced BM25: 4/10 (4.0%)
+Extracted tokens: ['waverley', 'scotland', 'line', 'newington', 'trains', 'junction', 'serving', 'suburban', 'glasgow', 'coast']
+========================
+
+2025-07-29 18:48:28,921 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:28,921 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_8f9cf38284174e33
+2025-07-29 18:48:29,122 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:29,502 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: Are both Coldplay and Pierre Bouvier from the same country french singer cuvier canadian born sebastien musician rock songwriter composer
+2025-07-29 18:48:29,503 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'Are both Coldplay and Pierre Bouvier from the same country? french singer cuvier canadian born sebastien musician rock songwriter composer'
+
+=== OVERLAP ANALYSIS ===
+Query: Are both Coldplay and Pierre Bouvier from the same country?
+Semantic (reranked) vs Enhanced BM25: 2/10 (2.0%)
+Extracted tokens: ['french', 'singer', 'cuvier', 'canadian', 'born', 'sebastien', 'musician', 'rock', 'songwriter', 'composer']
+========================
+
+2025-07-29 18:48:29,503 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:29,503 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_709bc8f2ee7a282e
+2025-07-29 18:48:29,960 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:30,401 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: This term about a playwright who lived from 1564-1616 presented what about his works shakespeare plays william english poet actor language life theatre performed
+2025-07-29 18:48:30,402 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'This term about a playwright who lived from 1564-1616 presented what about his works? shakespeare plays william english poet actor language life theatre performed'
+
+=== OVERLAP ANALYSIS ===
+Query: This term about a playwright who lived from 1564-1616 presented what about his works?
+Semantic (reranked) vs Enhanced BM25: 5/10 (5.0%)
+Extracted tokens: ['shakespeare', 'plays', 'william', 'english', 'poet', 'actor', 'language', 'life', 'theatre', 'performed']
+========================
+
+2025-07-29 18:48:30,402 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:30,402 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_6c0356026e6815a2
+2025-07-29 18:48:30,703 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:31,420 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: What is the birthday of this Anglo-Irish actress courtean and mistress who was the mother to the illegitimate daughter of King William IV dorothea jordan sidney sophia children augusta kingdom dudley munster isle
+2025-07-29 18:48:31,420 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'What is the birthday of this Anglo-Irish actress, courtean, and mistress, who was the mother to the illegitimate daughter of King William IV? dorothea jordan sidney sophia children augusta kingdom dudley munster isle'
+
+=== OVERLAP ANALYSIS ===
+Query: What is the birthday of this Anglo-Irish actress, courtean, and mistress, who was the mother to the illegitimate daughter of King William IV?
+Semantic (reranked) vs Enhanced BM25: 6/10 (6.0%)
+Extracted tokens: ['dorothea', 'jordan', 'sidney', 'sophia', 'children', 'augusta', 'kingdom', 'dudley', 'munster', 'isle']
+========================
+
+2025-07-29 18:48:31,421 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:31,422 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_0de2c6cdb13be7fd
+2025-07-29 18:48:32,111 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:32,586 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: Kenneth L Gile is the Chief Operating Officer of an airline with its head office in what airport airlines hawaiian gill kenmore flydubai airways carrier operations hawaii seattle
+2025-07-29 18:48:32,587 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'Kenneth L. Gile is the Chief Operating Officer of an airline with its head office in what airport? airlines hawaiian gill kenmore flydubai airways carrier operations hawaii seattle'
+
+=== OVERLAP ANALYSIS ===
+Query: Kenneth L. Gile is the Chief Operating Officer of an airline with its head office in what airport?
+Semantic (reranked) vs Enhanced BM25: 4/10 (4.0%)
+Extracted tokens: ['airlines', 'hawaiian', 'gill', 'kenmore', 'flydubai', 'airways', 'carrier', 'operations', 'hawaii', 'seattle']
+========================
+
+2025-07-29 18:48:32,587 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:32,587 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_5b5c98a3ea298b56
+2025-07-29 18:48:33,120 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:33,477 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: In what state is the manufacturer of Bisquick headquartered bissell company care inc floor products corporation hardware homecare manufacturing
+2025-07-29 18:48:33,478 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'In what state is the manufacturer of Bisquick headquartered? bissell company care inc floor products corporation hardware homecare manufacturing'
+
+=== OVERLAP ANALYSIS ===
+Query: In what state is the manufacturer of Bisquick headquartered?
+Semantic (reranked) vs Enhanced BM25: 4/10 (4.0%)
+Extracted tokens: ['bissell', 'company', 'care', 'inc', 'floor', 'products', 'corporation', 'hardware', 'homecare', 'manufacturing']
+========================
+
+2025-07-29 18:48:33,478 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:33,478 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_286a9be0fced24be
+2025-07-29 18:48:33,566 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:33,974 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: In what year was the singer who popularized Ill Keep the Lovelight Burning born song written 1949 1942 single covered home fires released fire
+2025-07-29 18:48:33,975 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'In what year was the singer who popularized "I'll Keep the Lovelight Burning" born? song written 1949 1942 single covered home fires released fire'
+
+=== OVERLAP ANALYSIS ===
+Query: In what year was the singer who popularized "I'll Keep the Lovelight Burning" born?
+Semantic (reranked) vs Enhanced BM25: 4/10 (4.0%)
+Extracted tokens: ['song', 'written', '1949', '1942', 'single', 'covered', 'home', 'fires', 'released', 'fire']
+========================
+
+2025-07-29 18:48:33,975 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:33,976 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_ca961562605a330d
+2025-07-29 18:48:34,195 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:34,649 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: In which movie the Stephanie Kay Panabaker was alongside with her elder sister Danielle Nicole Panabaker actress born american roles film invisible keaton boys acting melody
+2025-07-29 18:48:34,649 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'In which movie the Stephanie Kay Panabaker was alongside with her elder sister Danielle Nicole Panabaker? actress born american roles film invisible keaton boys acting melody'
+
+=== OVERLAP ANALYSIS ===
+Query: In which movie the Stephanie Kay Panabaker was alongside with her elder sister Danielle Nicole Panabaker?
+Semantic (reranked) vs Enhanced BM25: 6/10 (6.0%)
+Extracted tokens: ['actress', 'born', 'american', 'roles', 'film', 'invisible', 'keaton', 'boys', 'acting', 'melody']
+========================
+
+2025-07-29 18:48:34,650 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:34,650 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_16ffea7d8b842fc9
+2025-07-29 18:48:34,945 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:35,440 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: Is Velvetpark or Shape magazine written more for a lesbian and queer-identified female readership gay metrosource culture salt women lake website dyke qsaltlake published
+2025-07-29 18:48:35,441 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'Is Velvetpark or Shape magazine written more for a lesbian and queer-identified female readership? gay metrosource culture salt women lake website dyke qsaltlake published'
+
+=== OVERLAP ANALYSIS ===
+Query: Is Velvetpark or Shape magazine written more for a lesbian and queer-identified female readership?
+Semantic (reranked) vs Enhanced BM25: 3/10 (3.0%)
+Extracted tokens: ['gay', 'metrosource', 'culture', 'salt', 'women', 'lake', 'website', 'dyke', 'qsaltlake', 'published']
+========================
+
+2025-07-29 18:48:35,441 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:35,442 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_7924cfc40a78054a
+2025-07-29 18:48:35,776 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:36,229 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: Which restaurant chains headquarters is further north Pizza Inn or Papa Ginos locations virginia massachusetts based company inc east specializing american dedham
+2025-07-29 18:48:36,230 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'Which restaurant chain's headquarters is further north, Pizza Inn or Papa Gino's? locations virginia massachusetts based company inc east specializing american dedham'
+
+=== OVERLAP ANALYSIS ===
+Query: Which restaurant chain's headquarters is further north, Pizza Inn or Papa Gino's?
+Semantic (reranked) vs Enhanced BM25: 9/10 (9.0%)
+Extracted tokens: ['locations', 'virginia', 'massachusetts', 'based', 'company', 'inc', 'east', 'specializing', 'american', 'dedham']
+========================
+
+2025-07-29 18:48:36,230 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:36,231 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_f6d8ca6db951dcc5
+2025-07-29 18:48:36,508 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:36,796 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: whats the famous bavagheet by arun date marathi song music singer nepal singing personalities ramu engineer month
+2025-07-29 18:48:36,797 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'whats the famous bavagheet by arun date? marathi song music singer nepal singing personalities ramu engineer month'
+
+=== OVERLAP ANALYSIS ===
+Query: whats the famous bavagheet by arun date?
+Semantic (reranked) vs Enhanced BM25: 2/10 (2.0%)
+Extracted tokens: ['marathi', 'song', 'music', 'singer', 'nepal', 'singing', 'personalities', 'ramu', 'engineer', 'month']
+========================
+
+2025-07-29 18:48:36,797 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:36,798 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_cca2edf00dcd9826
+2025-07-29 18:48:36,968 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:37,408 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: Grown-Ups starred the actor who was best known for which role on Allo Allo nicholas frankau flt playing roger song allen english allport born
+2025-07-29 18:48:37,408 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'Grown-Ups starred the actor who was best known for which role on  "'Allo 'Allo!"? nicholas frankau flt playing roger song allen english allport born'
+
+=== OVERLAP ANALYSIS ===
+Query: Grown-Ups starred the actor who was best known for which role on  "'Allo 'Allo!"?
+Semantic (reranked) vs Enhanced BM25: 3/10 (3.0%)
+Extracted tokens: ['nicholas', 'frankau', 'flt', 'playing', 'roger', 'song', 'allen', 'english', 'allport', 'born']
+========================
+
+2025-07-29 18:48:37,409 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:37,409 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_8b5b3788352a5ea3
+2025-07-29 18:48:37,641 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:38,015 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: who is a British physicist and also a British governments chief scientific adviser alan sir frederick cottrell colin former windsor defence advisor frs
+2025-07-29 18:48:38,016 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'who is a British physicist  and also a  British government's chief scientific adviser alan sir frederick cottrell colin former windsor defence advisor frs'
+
+=== OVERLAP ANALYSIS ===
+Query: who is a British physicist  and also a  British government's chief scientific adviser
+Semantic (reranked) vs Enhanced BM25: 5/10 (5.0%)
+Extracted tokens: ['alan', 'sir', 'frederick', 'cottrell', 'colin', 'former', 'windsor', 'defence', 'advisor', 'frs']
+========================
+
+2025-07-29 18:48:38,016 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:38,017 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_1d825416704e2f99
+2025-07-29 18:48:38,363 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:39,018 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: Howard Van Doren Shaw was the designer of which 1917 Progressive Era community architect american designed list chicago aia architects buildings john jr
+2025-07-29 18:48:39,019 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'Howard Van Doren Shaw was the designer of which 1917 Progressive Era community? architect american designed list chicago aia architects buildings john jr'
+
+=== OVERLAP ANALYSIS ===
+Query: Howard Van Doren Shaw was the designer of which 1917 Progressive Era community?
+Semantic (reranked) vs Enhanced BM25: 4/10 (4.0%)
+Extracted tokens: ['architect', 'american', 'designed', 'list', 'chicago', 'aia', 'architects', 'buildings', 'john', 'jr']
+========================
+
+2025-07-29 18:48:39,019 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:39,020 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_b94e02c483a06c48
+2025-07-29 18:48:39,892 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:40,524 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: Which contest in California pays homage to an American novelist that won the Novel Prize in Literature in 1954 awards macdonald award ross pulitzer winners carlos literary memorial harper
+2025-07-29 18:48:40,525 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'Which contest in California pays homage to an American novelist that won the Novel Prize in Literature in 1954? awards macdonald award ross pulitzer winners carlos literary memorial harper'
+
+=== OVERLAP ANALYSIS ===
+Query: Which contest in California pays homage to an American novelist that won the Novel Prize in Literature in 1954?
+Semantic (reranked) vs Enhanced BM25: 4/10 (4.0%)
+Extracted tokens: ['awards', 'macdonald', 'award', 'ross', 'pulitzer', 'winners', 'carlos', 'literary', 'memorial', 'harper']
+========================
+
+2025-07-29 18:48:40,525 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:40,526 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_09377c2725a49303
+2025-07-29 18:48:41,106 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:41,520 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: What is the subsidiary of the record company who released Love Incredible records song minus zero label recordings 2017 single featuring singer
+2025-07-29 18:48:41,521 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'What is the subsidiary of the record company who released "Love Incredible?" records song minus zero label recordings 2017 single featuring singer'
+
+=== OVERLAP ANALYSIS ===
+Query: What is the subsidiary of the record company who released "Love Incredible?"
+Semantic (reranked) vs Enhanced BM25: 3/10 (3.0%)
+Extracted tokens: ['records', 'song', 'minus', 'zero', 'label', 'recordings', '2017', 'single', 'featuring', 'singer']
+========================
+
+2025-07-29 18:48:41,521 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:41,522 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_dd04e52915c53a01
+2025-07-29 18:48:41,838 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:42,350 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: Beer Wars covers the differences between large corporate breweries and small breweries such as what brewery that is headquartered in Escondido california brewing diego company san county stone craft covered film 2009
+2025-07-29 18:48:42,351 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'Beer Wars covers the differences between large corporate breweries, and small breweries, such as what brewery that is headquartered in Escondido, california? brewing diego company san county stone craft covered film 2009'
+
+=== OVERLAP ANALYSIS ===
+Query: Beer Wars covers the differences between large corporate breweries, and small breweries, such as what brewery that is headquartered in Escondido, california?
+Semantic (reranked) vs Enhanced BM25: 7/10 (7.0%)
+Extracted tokens: ['brewing', 'diego', 'company', 'san', 'county', 'stone', 'craft', 'covered', 'film', '2009']
+========================
+
+2025-07-29 18:48:42,351 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:42,352 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_35f4f1036e761e3a
+2025-07-29 18:48:42,602 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:43,117 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: Who did Muhummad Ali fight next in Houston after the so-called Fight of the Century with Joe Frazier muhammad match boxing vs 1971 ellis jimmy fought film gym
+2025-07-29 18:48:43,118 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'Who did Muhummad Ali fight next, in Houston, after the so-called Fight of the Century with Joe Frazier? muhammad match boxing vs 1971 ellis jimmy fought film gym'
+
+=== OVERLAP ANALYSIS ===
+Query: Who did Muhummad Ali fight next, in Houston, after the so-called Fight of the Century with Joe Frazier?
+Semantic (reranked) vs Enhanced BM25: 10/10 (10.0%)
+Extracted tokens: ['muhammad', 'match', 'boxing', 'vs', '1971', 'ellis', 'jimmy', 'fought', 'film', 'gym']
+========================
+
+2025-07-29 18:48:43,118 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:43,118 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_ed801485b5f5dc70
+2025-07-29 18:48:43,360 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:43,835 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: What is represented on the cover art of the studio album that includes the song Speed of Sound band released single 2005 velocity coldplay release radio april premiered
+2025-07-29 18:48:43,836 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'What is represented on the cover art of the studio album that includes the song "Speed of Sound"? band released single 2005 velocity coldplay release radio april premiered'
+
+=== OVERLAP ANALYSIS ===
+Query: What is represented on the cover art of the studio album that includes the song "Speed of Sound"?
+Semantic (reranked) vs Enhanced BM25: 4/10 (4.0%)
+Extracted tokens: ['band', 'released', 'single', '2005', 'velocity', 'coldplay', 'release', 'radio', 'april', 'premiered']
+========================
+
+2025-07-29 18:48:43,836 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:43,837 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_738f54031feb0a6d
+2025-07-29 18:48:44,101 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:44,486 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: Which professional tennis player was born first Lucie Hradecká or Raffaella Reggi doubles hradecka czech career won titles 1985 slam prague singles
+2025-07-29 18:48:44,487 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'Which professional tennis player was born first, Lucie Hradecká or Raffaella Reggi? doubles hradecka czech career won titles 1985 slam prague singles'
+
+=== OVERLAP ANALYSIS ===
+Query: Which professional tennis player was born first, Lucie Hradecká or Raffaella Reggi?
+Semantic (reranked) vs Enhanced BM25: 2/10 (2.0%)
+Extracted tokens: ['doubles', 'hradecka', 'czech', 'career', 'won', 'titles', '1985', 'slam', 'prague', 'singles']
+========================
+
+2025-07-29 18:48:44,487 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:44,488 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_e0e194e717238ef6
+2025-07-29 18:48:44,746 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:45,237 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: What building is opposite the ceremonial meeting place of the Accession Council in the United Kingdom assembly house monarch london street coventry mark george england st
+2025-07-29 18:48:45,238 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'What building is opposite the ceremonial meeting place of the Accession Council in the United Kingdom? assembly house monarch london street coventry mark george england st'
+
+=== OVERLAP ANALYSIS ===
+Query: What building is opposite the ceremonial meeting place of the Accession Council in the United Kingdom?
+Semantic (reranked) vs Enhanced BM25: 5/10 (5.0%)
+Extracted tokens: ['assembly', 'house', 'monarch', 'london', 'street', 'coventry', 'mark', 'george', 'england', 'st']
+========================
+
+2025-07-29 18:48:45,238 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:45,239 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_4bad0cd8ff88c733
+2025-07-29 18:48:45,617 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:46,049 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: Are both Duke Energy and Affiliated Managers Group based in Massachusetts company inc management florida headquartered power emi easy electric owns
+2025-07-29 18:48:46,050 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'Are both Duke Energy and Affiliated Managers Group based in Massachusetts? company inc management florida headquartered power emi easy electric owns'
+
+=== OVERLAP ANALYSIS ===
+Query: Are both Duke Energy and Affiliated Managers Group based in Massachusetts?
+Semantic (reranked) vs Enhanced BM25: 5/10 (5.0%)
+Extracted tokens: ['company', 'inc', 'management', 'florida', 'headquartered', 'power', 'emi', 'easy', 'electric', 'owns']
+========================
+
+2025-07-29 18:48:46,050 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:46,051 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_d99fc9e07738dab1
+2025-07-29 18:48:46,266 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:46,637 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: Janne Kyttanen has had work exhibited at which modern art museum in Amsterdam togt van netherlands contemporary house rembrandt cats collection antwerp visual
+2025-07-29 18:48:46,638 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'Janne Kyttanen has had work exhibited at which modern art museum in Amsterdam? togt van netherlands contemporary house rembrandt cats collection antwerp visual'
+
+=== OVERLAP ANALYSIS ===
+Query: Janne Kyttanen has had work exhibited at which modern art museum in Amsterdam?
+Semantic (reranked) vs Enhanced BM25: 4/10 (4.0%)
+Extracted tokens: ['togt', 'van', 'netherlands', 'contemporary', 'house', 'rembrandt', 'cats', 'collection', 'antwerp', 'visual']
+========================
+
+2025-07-29 18:48:46,638 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:46,638 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_de5afcc4137d1652
+2025-07-29 18:48:46,767 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:46,923 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: What company did Rex Maughan aquire products forever corporation ceo mclane founder living wakefield cosmetics rattan
+2025-07-29 18:48:46,923 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'What company did Rex Maughan aquire? products forever corporation ceo mclane founder living wakefield cosmetics rattan'
+
+=== OVERLAP ANALYSIS ===
+Query: What company did Rex Maughan aquire?
+Semantic (reranked) vs Enhanced BM25: 4/10 (4.0%)
+Extracted tokens: ['products', 'forever', 'corporation', 'ceo', 'mclane', 'founder', 'living', 'wakefield', 'cosmetics', 'rattan']
+========================
+
+2025-07-29 18:48:46,923 - src.retrieval.reranked_retriever - INFO - Reranking: Getting top-10 from semantic, returning top-10
+2025-07-29 18:48:46,924 - src.embeddings.embedder - INFO - Loaded embeddings from cache: embedding_68d3c1968bc1ffb2
+2025-07-29 18:48:47,244 - src.retrieval.reranked_retriever - INFO - Reranked semantic returned 10 results
+2025-07-29 18:48:47,862 - src.indexing.bm25_indexer - INFO - BM25 search returned 100 results for: The role of Celene in the film Walk All over Me was played by an actress that voices what role in the Starcraft 2 triolgy canadian stars trinity tricia alberta character matrix michelle girl cuffley
+2025-07-29 18:48:47,863 - src.retrieval.basic_bm25_retriever - INFO - BM25 search returned 100 results for: 'The role of "Celene" in the film "Walk All over Me" was played by an actress that voices what role in the "Starcraft 2" triolgy? canadian stars trinity tricia alberta character matrix michelle girl cuffley'
+
+=== OVERLAP ANALYSIS ===
+Query: The role of "Celene" in the film "Walk All over Me" was played by an actress that voices what role in the "Starcraft 2" triolgy?
+Semantic (reranked) vs Enhanced BM25: 3/10 (3.0%)
+Extracted tokens: ['canadian', 'stars', 'trinity', 'tricia', 'alberta', 'character', 'matrix', 'michelle', 'girl', 'cuffley']
+========================
+
+2025-07-29 18:48:47,863 - src.evaluation.evaluator - INFO - Skipping cross-encoder for semantic_enriched_bm25 (not CE-dependent, eval speed boost)
+2025-07-29 18:48:47,869 - src.evaluation.evaluator - INFO - Completed semantic_enriched_bm25 on hotpotqa: 37.98s
+2025-07-29 18:48:48,049 - src.evaluation.evaluator - INFO - Memory usage after hotpotqa: 15302.4 MB
+2025-07-29 18:48:48,049 - src.retrieval.semantic_retriever - INFO - Cleared SemanticRetriever index cache
+2025-07-29 18:48:48,049 - src.evaluation.evaluator - INFO - Cleared semantic retriever cache after large dataset hotpotqa
+2025-07-29 18:48:48,049 - src.evaluation.evaluator - INFO - Memory usage after cache clear after hotpotqa: 15302.4 MB
+2025-07-29 18:48:48,049 - src.retrieval.semantic_retriever - INFO - Cleared SemanticRetriever index cache
+2025-07-29 18:48:48,049 - src.evaluation.evaluator - INFO - Final cache clear after all evaluations
+2025-07-29 18:48:48,052 - src.evaluation.evaluator - INFO - Evaluation results saved:
+2025-07-29 18:48:48,053 - src.evaluation.evaluator - INFO -   Summary: /data/user_data/adam/rumir/results/evaluations/multi_dataset/evaluation_summary_20250729_184848.json
+2025-07-29 18:48:48,053 - src.evaluation.evaluator - INFO -   Detailed: /data/user_data/adam/rumir/results/evaluations/multi_dataset/evaluation_detailed_20250729_184848.json
+
+================================================================================
+RUMIR EVALUATION RESULTS
+================================================================================
+
+📊 EVALUATION SUMMARY (k=[100])
+----------------------------------------------------------------------------------------------------
+Method                  Precision@100  Recall@100  MRR@100  NDCG@100  Recall_Doc@100  Recall_Chunk@100  Avg. Time (ms)  Judge Score  CE Score         NVIDIA Score   
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Semantic_Enriched_Bm25  0.0066         0.6100      0.1540   0.2375    0.6100          0.6100            631.45          0.0000       0.0000 ± 0.0000  0.0000 ± 0.0000
+Semantic_Enriched_Bm25  0.0152         0.7600      0.7750   0.6344    0.7600          0.7600            759.52          0.0000       0.0000 ± 0.0000  0.0000 ± 0.0000
+
+✅ Evaluation complete!
+Files saved to: /data/user_data/adam/rumir/results/evaluations/multi_dataset
+
+⏱️  RETRIEVAL TIMING COMPARISON
+================================================================================
+
+📊 PER-METHOD TIMING BREAKDOWN
+--------------------------------------------------------------------------------
+Method                    Avg/Query (ms)  Queries/sec  Total Time (s) 
+--------------------------------------------------------------------------------
+Semantic_Enriched_Bm25    695.49          1.45         69.55          
+
+📊 PER-DATASET TIMING BREAKDOWN
+--------------------------------------------------------------------------------
+
+📁 Dataset: hotpotqa
+  Semantic_Enriched_Bm25 759.52    ms  1.32    q/s  37.98   s
+
+📁 Dataset: msmarco
+  Semantic_Enriched_Bm25 631.45    ms  1.58    q/s  31.57   s
+
+💡 PERFORMANCE INSIGHTS
+--------------------------------------------------
+Lexical methods (BM25): 695.49ms average
+Semantic methods: 695.49ms average
+
+Note: Times include cross-encoder scoring where applicable.
+
+📊 CROSS-ENCODER TIMING STATS
+----------------------------------------------------------------------------------------------------
+
+🔍 MINILM Cross-Encoder
+Average time per 100 chunks: 0.000s
+❌ Evaluation failed: 'total_time'
+Traceback (most recent call last):
+  File "/data/user_data/adam/rumir/scripts/evaluate_retrieval.py", line 468, in main
+    evaluation_results = evaluator.evaluate_all_methods(
+  File "/data/user_data/adam/rumir/src/evaluation/evaluator.py", line 485, in evaluate_all_methods
+    self._display_clean_summary(evaluation_results, k_values, ce_timing_stats)
+  File "/data/user_data/adam/rumir/src/evaluation/evaluator.py", line 1149, in _display_clean_summary
+    print(f"Total time: {stats['total_time']:.3f}s")
+KeyError: 'total_time'

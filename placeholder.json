@@ -1,0 +1,955 @@
+{
+    "evaluation_date": "2025-07-29T03:07:08.205288",
+    "detailed_results": {
+      "nq": {
+        "dataset_info": {
+          "dataset": "nq",
+          "beir_name": "nq",
+          "total_queries": 500,
+          "top_k": 100,
+          "k_values": [
+            100
+          ]
+        },
+        "methods": {
+          "bm25": {
+            "method_name": "BM25",
+            "metrics": {
+              "MRR@100": "0.2962",
+              "NDCG@100": "0.3843",
+              "Precision@100": "0.0096",
+              "Recall@100": "0.7637",
+              "Recall_Doc@100": "0.7637",
+              "Recall_Chunk@100": "0.7637"
+            },
+            "timing": {
+              "total_time": 31.678026914596558,
+              "avg_time_per_query": 0.06335605382919311,
+              "queries_per_second": 15.783811326001832
+            }
+          },
+          "bm25_reranked": {
+            "method_name": "BM25 + CE Reranked",
+            "metrics": {
+              "MRR@100": "0.4894",
+              "NDCG@100": "0.5506",
+              "Precision@100": "0.0100",
+              "Recall@100": "0.7983",
+              "Recall_Doc@100": "0.7983",
+              "Recall_Chunk@100": "0.7983"
+            },
+            "timing": {
+              "total_time": 203.7296245098114,
+              "avg_time_per_query": 0.4074592490196228,
+              "queries_per_second": 2.4542331592817543
+            }
+          },
+          "semantic_ivfpq": {
+            "method_name": "Semantic (IVFPQ)",
+            "metrics": {
+              "MRR@100": "0.4478",
+              "NDCG@100": "0.5368",
+              "Precision@100": "0.0113",
+              "Recall@100": "0.8998",
+              "Recall_Doc@100": "0.8998",
+              "Recall_Chunk@100": "0.8998"
+            },
+            "timing": {
+              "total_time": 22.869175672531128,
+              "avg_time_per_query": 0.04573835134506225,
+              "queries_per_second": 21.863490278775785
+            }
+          },
+          "semantic_reranked": {
+            "method_name": "Semantic + CE Reranked",
+            "metrics": {
+              "MRR@100": "0.5323",
+              "NDCG@100": "0.6075",
+              "Precision@100": "0.0114",
+              "Recall@100": "0.9098",
+              "Recall_Doc@100": "0.9098",
+              "Recall_Chunk@100": "0.9098"
+            },
+            "timing": {
+              "total_time": 202.85842037200928,
+              "avg_time_per_query": 0.40571684074401854,
+              "queries_per_second": 2.464773210217656
+            }
+          },
+          "rrf": {
+            "method_name": "Hybrid (RRF)",
+            "metrics": {
+              "MRR@100": "0.4073",
+              "NDCG@100": "0.5057",
+              "Precision@100": "0.0114",
+              "Recall@100": "0.9168",
+              "Recall_Doc@100": "0.9168",
+              "Recall_Chunk@100": "0.9168"
+            },
+            "timing": {
+              "total_time": 57.00595450401306,
+              "avg_time_per_query": 0.11401190900802613,
+              "queries_per_second": 8.771013560781643
+            }
+          },
+          "rrf_reranked": {
+            "method_name": "RRF + CE Reranked",
+            "metrics": {
+              "MRR@100": "0.5438",
+              "NDCG@100": "0.6183",
+              "Precision@100": "0.0114",
+              "Recall@100": "0.9168",
+              "Recall_Doc@100": "0.9168",
+              "Recall_Chunk@100": "0.9168"
+            },
+            "timing": {
+              "total_time": 142.7178337574005,
+              "avg_time_per_query": 0.28543566751480104,
+              "queries_per_second": 3.5034164044973317
+            }
+          },
+          "consensus": {
+            "method_name": "Consensus",
+            "metrics": {
+              "MRR@100": "0.3615",
+              "NDCG@100": "0.4734",
+              "Precision@100": "0.0116",
+              "Recall@100": "0.9328",
+              "Recall_Doc@100": "0.9328",
+              "Recall_Chunk@100": "0.9328"
+            },
+            "timing": {
+              "total_time": 178.14221119880676,
+              "avg_time_per_query": 0.35628442239761354,
+              "queries_per_second": 2.806746344031847
+            }
+          },
+          "ce_score_fusion": {
+            "method_name": "CE Score Fusion (100/100)",
+            "metrics": {
+              "MRR@100": "0.5419",
+              "NDCG@100": "0.6197",
+              "Precision@100": "0.0116",
+              "Recall@100": "0.9308",
+              "Recall_Doc@100": "0.9308",
+              "Recall_Chunk@100": "0.9308"
+            },
+            "timing": {
+              "total_time": 224.90818190574646,
+              "avg_time_per_query": 0.4498163638114929,
+              "queries_per_second": 2.223129437814485
+            }
+          },
+          "semantic_enriched_bm25": {
+            "method_name": "Semantic_Enriched_Bm25",
+            "metrics": {
+              "MRR@100": "0.4777",
+              "NDCG@100": "0.5457",
+              "Precision@100": "0.0107",
+              "Recall@100": "0.8593",
+              "Recall_Doc@100": "0.8593",
+              "Recall_Chunk@100": "0.8593"
+            },
+            "timing": {
+              "total_time": 81.66155481338501,
+              "avg_time_per_query": 0.16332310962677002,
+              "queries_per_second": 6.1228322328984826
+            }
+          },
+          "dual_bm25_reranked": {
+            "method_name": "Dual_Bm25_Reranked",
+            "metrics": {
+              "MRR@100": "0.4305",
+              "NDCG@100": "0.4907",
+              "Precision@100": "0.0094",
+              "Recall@100": "0.7513",
+              "Recall_Doc@100": "0.7513",
+              "Recall_Chunk@100": "0.7513"
+            },
+            "timing": {
+              "total_time": 185.07538390159607,
+              "avg_time_per_query": 0.3701507678031921,
+              "queries_per_second": 2.701601852496214
+            }
+          },
+          "dual_semantic_ivfpq_reranked": {
+            "method_name": "Dual_Semantic_Ivfpq_Reranked",
+            "metrics": {
+              "MRR@100": "0.5132",
+              "NDCG@100": "0.5827",
+              "Precision@100": "0.0110",
+              "Recall@100": "0.8762",
+              "Recall_Doc@100": "0.8762",
+              "Recall_Chunk@100": "0.8762"
+            },
+            "timing": {
+              "total_time": 155.95421886444092,
+              "avg_time_per_query": 0.3119084377288818,
+              "queries_per_second": 3.2060690864324215
+            }
+          }
+        },
+        "dual_evaluation_enabled": false
+      },
+      "fever": {
+        "dataset_info": {
+          "dataset": "fever",
+          "beir_name": "fever",
+          "total_queries": 500,
+          "top_k": 100,
+          "k_values": [
+            100
+          ]
+        },
+        "methods": {
+          "bm25": {
+            "method_name": "BM25",
+            "metrics": {
+              "MRR@100": "0.7086",
+              "NDCG@100": "0.7625",
+              "Precision@100": "0.0102",
+              "Recall@100": "0.9070",
+              "Recall_Doc@100": "0.9070",
+              "Recall_Chunk@100": "0.9070"
+            },
+            "timing": {
+              "total_time": 59.374478578567505,
+              "avg_time_per_query": 0.11874895715713502,
+              "queries_per_second": 8.4211265845202
+            }
+          },
+          "bm25_reranked": {
+            "method_name": "BM25 + CE Reranked",
+            "metrics": {
+              "MRR@100": "0.8454",
+              "NDCG@100": "0.8655",
+              "Precision@100": "0.0105",
+              "Recall@100": "0.9287",
+              "Recall_Doc@100": "0.9287",
+              "Recall_Chunk@100": "0.9287"
+            },
+            "timing": {
+              "total_time": 291.8566541671753,
+              "avg_time_per_query": 0.5837133083343505,
+              "queries_per_second": 1.7131697799619137
+            }
+          },
+          "semantic_ivfpq": {
+            "method_name": "Semantic (IVFPQ)",
+            "metrics": {
+              "MRR@100": "0.8105",
+              "NDCG@100": "0.8334",
+              "Precision@100": "0.0105",
+              "Recall@100": "0.9315",
+              "Recall_Doc@100": "0.9315",
+              "Recall_Chunk@100": "0.9315"
+            },
+            "timing": {
+              "total_time": 27.079285144805908,
+              "avg_time_per_query": 0.05415857028961182,
+              "queries_per_second": 18.464298349319805
+            }
+          },
+          "semantic_reranked": {
+            "method_name": "Semantic + CE Reranked",
+            "metrics": {
+              "MRR@100": "0.8534",
+              "NDCG@100": "0.8701",
+              "Precision@100": "0.0106",
+              "Recall@100": "0.9382",
+              "Recall_Doc@100": "0.9382",
+              "Recall_Chunk@100": "0.9382"
+            },
+            "timing": {
+              "total_time": 278.9479110240936,
+              "avg_time_per_query": 0.5578958220481872,
+              "queries_per_second": 1.792449343550787
+            }
+          },
+          "rrf": {
+            "method_name": "Hybrid (RRF)",
+            "metrics": {
+              "MRR@100": "0.8082",
+              "NDCG@100": "0.8481",
+              "Precision@100": "0.0107",
+              "Recall@100": "0.9445",
+              "Recall_Doc@100": "0.9445",
+              "Recall_Chunk@100": "0.9445"
+            },
+            "timing": {
+              "total_time": 86.34291505813599,
+              "avg_time_per_query": 0.17268583011627198,
+              "queries_per_second": 5.790863091237335
+            }
+          },
+          "rrf_reranked": {
+            "method_name": "RRF + CE Reranked",
+            "metrics": {
+              "MRR@100": "0.8524",
+              "NDCG@100": "0.8753",
+              "Precision@100": "0.0107",
+              "Recall@100": "0.9445",
+              "Recall_Doc@100": "0.9445",
+              "Recall_Chunk@100": "0.9445"
+            },
+            "timing": {
+              "total_time": 207.03235030174255,
+              "avg_time_per_query": 0.4140647006034851,
+              "queries_per_second": 2.4150815042734486
+            }
+          },
+          "consensus": {
+            "method_name": "Consensus",
+            "metrics": {
+              "MRR@100": "0.7707",
+              "NDCG@100": "0.8227",
+              "Precision@100": "0.0108",
+              "Recall@100": "0.9498",
+              "Recall_Doc@100": "0.9498",
+              "Recall_Chunk@100": "0.9498"
+            },
+            "timing": {
+              "total_time": 279.651953458786,
+              "avg_time_per_query": 0.559303906917572,
+              "queries_per_second": 1.787936732842054
+            }
+          },
+          "ce_score_fusion": {
+            "method_name": "CE Score Fusion (100/100)",
+            "metrics": {
+              "MRR@100": "0.8511",
+              "NDCG@100": "0.8745",
+              "Precision@100": "0.0108",
+              "Recall@100": "0.9498",
+              "Recall_Doc@100": "0.9498",
+              "Recall_Chunk@100": "0.9498"
+            },
+            "timing": {
+              "total_time": 322.08459758758545,
+              "avg_time_per_query": 0.6441691951751709,
+              "queries_per_second": 1.552387179470864
+            }
+          },
+          "semantic_enriched_bm25": {
+            "method_name": "Semantic_Enriched_Bm25",
+            "metrics": {
+              "MRR@100": "0.7215",
+              "NDCG@100": "0.7803",
+              "Precision@100": "0.0106",
+              "Recall@100": "0.9311",
+              "Recall_Doc@100": "0.9311",
+              "Recall_Chunk@100": "0.9311"
+            },
+            "timing": {
+              "total_time": 128.10046696662903,
+              "avg_time_per_query": 0.25620093393325805,
+              "queries_per_second": 3.9031863961140214
+            }
+          },
+          "dual_bm25_reranked": {
+            "method_name": "Dual_Bm25_Reranked",
+            "metrics": {
+              "MRR@100": "0.7423",
+              "NDCG@100": "0.7849",
+              "Precision@100": "0.0102",
+              "Recall@100": "0.8978",
+              "Recall_Doc@100": "0.8978",
+              "Recall_Chunk@100": "0.8978"
+            },
+            "timing": {
+              "total_time": 280.9760789871216,
+              "avg_time_per_query": 0.5619521579742431,
+              "queries_per_second": 1.7795109170945378
+            }
+          },
+          "dual_semantic_ivfpq_reranked": {
+            "method_name": "Dual_Semantic_Ivfpq_Reranked",
+            "metrics": {
+              "MRR@100": "0.7850",
+              "NDCG@100": "0.8229",
+              "Precision@100": "0.0104",
+              "Recall@100": "0.9219",
+              "Recall_Doc@100": "0.9219",
+              "Recall_Chunk@100": "0.9219"
+            },
+            "timing": {
+              "total_time": 212.2387993335724,
+              "avg_time_per_query": 0.4244775986671448,
+              "queries_per_second": 2.3558369231733067
+            }
+          }
+        },
+        "dual_evaluation_enabled": false
+      },
+      "hotpotqa": {
+        "dataset_info": {
+          "dataset": "hotpotqa",
+          "beir_name": "hotpotqa",
+          "total_queries": 500,
+          "top_k": 100,
+          "k_values": [
+            100
+          ]
+        },
+        "methods": {
+          "bm25": {
+            "method_name": "BM25",
+            "metrics": {
+              "MRR@100": "0.7799",
+              "NDCG@100": "0.6091",
+              "Precision@100": "0.0137",
+              "Recall@100": "0.6850",
+              "Recall_Doc@100": "0.6850",
+              "Recall_Chunk@100": "0.6850"
+            },
+            "timing": {
+              "total_time": 71.22100973129272,
+              "avg_time_per_query": 0.14244201946258545,
+              "queries_per_second": 7.020400326903994
+            }
+          },
+          "bm25_reranked": {
+            "method_name": "BM25 + CE Reranked",
+            "metrics": {
+              "MRR@100": "0.9053",
+              "NDCG@100": "0.7116",
+              "Precision@100": "0.0144",
+              "Recall@100": "0.7220",
+              "Recall_Doc@100": "0.7220",
+              "Recall_Chunk@100": "0.7220"
+            },
+            "timing": {
+              "total_time": 190.6214485168457,
+              "avg_time_per_query": 0.3812428970336914,
+              "queries_per_second": 2.6229996880745228
+            }
+          },
+          "semantic_ivfpq": {
+            "method_name": "Semantic (IVFPQ)",
+            "metrics": {
+              "MRR@100": "0.6803",
+              "NDCG@100": "0.5453",
+              "Precision@100": "0.0133",
+              "Recall@100": "0.6630",
+              "Recall_Doc@100": "0.6630",
+              "Recall_Chunk@100": "0.6630"
+            },
+            "timing": {
+              "total_time": 25.445108890533447,
+              "avg_time_per_query": 0.05089021778106689,
+              "queries_per_second": 19.6501418858545
+            }
+          },
+          "semantic_reranked": {
+            "method_name": "Semantic + CE Reranked",
+            "metrics": {
+              "MRR@100": "0.8419",
+              "NDCG@100": "0.6664",
+              "Precision@100": "0.0139",
+              "Recall@100": "0.6940",
+              "Recall_Doc@100": "0.6940",
+              "Recall_Chunk@100": "0.6940"
+            },
+            "timing": {
+              "total_time": 156.4839906692505,
+              "avg_time_per_query": 0.31296798133850096,
+              "queries_per_second": 3.1952150367689423
+            }
+          },
+          "rrf": {
+            "method_name": "Hybrid (RRF)",
+            "metrics": {
+              "MRR@100": "0.7924",
+              "NDCG@100": "0.6409",
+              "Precision@100": "0.0149",
+              "Recall@100": "0.7460",
+              "Recall_Doc@100": "0.7460",
+              "Recall_Chunk@100": "0.7460"
+            },
+            "timing": {
+              "total_time": 98.6379406452179,
+              "avg_time_per_query": 0.1972758812904358,
+              "queries_per_second": 5.069043379549112
+            }
+          },
+          "rrf_reranked": {
+            "method_name": "RRF + CE Reranked",
+            "metrics": {
+              "MRR@100": "0.8981",
+              "NDCG@100": "0.7204",
+              "Precision@100": "0.0149",
+              "Recall@100": "0.7460",
+              "Recall_Doc@100": "0.7460",
+              "Recall_Chunk@100": "0.7460"
+            },
+            "timing": {
+              "total_time": 160.30438542366028,
+              "avg_time_per_query": 0.32060877084732053,
+              "queries_per_second": 3.1190662605927812
+            }
+          },
+          "consensus": {
+            "method_name": "Consensus",
+            "metrics": {
+              "MRR@100": "0.7967",
+              "NDCG@100": "0.6569",
+              "Precision@100": "0.0154",
+              "Recall@100": "0.7680",
+              "Recall_Doc@100": "0.7680",
+              "Recall_Chunk@100": "0.7680"
+            },
+            "timing": {
+              "total_time": 204.5872814655304,
+              "avg_time_per_query": 0.4091745629310608,
+              "queries_per_second": 2.443944689124
+            }
+          },
+          "ce_score_fusion": {
+            "method_name": "CE Score Fusion (100/100)",
+            "metrics": {
+              "MRR@100": "0.9008",
+              "NDCG@100": "0.7281",
+              "Precision@100": "0.0153",
+              "Recall@100": "0.7670",
+              "Recall_Doc@100": "0.7670",
+              "Recall_Chunk@100": "0.7670"
+            },
+            "timing": {
+              "total_time": 214.12454271316528,
+              "avg_time_per_query": 0.42824908542633056,
+              "queries_per_second": 2.33508963365206
+            }
+          },
+          "semantic_enriched_bm25": {
+            "method_name": "Semantic_Enriched_Bm25",
+            "metrics": {
+              "MRR@100": "0.7726",
+              "NDCG@100": "0.6383",
+              "Precision@100": "0.0148",
+              "Recall@100": "0.7380",
+              "Recall_Doc@100": "0.7380",
+              "Recall_Chunk@100": "0.7380"
+            },
+            "timing": {
+              "total_time": 125.83460283279419,
+              "avg_time_per_query": 0.25166920566558837,
+              "queries_per_second": 3.9734698464808385
+            }
+          },
+          "dual_bm25_reranked": {
+            "method_name": "Dual_Bm25_Reranked",
+            "metrics": {
+              "MRR@100": "0.8369",
+              "NDCG@100": "0.6727",
+              "Precision@100": "0.0142",
+              "Recall@100": "0.7100",
+              "Recall_Doc@100": "0.7100",
+              "Recall_Chunk@100": "0.7100"
+            },
+            "timing": {
+              "total_time": 233.45137095451355,
+              "avg_time_per_query": 0.4669027419090271,
+              "queries_per_second": 2.141773671988509
+            }
+          },
+          "dual_semantic_ivfpq_reranked": {
+            "method_name": "Dual_Semantic_Ivfpq_Reranked",
+            "metrics": {
+              "MRR@100": "0.7699",
+              "NDCG@100": "0.6171",
+              "Precision@100": "0.0132",
+              "Recall@100": "0.6580",
+              "Recall_Doc@100": "0.6580",
+              "Recall_Chunk@100": "0.6580"
+            },
+            "timing": {
+              "total_time": 140.137859582901,
+              "avg_time_per_query": 0.280275719165802,
+              "queries_per_second": 3.567915204985818
+            }
+          }
+        },
+        "dual_evaluation_enabled": false
+      },
+      "climate-fever": {
+        "dataset_info": {
+          "dataset": "climate-fever",
+          "beir_name": "climate-fever",
+          "total_queries": 500,
+          "top_k": 100,
+          "k_values": [
+            100
+          ]
+        },
+        "methods": {
+          "bm25": {
+            "method_name": "BM25",
+            "metrics": {
+              "MRR@100": "0.2811",
+              "NDCG@100": "0.2702",
+              "Precision@100": "0.0100",
+              "Recall@100": "0.3871",
+              "Recall_Doc@100": "0.3871",
+              "Recall_Chunk@100": "0.3871"
+            },
+            "timing": {
+              "total_time": 93.83356642723083,
+              "avg_time_per_query": 0.18766713285446168,
+              "queries_per_second": 5.328583565964708
+            }
+          },
+          "bm25_reranked": {
+            "method_name": "BM25 + CE Reranked",
+            "metrics": {
+              "MRR@100": "0.3426",
+              "NDCG@100": "0.3157",
+              "Precision@100": "0.0115",
+              "Recall@100": "0.4343",
+              "Recall_Doc@100": "0.4343",
+              "Recall_Chunk@100": "0.4343"
+            },
+            "timing": {
+              "total_time": 380.77835178375244,
+              "avg_time_per_query": 0.7615567035675049,
+              "queries_per_second": 1.3130998589015235
+            }
+          },
+          "semantic_ivfpq": {
+            "method_name": "Semantic (IVFPQ)",
+            "metrics": {
+              "MRR@100": "0.3286",
+              "NDCG@100": "0.3315",
+              "Precision@100": "0.0140",
+              "Recall@100": "0.5168",
+              "Recall_Doc@100": "0.5168",
+              "Recall_Chunk@100": "0.5168"
+            },
+            "timing": {
+              "total_time": 26.047914028167725,
+              "avg_time_per_query": 0.05209582805633545,
+              "queries_per_second": 19.195395050033927
+            }
+          },
+          "semantic_reranked": {
+            "method_name": "Semantic + CE Reranked",
+            "metrics": {
+              "MRR@100": "0.3423",
+              "NDCG@100": "0.3623",
+              "Precision@100": "0.0151",
+              "Recall@100": "0.5527",
+              "Recall_Doc@100": "0.5527",
+              "Recall_Chunk@100": "0.5527"
+            },
+            "timing": {
+              "total_time": 331.716637134552,
+              "avg_time_per_query": 0.663433274269104,
+              "queries_per_second": 1.5073105899032382
+            }
+          },
+          "rrf": {
+            "method_name": "Hybrid (RRF)",
+            "metrics": {
+              "MRR@100": "0.3691",
+              "NDCG@100": "0.3673",
+              "Precision@100": "0.0143",
+              "Recall@100": "0.5255",
+              "Recall_Doc@100": "0.5255",
+              "Recall_Chunk@100": "0.5255"
+            },
+            "timing": {
+              "total_time": 121.67495703697205,
+              "avg_time_per_query": 0.2433499140739441,
+              "queries_per_second": 4.109309032655507
+            }
+          },
+          "rrf_reranked": {
+            "method_name": "RRF + CE Reranked",
+            "metrics": {
+              "MRR@100": "0.3567",
+              "NDCG@100": "0.3626",
+              "Precision@100": "0.0143",
+              "Recall@100": "0.5255",
+              "Recall_Doc@100": "0.5255",
+              "Recall_Chunk@100": "0.5255"
+            },
+            "timing": {
+              "total_time": 269.50011372566223,
+              "avg_time_per_query": 0.5390002274513245,
+              "queries_per_second": 1.8552867866652376
+            }
+          },
+          "consensus": {
+            "method_name": "Consensus",
+            "metrics": {
+              "MRR@100": "0.3451",
+              "NDCG@100": "0.3749",
+              "Precision@100": "0.0158",
+              "Recall@100": "0.5765",
+              "Recall_Doc@100": "0.5765",
+              "Recall_Chunk@100": "0.5765"
+            },
+            "timing": {
+              "total_time": 373.67393589019775,
+              "avg_time_per_query": 0.7473478717803955,
+              "queries_per_second": 1.3380649597860166
+            }
+          },
+          "ce_score_fusion": {
+            "method_name": "CE Score Fusion (100/100)",
+            "metrics": {
+              "MRR@100": "0.3512",
+              "NDCG@100": "0.3728",
+              "Precision@100": "0.0158",
+              "Recall@100": "0.5760",
+              "Recall_Doc@100": "0.5760",
+              "Recall_Chunk@100": "0.5760"
+            },
+            "timing": {
+              "total_time": 408.6780831813812,
+              "avg_time_per_query": 0.8173561663627624,
+              "queries_per_second": 1.2234568492337963
+            }
+          },
+          "semantic_enriched_bm25": {
+            "method_name": "Semantic_Enriched_Bm25",
+            "metrics": {
+              "MRR@100": "0.3219",
+              "NDCG@100": "0.3361",
+              "Precision@100": "0.0127",
+              "Recall@100": "0.4738",
+              "Recall_Doc@100": "0.4738",
+              "Recall_Chunk@100": "0.4738"
+            },
+            "timing": {
+              "total_time": 208.66582608222961,
+              "avg_time_per_query": 0.4173316521644592,
+              "queries_per_second": 2.396175786843809
+            }
+          },
+          "dual_bm25_reranked": {
+            "method_name": "Dual_Bm25_Reranked",
+            "metrics": {
+              "MRR@100": "0.3169",
+              "NDCG@100": "0.3106",
+              "Precision@100": "0.0115",
+              "Recall@100": "0.4270",
+              "Recall_Doc@100": "0.4270",
+              "Recall_Chunk@100": "0.4270"
+            },
+            "timing": {
+              "total_time": 418.8041641712189,
+              "avg_time_per_query": 0.8376083283424377,
+              "queries_per_second": 1.1938754262137328
+            }
+          },
+          "dual_semantic_ivfpq_reranked": {
+            "method_name": "Dual_Semantic_Ivfpq_Reranked",
+            "metrics": {
+              "MRR@100": "0.3427",
+              "NDCG@100": "0.3578",
+              "Precision@100": "0.0139",
+              "Recall@100": "0.5170",
+              "Recall_Doc@100": "0.5170",
+              "Recall_Chunk@100": "0.5170"
+            },
+            "timing": {
+              "total_time": 289.3398790359497,
+              "avg_time_per_query": 0.5786797580718994,
+              "queries_per_second": 1.7280715042321433
+            }
+          }
+        },
+        "dual_evaluation_enabled": false
+      },
+      "msmarco": {
+        "dataset_info": {
+          "dataset": "msmarco",
+          "beir_name": "msmarco",
+          "total_queries": 500,
+          "top_k": 100,
+          "k_values": [
+            100
+          ]
+        },
+        "methods": {
+          "bm25": {
+            "method_name": "BM25",
+            "metrics": {
+              "MRR@100": "0.1858",
+              "NDCG@100": "0.2791",
+              "Precision@100": "0.0068",
+              "Recall@100": "0.6503",
+              "Recall_Doc@100": "0.6503",
+              "Recall_Chunk@100": "0.6503"
+            },
+            "timing": {
+              "total_time": 53.526102781295776,
+              "avg_time_per_query": 0.10705220556259155,
+              "queries_per_second": 9.34123678017374
+            }
+          },
+          "bm25_reranked": {
+            "method_name": "BM25 + CE Reranked",
+            "metrics": {
+              "MRR@100": "0.3845",
+              "NDCG@100": "0.4553",
+              "Precision@100": "0.0077",
+              "Recall@100": "0.7263",
+              "Recall_Doc@100": "0.7263",
+              "Recall_Chunk@100": "0.7263"
+            },
+            "timing": {
+              "total_time": 156.4328293800354,
+              "avg_time_per_query": 0.3128656587600708,
+              "queries_per_second": 3.1962600304652677
+            }
+          },
+          "semantic_ivfpq": {
+            "method_name": "Semantic (IVFPQ)",
+            "metrics": {
+              "MRR@100": "0.2261",
+              "NDCG@100": "0.3170",
+              "Precision@100": "0.0073",
+              "Recall@100": "0.6837",
+              "Recall_Doc@100": "0.6837",
+              "Recall_Chunk@100": "0.6837"
+            },
+            "timing": {
+              "total_time": 26.7480890750885,
+              "avg_time_per_query": 0.053496178150177,
+              "queries_per_second": 18.69292414109944
+            }
+          },
+          "semantic_reranked": {
+            "method_name": "Semantic + CE Reranked",
+            "metrics": {
+              "MRR@100": "0.3698",
+              "NDCG@100": "0.4468",
+              "Precision@100": "0.0079",
+              "Recall@100": "0.7360",
+              "Recall_Doc@100": "0.7360",
+              "Recall_Chunk@100": "0.7360"
+            },
+            "timing": {
+              "total_time": 132.76176524162292,
+              "avg_time_per_query": 0.26552353048324584,
+              "queries_per_second": 3.7661445604463992
+            }
+          },
+          "rrf": {
+            "method_name": "Hybrid (RRF)",
+            "metrics": {
+              "MRR@100": "0.2320",
+              "NDCG@100": "0.3448",
+              "Precision@100": "0.0085",
+              "Recall@100": "0.7987",
+              "Recall_Doc@100": "0.7987",
+              "Recall_Chunk@100": "0.7987"
+            },
+            "timing": {
+              "total_time": 85.30688786506653,
+              "avg_time_per_query": 0.17061377573013306,
+              "queries_per_second": 5.86119142912435
+            }
+          },
+          "rrf_reranked": {
+            "method_name": "RRF + CE Reranked",
+            "metrics": {
+              "MRR@100": "0.4008",
+              "NDCG@100": "0.4858",
+              "Precision@100": "0.0085",
+              "Recall@100": "0.7987",
+              "Recall_Doc@100": "0.7987",
+              "Recall_Chunk@100": "0.7987"
+            },
+            "timing": {
+              "total_time": 131.2686574459076,
+              "avg_time_per_query": 0.2625373148918152,
+              "queries_per_second": 3.808982355182821
+            }
+          },
+          "consensus": {
+            "method_name": "Consensus",
+            "metrics": {
+              "MRR@100": "0.2328",
+              "NDCG@100": "0.3576",
+              "Precision@100": "0.0090",
+              "Recall@100": "0.8437",
+              "Recall_Doc@100": "0.8437",
+              "Recall_Chunk@100": "0.8437"
+            },
+            "timing": {
+              "total_time": 159.05682158470154,
+              "avg_time_per_query": 0.31811364316940305,
+              "queries_per_second": 3.1435306893375716
+            }
+          },
+          "ce_score_fusion": {
+            "method_name": "CE Score Fusion (100/100)",
+            "metrics": {
+              "MRR@100": "0.4072",
+              "NDCG@100": "0.4996",
+              "Precision@100": "0.0090",
+              "Recall@100": "0.8437",
+              "Recall_Doc@100": "0.8437",
+              "Recall_Chunk@100": "0.8437"
+            },
+            "timing": {
+              "total_time": 178.1738739013672,
+              "avg_time_per_query": 0.35634774780273437,
+              "queries_per_second": 2.806247566221679
+            }
+          },
+          "semantic_enriched_bm25": {
+            "method_name": "Semantic_Enriched_Bm25",
+            "metrics": {
+              "MRR@100": "0.2391",
+              "NDCG@100": "0.3198",
+              "Precision@100": "0.0068",
+              "Recall@100": "0.6467",
+              "Recall_Doc@100": "0.6467",
+              "Recall_Chunk@100": "0.6467"
+            },
+            "timing": {
+              "total_time": 95.33650588989258,
+              "avg_time_per_query": 0.19067301177978516,
+              "queries_per_second": 5.244580712633493
+            }
+          },
+          "dual_bm25_reranked": {
+            "method_name": "Dual_Bm25_Reranked",
+            "metrics": {
+              "MRR@100": "0.2769",
+              "NDCG@100": "0.3467",
+              "Precision@100": "0.0063",
+              "Recall@100": "0.6010",
+              "Recall_Doc@100": "0.6010",
+              "Recall_Chunk@100": "0.6010"
+            },
+            "timing": {
+              "total_time": 185.22792100906372,
+              "avg_time_per_query": 0.3704558420181274,
+              "queries_per_second": 2.699377055446914
+            }
+          },
+          "dual_semantic_ivfpq_reranked": {
+            "method_name": "Dual_Semantic_Ivfpq_Reranked",
+            "metrics": {
+              "MRR@100": "0.3068",
+              "NDCG@100": "0.3780",
+              "Precision@100": "0.0069",
+              "Recall@100": "0.6460",
+              "Recall_Doc@100": "0.6460",
+              "Recall_Chunk@100": "0.6460"
+            },
+            "timing": {
+              "total_time": 115.72812128067017,
+              "avg_time_per_query": 0.23145624256134034,
+              "queries_per_second": 4.320471070185031
+            }
+          }
+        },
+        "dual_evaluation_enabled": false
+      }
+    }
+  }

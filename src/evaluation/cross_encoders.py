@@ -1,10 +1,9 @@
 """
 Cross-Encoder implementations for reranking evaluation.
-Includes NVIDIA API and local HuggingFace models.
+Includes local HuggingFace models: MiniLM and BGE.
 """
 
 import logging
-import requests
 import time
 import torch
 from typing import List, Dict, Any, Optional, Tuple
@@ -168,171 +167,6 @@ def compute_token_importances(
     return tokens_text, importances_text, tokens_query, importances_query
 
 
-class NVIDIACrossEncoder:
-    """
-    NVIDIA Cross-Encoder using their API for reranking.
-    """
-    
-    def __init__(self, api_key: str, model_name: str = "nvidia/nv-rerankqa-mistral-4b-v3"):
-        """
-        Initialize NVIDIA Cross-Encoder.
-        
-        Args:
-            api_key: NVIDIA API key
-            model_name: Model name for reranking
-        """
-        self.api_key = api_key
-        self.model_name = model_name
-        self.invoke_url = "https://ai.api.nvidia.com/v1/retrieval/nvidia/nv-rerankqa-mistral-4b-v3/reranking"
-        
-        self.headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Accept": "application/json",
-        }
-        
-        # Session for connection reuse
-        self.session = requests.Session()
-        
-        # Timing statistics
-        self.timing_stats = {
-            "total_time": 0.0,
-            "total_passages": 0,
-            "batch_times": []
-        }
-        
-        logger.info(f"NVIDIACrossEncoder initialized: {model_name}")
-    
-    def score_passages(self, query: str, passages: List[str], batch_size: int = 10) -> List[float]:
-        """
-        Score passages against a query using NVIDIA API.
-        
-        Args:
-            query: Query text
-            passages: List of passage texts
-            batch_size: Maximum passages per API call
-            
-        Returns:
-            List of relevance scores
-        """
-        if not passages:
-            return []
-        
-        all_scores = []
-        query_start_time = time.time()
-        
-        # Process in batches to avoid API limits
-        for i in range(0, len(passages), batch_size):
-            batch_passages = passages[i:i + batch_size]
-            batch_start_time = time.time()
-            
-            batch_scores = self._score_batch(query, batch_passages)
-            all_scores.extend(batch_scores)
-            
-            batch_time = time.time() - batch_start_time
-            self.timing_stats["batch_times"].append({
-                "batch_size": len(batch_passages),
-                "time": batch_time,
-                "time_per_passage": batch_time / len(batch_passages)
-            })
-            
-            # Small delay to be respectful to API
-            if i + batch_size < len(passages):
-                time.sleep(0.1)
-        
-        query_total_time = time.time() - query_start_time
-        self.timing_stats["total_time"] += query_total_time
-        self.timing_stats["total_passages"] += len(passages)
-        
-        return all_scores
-    
-    def _score_batch(self, query: str, passages: List[str]) -> List[float]:
-        """
-        Score a batch of passages.
-        
-        Args:
-            query: Query text
-            passages: List of passage texts
-            
-        Returns:
-            List of scores for the batch
-        """
-        payload = {
-            "model": self.model_name,
-            "query": {"text": query},
-            "passages": [{"text": passage} for passage in passages]
-        }
-        
-        try:
-            response = self.session.post(self.invoke_url, headers=self.headers, json=payload)
-            response.raise_for_status()
-            response_body = response.json()
-            
-            # Extract scores from response
-            rankings = response_body.get("rankings", [])
-            scores = [ranking.get("logit", 0.0) for ranking in rankings]
-            
-            # Ensure we have scores for all passages
-            while len(scores) < len(passages):
-                scores.append(0.0)
-                
-            return scores
-            
-        except Exception as e:
-            logger.error(f"NVIDIA API error: {e}")
-            # Return zero scores on error
-            return [0.0] * len(passages)
-    
-    def get_timing_stats(self) -> Dict[str, Any]:
-        """Get timing statistics."""
-        if self.timing_stats["total_passages"] == 0:
-            return {"avg_time_per_100_passages": 0.0, "total_queries": 0}
-        
-        avg_time_per_passage = self.timing_stats["total_time"] / self.timing_stats["total_passages"]
-        avg_time_per_100 = avg_time_per_passage * 100
-        
-        return {
-            "avg_time_per_100_passages": avg_time_per_100,
-            "total_time": self.timing_stats["total_time"],
-            "total_passages": self.timing_stats["total_passages"],
-            "avg_time_per_passage": avg_time_per_passage
-        }
-    
-    def reset_timing_stats(self):
-        """Reset timing statistics."""
-        self.timing_stats = {
-            "total_time": 0.0,
-            "total_passages": 0,
-            "batch_times": []
-        }
-    
-    def score_query_results(self, query: str, results: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        """
-        Add NVIDIA cross-encoder scores to query results.
-        
-        Args:
-            query: Query text
-            results: List of retrieval results
-            
-        Returns:
-            Results with added nvidia_ce_score field
-        """
-        if not results:
-            return results
-        
-        # Extract passages
-        passages = [result["text"] for result in results]
-        
-        # Get scores
-        scores = self.score_passages(query, passages)
-        
-        # Add scores to results
-        scored_results = []
-        for result, score in zip(results, scores):
-            scored_result = result.copy()
-            scored_result["nvidia_ce_score"] = score
-            scored_results.append(scored_result)
-        
-        return scored_results
 
 
 class MiniLMCrossEncoder:
@@ -674,33 +508,371 @@ class MiniLMCrossEncoder:
         return scored_results
 
 
+class BGECrossEncoder:
+    """
+    BGE Cross-Encoder using BAAI/bge-reranker-v2-m3 from HuggingFace.
+    """
+    
+    def __init__(self, model_name: str = "BAAI/bge-reranker-v2-m3", device: str = "auto"):
+        """
+        Initialize BGE Cross-Encoder.
+        
+        Args:
+            model_name: HuggingFace model name
+            device: Device to run on (auto, cpu, cuda, mps)
+        """
+        self.model_name = model_name
+        
+        # Auto-detect device with fallback hierarchy: CUDA -> MPS -> CPU
+        if device == "auto":
+            self.device = self._detect_best_device()
+        else:
+            self.device = device
+        
+        logger.info(f"Loading BGE Cross-Encoder: {model_name}")
+        logger.info(f"Attempting to use device: {self.device}")
+        
+        # Load model and tokenizer with device fallback
+        self.tokenizer = AutoTokenizer.from_pretrained(model_name)
+        self.model = AutoModelForSequenceClassification.from_pretrained(model_name)
+        
+        # Try to move model to the selected device with fallback
+        self.device = self._move_model_to_device(self.model, self.device)
+        self.model.eval()
+        
+        # Timing statistics
+        self.timing_stats = {
+            "total_time": 0.0,
+            "total_passages": 0,
+            "batch_times": []
+        }
+        
+        logger.info(f"BGE Cross-Encoder loaded successfully on device: {self.device}")
+    
+    def _detect_best_device(self) -> str:
+        """
+        Detect the best available device in order of preference: CUDA -> MPS -> CPU.
+        
+        Returns:
+            str: Best available device
+        """
+        # First try CUDA
+        if torch.cuda.is_available():
+            try:
+                # Test if CUDA actually works
+                test_tensor = torch.tensor([1.0])
+                test_tensor = test_tensor.cuda()
+                logger.info("CUDA detected and working")
+                return "cuda"
+            except Exception as e:
+                logger.warning(f"CUDA detected but not working: {e}")
+        
+        # Then try MPS (Metal Performance Shaders for Apple Silicon)
+        if hasattr(torch.backends, 'mps') and torch.backends.mps.is_available():
+            try:
+                # Test if MPS actually works
+                test_tensor = torch.tensor([1.0])
+                test_tensor = test_tensor.to('mps')
+                logger.info("MPS detected and working")
+                return "mps"
+            except Exception as e:
+                logger.warning(f"MPS detected but not working: {e}")
+        
+        # Fallback to CPU
+        logger.info("Using CPU as fallback device")
+        return "cpu"
+    
+    def _move_model_to_device(self, model, target_device: str) -> str:
+        """
+        Move model to target device with fallback on failure.
+        
+        Args:
+            model: PyTorch model to move
+            target_device: Target device string
+            
+        Returns:
+            str: Actual device used (may be different from target if fallback occurred)
+        """
+        try:
+            model.to(target_device)
+            # Test the device with a dummy forward pass
+            dummy_input = {
+                'input_ids': torch.tensor([[101, 2023, 2003, 1037, 3231, 102]], device=target_device),
+                'token_type_ids': torch.tensor([[0, 0, 0, 0, 0, 0]], device=target_device),
+                'attention_mask': torch.tensor([[1, 1, 1, 1, 1, 1]], device=target_device)
+            }
+            with torch.no_grad():
+                _ = model(**dummy_input)
+            
+            logger.info(f"Successfully moved model to {target_device}")
+            return target_device
+            
+        except Exception as e:
+            logger.warning(f"Failed to use {target_device}: {e}")
+            
+            # Try fallback devices
+            fallback_devices = []
+            if target_device == "cuda":
+                fallback_devices = ["mps", "cpu"]
+            elif target_device == "mps":
+                fallback_devices = ["cpu"]
+            elif target_device != "cpu":
+                fallback_devices = ["cpu"]
+            
+            for fallback_device in fallback_devices:
+                try:
+                    if fallback_device == "mps" and not (hasattr(torch.backends, 'mps') and torch.backends.mps.is_available()):
+                        continue
+                        
+                    model.to(fallback_device)
+                    # Test the fallback device
+                    dummy_input = {
+                        'input_ids': torch.tensor([[101, 2023, 2003, 1037, 3231, 102]], device=fallback_device),
+                        'token_type_ids': torch.tensor([[0, 0, 0, 0, 0, 0]], device=fallback_device),
+                        'attention_mask': torch.tensor([[1, 1, 1, 1, 1, 1]], device=fallback_device)
+                    }
+                    with torch.no_grad():
+                        _ = model(**dummy_input)
+                    
+                    logger.warning(f"Falling back to {fallback_device} device")
+                    return fallback_device
+                    
+                except Exception as fallback_e:
+                    logger.warning(f"Fallback to {fallback_device} also failed: {fallback_e}")
+                    continue
+            
+            # If all devices fail, force CPU as last resort
+            logger.error("All device options failed, forcing CPU")
+            model.to("cpu")
+            return "cpu"
+    
+    def score_passages(self, query: str, passages: List[str], batch_size: int = 16) -> List[float]:
+        """
+        Score passages against a query using local BGE model.
+        
+        Args:
+            query: Query text
+            passages: List of passage texts
+            batch_size: Batch size for processing
+            
+        Returns:
+            List of relevance scores
+        """
+        if not passages:
+            return []
+        
+        all_scores = []
+        query_start_time = time.time()
+        
+        # Process in batches
+        for i in range(0, len(passages), batch_size):
+            batch_passages = passages[i:i + batch_size]
+            batch_start_time = time.time()
+            
+            batch_scores = self._score_batch(query, batch_passages)
+            all_scores.extend(batch_scores)
+            
+            batch_time = time.time() - batch_start_time
+            self.timing_stats["batch_times"].append({
+                "batch_size": len(batch_passages),
+                "time": batch_time,
+                "time_per_passage": batch_time / len(batch_passages)
+            })
+        
+        query_total_time = time.time() - query_start_time
+        self.timing_stats["total_time"] += query_total_time
+        self.timing_stats["total_passages"] += len(passages)
+        
+        return all_scores
+    
+    def _score_batch(self, query: str, passages: List[str]) -> List[float]:
+        """
+        Score a batch of passages.
+        
+        Args:
+            query: Query text
+            passages: List of passage texts
+            
+        Returns:
+            List of scores for the batch
+        """
+        try:
+            # Prepare input pairs
+            queries = [query] * len(passages)
+            
+            # Tokenize
+            features = self.tokenizer(
+                queries, 
+                passages, 
+                padding=True, 
+                truncation=True, 
+                return_tensors="pt",
+                max_length=512
+            )
+            
+            # Move to device with error handling
+            try:
+                features = {k: v.to(self.device) for k, v in features.items()}
+            except Exception as device_e:
+                logger.warning(f"Failed to move features to {self.device}: {device_e}")
+                # Try to fall back to CPU
+                self.device = "cpu"
+                self.model.to("cpu")
+                features = {k: v.to(self.device) for k, v in features.items()}
+                logger.warning("Fell back to CPU for feature processing")
+            
+            # Get scores
+            with torch.no_grad():
+                logits = self.model(**features).logits
+                scores = logits.squeeze(-1)  # Remove last dimension if present
+                
+                # Handle single item case
+                if scores.dim() == 0:
+                    scores = scores.unsqueeze(0)
+                
+                # Convert to list
+                scores = scores.cpu().numpy().tolist()
+                
+                # Ensure it's a list
+                if not isinstance(scores, list):
+                    scores = [scores]
+            
+            return scores
+            
+        except Exception as e:
+            logger.error(f"BGE scoring error: {e}")
+            # Return zero scores on error
+            return [0.0] * len(passages)
+    
+    def get_timing_stats(self) -> Dict[str, Any]:
+        """Get timing statistics."""
+        if self.timing_stats["total_passages"] == 0:
+            return {"avg_time_per_100_passages": 0.0, "total_queries": 0}
+        
+        avg_time_per_passage = self.timing_stats["total_time"] / self.timing_stats["total_passages"]
+        avg_time_per_100 = avg_time_per_passage * 100
+        
+        return {
+            "avg_time_per_100_passages": avg_time_per_100,
+            "total_time": self.timing_stats["total_time"],
+            "total_passages": self.timing_stats["total_passages"],
+            "avg_time_per_passage": avg_time_per_passage
+        }
+    
+    def reset_timing_stats(self):
+        """Reset timing statistics."""
+        self.timing_stats = {
+            "total_time": 0.0,
+            "total_passages": 0,
+            "batch_times": []
+        }
+    
+    def compute_token_importances_for_passage(
+        self, 
+        query: str, 
+        passage: str, 
+        merge_subword_tokens: bool = True
+    ) -> Dict[str, Any]:
+        """
+        Compute token importances for a single query-passage pair.
+        
+        Args:
+            query: Query text
+            passage: Passage text
+            merge_subword_tokens: Whether to merge subword tokens
+            
+        Returns:
+            Dictionary with token importance data
+        """
+        try:
+            tokens_text, importances_text, tokens_query, importances_query = compute_token_importances(
+                query, passage, self.model, self.tokenizer
+            )
+            
+            if merge_subword_tokens:
+                tokens_text, importances_text = merge_subwords(tokens_text, importances_text)
+                tokens_query, importances_query = merge_subwords(tokens_query, importances_query)
+            
+            return {
+                "tokens_text": tokens_text,
+                "importances_text": importances_text,
+                "tokens_query": tokens_query,
+                "importances_query": importances_query
+            }
+        except Exception as e:
+            logger.error(f"Token importance computation failed: {e}")
+            import traceback
+            logger.error(f"Token importance traceback: {traceback.format_exc()}")
+            return {
+                "tokens_text": [],
+                "importances_text": [],
+                "tokens_query": [],
+                "importances_query": []
+            }
+    
+    def score_query_results(self, query: str, results: List[Dict[str, Any]], include_token_importances: bool = False) -> List[Dict[str, Any]]:
+        """
+        Add BGE cross-encoder scores to query results.
+        
+        Args:
+            query: Query text
+            results: List of retrieval results
+            include_token_importances: Whether to include token importance data
+            
+        Returns:
+            Results with added bge_ce_score field and optionally token importance data
+        """
+        if not results:
+            return results
+        
+        # Extract passages
+        passages = [result["text"] for result in results]
+        
+        # Get scores
+        scores = self.score_passages(query, passages)
+        
+        # Add scores to results
+        scored_results = []
+        for result, score, passage in zip(results, scores, passages):
+            scored_result = result.copy()
+            scored_result["bge_ce_score"] = score
+            
+            # Add token importance data if requested
+            if include_token_importances:
+                token_data = self.compute_token_importances_for_passage(query, passage)
+                scored_result["bge_token_importance"] = token_data
+            
+            scored_results.append(scored_result)
+        
+        return scored_results
+
+
 class CrossEncoderEvaluator:
     """
     Utility class for evaluating with cross-encoders separately.
     """
     
-    def __init__(self, nvidia_api_key: str = None, use_nvidia: bool = True, use_minilm: bool = True):
+    def __init__(self, use_minilm: bool = True, use_bge: bool = True):
         """
         Initialize cross-encoder evaluator.
         
         Args:
-            nvidia_api_key: NVIDIA API key (required if use_nvidia=True)
-            use_nvidia: Whether to use NVIDIA cross-encoder
             use_minilm: Whether to use MiniLM cross-encoder
+            use_bge: Whether to use BGE cross-encoder
         """
-        self.use_nvidia = use_nvidia and nvidia_api_key is not None
         self.use_minilm = use_minilm
+        self.use_bge = use_bge
         
-        self.nvidia_encoder = None
         self.minilm_encoder = None
+        self.bge_encoder = None
         
-        if self.use_nvidia:
-            self.nvidia_encoder = NVIDIACrossEncoder(nvidia_api_key)
-            
         if self.use_minilm:
             self.minilm_encoder = MiniLMCrossEncoder()
+            
+        if self.use_bge:
+            self.bge_encoder = BGECrossEncoder()
         
-        logger.info(f"CrossEncoderEvaluator initialized: NVIDIA={self.use_nvidia}, MiniLM={self.use_minilm}")
+        logger.info(f"CrossEncoderEvaluator initialized: MiniLM={self.use_minilm}, BGE={self.use_bge}")
     
     def score_all_results(self, 
                          query: str, 
@@ -719,13 +891,6 @@ class CrossEncoderEvaluator:
         """
         scored_results = results.copy()
         
-        if self.use_nvidia and self.nvidia_encoder:
-            try:
-                scored_results = self.nvidia_encoder.score_query_results(query, scored_results)
-                logger.debug(f"Added NVIDIA cross-encoder scores for {len(scored_results)} results")
-            except Exception as e:
-                logger.error(f"NVIDIA scoring failed: {e}")
-        
         if self.use_minilm and self.minilm_encoder:
             try:
                 scored_results = self.minilm_encoder.score_query_results(
@@ -737,31 +902,42 @@ class CrossEncoderEvaluator:
             except Exception as e:
                 logger.error(f"MiniLM scoring failed: {e}")
         
+        if self.use_bge and self.bge_encoder:
+            try:
+                scored_results = self.bge_encoder.score_query_results(
+                    query, scored_results, include_token_importances=include_token_importances
+                )
+                logger.debug(f"Added BGE cross-encoder scores for {len(scored_results)} results")
+                if include_token_importances:
+                    logger.debug(f"Added token importance data for {len(scored_results)} results")
+            except Exception as e:
+                logger.error(f"BGE scoring failed: {e}")
+        
         return scored_results
     
     def get_timing_stats(self) -> Dict[str, Any]:
         """Get timing statistics from all cross-encoders."""
         timing_stats = {}
         
-        if self.use_nvidia and self.nvidia_encoder:
-            timing_stats["nvidia"] = self.nvidia_encoder.get_timing_stats()
-        
         if self.use_minilm and self.minilm_encoder:
             timing_stats["minilm"] = self.minilm_encoder.get_timing_stats()
+        
+        if self.use_bge and self.bge_encoder:
+            timing_stats["bge"] = self.bge_encoder.get_timing_stats()
         
         return timing_stats
     
     def reset_timing_stats(self):
         """Reset timing statistics for all cross-encoders."""
-        if self.use_nvidia and self.nvidia_encoder:
-            self.nvidia_encoder.reset_timing_stats()
-        
         if self.use_minilm and self.minilm_encoder:
             self.minilm_encoder.reset_timing_stats()
+        
+        if self.use_bge and self.bge_encoder:
+            self.bge_encoder.reset_timing_stats()
     
     def compute_separate_scores(self, results: Dict[str, List[Dict[str, Any]]]) -> Dict[str, Any]:
         """
-        Compute separate cross-encoder score statistics (NVIDIA and MiniLM kept separate).
+        Compute separate cross-encoder score statistics (MiniLM and BGE kept separate).
         
         Args:
             results: Dictionary of query_id -> results
@@ -770,40 +946,29 @@ class CrossEncoderEvaluator:
             Dictionary with separate score statistics
         """
         score_stats = {
-            "nvidia": {
+            "minilm": {
                 "per_query": {},
                 "overall": {}
             },
-            "minilm": {
+            "bge": {
                 "per_query": {},
                 "overall": {}
             }
         }
         
-        all_nvidia_scores = []
         all_minilm_scores = []
+        all_bge_scores = []
         
         # Per-query statistics (kept separate)
         for query_id, query_results in results.items():
-            query_nvidia_scores = []
             query_minilm_scores = []
+            query_bge_scores = []
             
             for result in query_results:
-                if "nvidia_ce_score" in result:
-                    query_nvidia_scores.append(result["nvidia_ce_score"])
                 if "minilm_ce_score" in result:
                     query_minilm_scores.append(result["minilm_ce_score"])
-            
-            # NVIDIA stats for this query
-            if query_nvidia_scores:
-                score_stats["nvidia"]["per_query"][query_id] = {
-                    "avg_score": float(np.mean(query_nvidia_scores)),
-                    "std_score": float(np.std(query_nvidia_scores)),
-                    "min_score": float(np.min(query_nvidia_scores)),
-                    "max_score": float(np.max(query_nvidia_scores)),
-                    "num_scores": len(query_nvidia_scores)
-                }
-                all_nvidia_scores.extend(query_nvidia_scores)
+                if "bge_ce_score" in result:
+                    query_bge_scores.append(result["bge_ce_score"])
             
             # MiniLM stats for this query  
             if query_minilm_scores:
@@ -815,18 +980,19 @@ class CrossEncoderEvaluator:
                     "num_scores": len(query_minilm_scores)
                 }
                 all_minilm_scores.extend(query_minilm_scores)
+            
+            # BGE stats for this query
+            if query_bge_scores:
+                score_stats["bge"]["per_query"][query_id] = {
+                    "avg_score": float(np.mean(query_bge_scores)),
+                    "std_score": float(np.std(query_bge_scores)),
+                    "min_score": float(np.min(query_bge_scores)),
+                    "max_score": float(np.max(query_bge_scores)),
+                    "num_scores": len(query_bge_scores)
+                }
+                all_bge_scores.extend(query_bge_scores)
         
         # Overall statistics (separate)
-        if all_nvidia_scores:
-            score_stats["nvidia"]["overall"] = {
-                "avg_score": float(np.mean(all_nvidia_scores)),
-                "std_score": float(np.std(all_nvidia_scores)),
-                "min_score": float(np.min(all_nvidia_scores)),
-                "max_score": float(np.max(all_nvidia_scores)),
-                "total_scores": len(all_nvidia_scores),
-                "total_queries": len([q for q in score_stats["nvidia"]["per_query"] if score_stats["nvidia"]["per_query"][q]])
-            }
-        
         if all_minilm_scores:
             score_stats["minilm"]["overall"] = {
                 "avg_score": float(np.mean(all_minilm_scores)),
@@ -835,6 +1001,16 @@ class CrossEncoderEvaluator:
                 "max_score": float(np.max(all_minilm_scores)),
                 "total_scores": len(all_minilm_scores),
                 "total_queries": len([q for q in score_stats["minilm"]["per_query"] if score_stats["minilm"]["per_query"][q]])
+            }
+        
+        if all_bge_scores:
+            score_stats["bge"]["overall"] = {
+                "avg_score": float(np.mean(all_bge_scores)),
+                "std_score": float(np.std(all_bge_scores)),
+                "min_score": float(np.min(all_bge_scores)),
+                "max_score": float(np.max(all_bge_scores)),
+                "total_scores": len(all_bge_scores),
+                "total_queries": len([q for q in score_stats["bge"]["per_query"] if score_stats["bge"]["per_query"][q]])
             }
         
         return score_stats 

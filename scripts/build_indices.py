@@ -23,7 +23,7 @@ project_root = Path(__file__).parent.parent
 sys.path.insert(0, str(project_root))
 
 from src.config import ALL_DATASETS, RESULTS_DIR
-from src.indexing import BM25Indexer, FAISSIndexer, HierarchicalBM25Indexer
+from src.indexing import BM25Indexer, LanceDBVectorIndexer, HierarchicalBM25Indexer
 from src.utils import setup_logging, load_data
 
 def main():

@@ -40,6 +40,8 @@ Available Retrievers:
     - dual_bm25_reranked: BM25 reranked retrieval with token extraction and re-search
     - dual_semantic_ivfpq_reranked: Semantic IVFPQ reranked retrieval with token extraction and re-search
     - semantic_enriched_bm25: Sequential semantic->token extraction->BM25 search
+    - semantic_enriched_rrf: Semantic reranked->token extraction->BM25->RRF fusion
+    - semantic_enriched_score_fusion: Semantic reranked->token extraction->BM25 reranked->CE score fusion
 
 Vector Index Types:
     - FlatL2: FAISS exact search, suitable for smaller datasets
@@ -66,7 +68,7 @@ Dual Evaluation Mode (--show-tokens):
 
 Default Behavior:
     - Semantic methods: Use default index type from config (can specify semantic_flatl2/semantic_ivfpq explicitly)
-    - Cross-encoder methods: Use MiniLM by default (can specify --minilm-only or provide NVIDIA API key)
+    - Cross-encoder methods: Use MiniLM by default (can specify --minilm or --bge flags)
     - Can override with --faiss-index-type to force specific index type for all FAISS-based methods
 
 Usage:
@@ -80,16 +82,25 @@ Usage:
     python scripts/evaluate_retrieval.py --datasets trec-covid --retrievers bm25 semantic_ivfpq rrf ce_score_fusion
     
     # Dual token-based retrievers with custom parameters
-    python scripts/evaluate_retrieval.py --datasets trec-covid --retrievers dual_bm25 dual_semantic_ivfpq semantic_enriched_bm25 --dual-max-tokens 7 --dual-max-docs 5
+    python scripts/evaluate_retrieval.py --datasets trec-covid --retrievers dual_bm25 dual_semantic_ivfpq --dual-max-tokens 7 --dual-max-docs 5
+    
+    # Semantic enriched retrievers with token expansion parameters
+    python scripts/evaluate_retrieval.py --datasets trec-covid --retrievers semantic_enriched_rrf semantic_enriched_score_fusion semantic_enriched_bm25 --tokens-to-add 3 --token-extraction-docs 5 --bge
 
     # Cross-encoder methods with MiniLM
-    python scripts/evaluate_retrieval.py --datasets trec-covid --max-queries 50 --minilm-only
+    python scripts/evaluate_retrieval.py --datasets trec-covid --max-queries 50 --minilm
+    
+    # Cross-encoder methods with BGE
+    python scripts/evaluate_retrieval.py --datasets trec-covid --max-queries 50 --bge
 
     # Single query comparison
     python scripts/evaluate_retrieval.py --datasets trec-covid --query "covid vaccine effectiveness" --compare-only
     
     # Dual evaluation with token-enhanced queries (compares original vs enhanced)
-    python scripts/evaluate_retrieval.py --datasets scidocs --retrievers bm25_reranked semantic_reranked --max-queries 10 --show-tokens --minilm-only --tokens-to-add 15 --token-extraction-docs 5
+    python scripts/evaluate_retrieval.py --datasets scidocs --retrievers bm25_reranked semantic_reranked --max-queries 10 --show-tokens --minilm --tokens-to-add 15 --token-extraction-docs 5
+    
+    # Dual evaluation with BGE cross-encoder
+    python scripts/evaluate_retrieval.py --datasets scidocs --retrievers bm25_reranked semantic_reranked --max-queries 10 --show-tokens --bge --tokens-to-add 15 --token-extraction-docs 5
     
     # Force all methods to use specific index type
     python scripts/evaluate_retrieval.py --datasets scifact --max-queries 50 --index-type LanceDB
@@ -130,6 +141,8 @@ from src.retrieval.dual_retrievers import (
     DualBM25RerankedRetriever,
     DualSemanticIVFPQRerankedRetriever,
     SemanticEnrichedBM25Retriever,
+    SemanticEnrichedRRFRetriever,
+    SemanticEnrichedScoreFusionRetriever,
 )
 
 if "bm25_reranked" not in retriever_registry._retrievers:
@@ -216,9 +229,27 @@ if "semantic_enriched_bm25" not in retriever_registry._retrievers:
         category="hybrid",
         dependencies=["bm25_index", "vector_index"],
     )
+
+if "semantic_enriched_rrf" not in retriever_registry._retrievers:
+    retriever_registry.register(
+        name="semantic_enriched_rrf",
+        retriever_class=SemanticEnrichedRRFRetriever,
+        description="Semantic-enriched RRF: semantic reranked -> token extraction -> BM25 -> RRF fusion",
+        category="hybrid",
+        dependencies=["bm25_index", "vector_index"],
+    )
+
+if "semantic_enriched_score_fusion" not in retriever_registry._retrievers:
+    retriever_registry.register(
+        name="semantic_enriched_score_fusion",
+        retriever_class=SemanticEnrichedScoreFusionRetriever,
+        description="Semantic-enriched score fusion: semantic reranked -> token extraction -> BM25 reranked -> CE score fusion",
+        category="hybrid",
+        dependencies=["bm25_index", "vector_index"],
+    )
     
-# NVIDIA API key - you can also set this as environment variable
-NVIDIA_API_KEY = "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"
+# Cross-encoder selection flags
+# Use --minilm or --bge to select the cross-encoder model
 
 
 
@@ -242,22 +273,26 @@ def main():
     # Cross-encoder options
     parser.add_argument("--no-cross-encoders", action="store_true",
                        help="Skip cross-encoder scoring (faster)")
-    parser.add_argument("--nvidia-api-key", default=None,
-                       help="NVIDIA API key (overrides default)")
-    parser.add_argument("--minilm-only", action="store_true",
-                       help="Use only MiniLM cross-encoder (no NVIDIA API)")
+    parser.add_argument("--minilm", action="store_true",
+                       help="Use MiniLM cross-encoder for reranking and query expansion")
+    parser.add_argument("--bge", action="store_true",
+                       help="Use BGE cross-encoder for reranking and query expansion")
     parser.add_argument("--show-tokens", action="store_true",
                        help="Enable dual evaluation: run each reranked method twice (original query vs query enhanced with cross-encoder important tokens), compare metrics and show deltas")
-    parser.add_argument("--tokens-to-add", type=int, default=3,
-                       help="Number of important tokens to add to queries in dual evaluation mode (default: 3)")
-    parser.add_argument("--token-extraction-docs", type=int, default=1,
-                       help="Number of top documents to use for token extraction (default: 1, recommend: 5-10)")
+    parser.add_argument("--tokens-to-add", type=int, default=10,
+                       help="Number of important tokens to add to queries for semantic_enriched_* retrievers (default: 10)")
+    parser.add_argument("--token-extraction-docs", type=int, default=10,
+                       help="Number of top documents to use for token extraction for semantic_enriched_* retrievers (default: 10)")
     
-    # Dual retriever options
+    # Dual retriever options (for dual_* retrievers only)
     parser.add_argument("--dual-max-tokens", type=int, default=5,
-                       help="Maximum number of tokens to select for dual retrievers (i parameter, default: 5)")
+                       help="Maximum number of tokens to select for dual_* retrievers (i parameter, default: 5)")
     parser.add_argument("--dual-max-docs", type=int, default=3,
-                       help="Maximum number of documents to extract tokens from for dual retrievers (j parameter, default: 3)")
+                       help="Maximum number of documents to extract tokens from for dual_* retrievers (j parameter, default: 3)")
+    
+    # Overlap analysis options
+    parser.add_argument("--more-overlap", action="store_true",
+                       help="For semantic_enriched_* retrievers, also analyze overlap with original (unmodified) BM25 query")
     
     # FAISS index options
     parser.add_argument("--index-type", type=str,
@@ -314,10 +349,14 @@ def main():
             print(f"Available: {available_retrievers}")
             return 1
     
-    # Determine API key
-    nvidia_api_key = args.nvidia_api_key or os.getenv("NVIDIA_API_KEY") or NVIDIA_API_KEY
-    if args.minilm_only:
-        nvidia_api_key = None
+    # Determine cross-encoder selection
+    if args.minilm and args.bge:
+        print("❌ Error: Cannot use both --minilm and --bge flags. Choose one.")
+        return 1
+    
+    # Default to MiniLM if no cross-encoder specified
+    if not args.minilm and not args.bge:
+        args.minilm = True
     
     # Determine cross-encoder usage
     use_cross_encoders = not args.no_cross_encoders
@@ -327,8 +366,6 @@ def main():
         if args.no_cross_encoders:
             print("❌ Error: --show-tokens requires cross-encoders (cannot use with --no-cross-encoders)")
             return 1
-        if not args.minilm_only and not nvidia_api_key:
-            print("⚠️  Warning: --show-tokens works best with MiniLM. Consider using --minilm-only for dual evaluation.")
         
         # Check if any reranked methods are being evaluated
         reranked_methods = ["bm25_reranked", "semantic_reranked", "rrf_reranked"]
@@ -363,8 +400,8 @@ def main():
     print(f"K values for metrics: {args.k_values}")
     print(f"Cross-encoders: {use_cross_encoders}")
     if use_cross_encoders:
-        print(f"  - NVIDIA API: {'✓' if nvidia_api_key else '✗'}")
-        print(f"  - MiniLM local: ✓")
+        print(f"  - MiniLM local: {'✓' if args.minilm else '✗'}")
+        print(f"  - BGE local: {'✓' if args.bge else '✗'}")
         if args.show_tokens:
             print(f"  - Dual evaluation: ✓ (Original vs Token-Enhanced queries)")
     if args.index_type:
@@ -378,7 +415,8 @@ def main():
         evaluator = RUMIREvaluator(
             dataset_names=dataset_names,
             retriever_names=args.retrievers,
-            nvidia_api_key=nvidia_api_key,
+            use_minilm=args.minilm,
+            use_bge=args.bge,
             use_cross_encoders=use_cross_encoders,
             faiss_index_type=args.index_type,
             output_dir=args.output_dir,
@@ -387,7 +425,8 @@ def main():
             tokens_to_add=args.tokens_to_add,
             token_extraction_docs=args.token_extraction_docs,
             dual_max_tokens=args.dual_max_tokens,
-            dual_max_docs=args.dual_max_docs
+            dual_max_docs=args.dual_max_docs,
+            more_overlap=args.more_overlap
         )
         
         if args.compare_only:

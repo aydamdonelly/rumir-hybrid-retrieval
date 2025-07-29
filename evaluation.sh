@@ -9,7 +9,7 @@ for dataset in $datasets; do
         --max-queries 200 \
         --top-k 100 \
         --k-values 10 20 100 \
-        --minilm-only \
+        --minilm \
         > ${dataset}_evaluation.log 2>&1
     
     if [ $? -eq 0 ]; then

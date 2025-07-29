@@ -165,18 +165,21 @@ class DualRetriever(BaseRetriever):
                 tokens_before_filter = len(tokens_text)
                 tokens_after_filter = 0
                 for token, importance in zip(tokens_text, importances_text):
+                    # Clean token by removing SentencePiece prefix
+                    clean_token = token.lstrip('▁')
+                    
                     # Filter tokens
-                    if (len(token) > 1 and  # Skip single characters
+                    if (len(clean_token) > 1 and  # Skip single characters
                         not token.startswith('[') and  # Skip special tokens
-                        token.lower() not in query.lower() and  # Skip tokens already in query
-                        token.lower() not in STOPWORDS and  # Skip stopwords
+                        clean_token.lower() not in query.lower() and  # Skip tokens already in query
+                        clean_token.lower() not in STOPWORDS and  # Skip stopwords
                         importance > 0.1):  # Importance threshold
                         
                         weighted_score = importance * doc_weight
-                        if token in global_token_scores:
-                            global_token_scores[token] += weighted_score
+                        if clean_token in global_token_scores:
+                            global_token_scores[clean_token] += weighted_score
                         else:
-                            global_token_scores[token] = weighted_score
+                            global_token_scores[clean_token] = weighted_score
                         tokens_after_filter += 1
                 
                 logger.debug(f"Document {rank}: {tokens_before_filter} tokens -> {tokens_after_filter} after filtering")
@@ -392,18 +395,21 @@ class SemanticEnrichedBM25Retriever(BaseRetriever):
                 tokens_before_filter = len(tokens_text)
                 tokens_after_filter = 0
                 for token, importance in zip(tokens_text, importances_text):
+                    # Clean token by removing SentencePiece prefix
+                    clean_token = token.lstrip('▁')
+                    
                     # Filter tokens
-                    if (len(token) > 1 and  # Skip single characters
+                    if (len(clean_token) > 1 and  # Skip single characters
                         not token.startswith('[') and  # Skip special tokens
-                        token.lower() not in query.lower() and  # Skip tokens already in query
-                        token.lower() not in STOPWORDS and  # Skip stopwords
+                        clean_token.lower() not in query.lower() and  # Skip tokens already in query
+                        clean_token.lower() not in STOPWORDS and  # Skip stopwords
                         importance > 0.1):  # Importance threshold
                         
                         weighted_score = importance * doc_weight
-                        if token in global_token_scores:
-                            global_token_scores[token] += weighted_score
+                        if clean_token in global_token_scores:
+                            global_token_scores[clean_token] += weighted_score
                         else:
-                            global_token_scores[token] = weighted_score
+                            global_token_scores[clean_token] = weighted_score
                         tokens_after_filter += 1
                 
                 logger.debug(f"Document {rank}: {tokens_before_filter} tokens -> {tokens_after_filter} after filtering")
@@ -617,18 +623,21 @@ class SemanticEnrichedRRFRetriever(BaseRetriever):
                 tokens_before_filter = len(tokens_text)
                 tokens_after_filter = 0
                 for token, importance in zip(tokens_text, importances_text):
+                    # Clean token by removing SentencePiece prefix
+                    clean_token = token.lstrip('▁')
+                    
                     # Filter tokens
-                    if (len(token) > 1 and  # Skip single characters
+                    if (len(clean_token) > 1 and  # Skip single characters
                         not token.startswith('[') and  # Skip special tokens
-                        token.lower() not in query.lower() and  # Skip tokens already in query
-                        token.lower() not in STOPWORDS and  # Skip stopwords
+                        clean_token.lower() not in query.lower() and  # Skip tokens already in query
+                        clean_token.lower() not in STOPWORDS and  # Skip stopwords
                         importance > 0.1):  # Importance threshold
                         
                         weighted_score = importance * doc_weight
-                        if token in global_token_scores:
-                            global_token_scores[token] += weighted_score
+                        if clean_token in global_token_scores:
+                            global_token_scores[clean_token] += weighted_score
                         else:
-                            global_token_scores[token] = weighted_score
+                            global_token_scores[clean_token] = weighted_score
                         tokens_after_filter += 1
                 
                 logger.debug(f"Document {rank}: {tokens_before_filter} tokens -> {tokens_after_filter} after filtering")
@@ -876,18 +885,21 @@ class SemanticEnrichedScoreFusionRetriever(BaseRetriever):
                 tokens_before_filter = len(tokens_text)
                 tokens_after_filter = 0
                 for token, importance in zip(tokens_text, importances_text):
+                    # Clean token by removing SentencePiece prefix
+                    clean_token = token.lstrip('▁')
+                    
                     # Filter tokens
-                    if (len(token) > 1 and  # Skip single characters
+                    if (len(clean_token) > 1 and  # Skip single characters
                         not token.startswith('[') and  # Skip special tokens
-                        token.lower() not in query.lower() and  # Skip tokens already in query
-                        token.lower() not in STOPWORDS and  # Skip stopwords
+                        clean_token.lower() not in query.lower() and  # Skip tokens already in query
+                        clean_token.lower() not in STOPWORDS and  # Skip stopwords
                         importance > 0.1):  # Importance threshold
                         
                         weighted_score = importance * doc_weight
-                        if token in global_token_scores:
-                            global_token_scores[token] += weighted_score
+                        if clean_token in global_token_scores:
+                            global_token_scores[clean_token] += weighted_score
                         else:
-                            global_token_scores[token] = weighted_score
+                            global_token_scores[clean_token] = weighted_score
                         tokens_after_filter += 1
                 
                 logger.debug(f"Document {rank}: {tokens_before_filter} tokens -> {tokens_after_filter} after filtering")

@@ -852,13 +852,17 @@ class CrossEncoderEvaluator:
     Utility class for evaluating with cross-encoders separately.
     """
     
-    def __init__(self, use_minilm: bool = True, use_bge: bool = True):
+    def __init__(self, use_minilm: bool = True, use_bge: bool = True, 
+                 nvidia_api_key: str = None, use_nvidia: bool = False, **kwargs):
         """
         Initialize cross-encoder evaluator.
         
         Args:
             use_minilm: Whether to use MiniLM cross-encoder
             use_bge: Whether to use BGE cross-encoder
+            nvidia_api_key: Legacy parameter (ignored)
+            use_nvidia: Legacy parameter (ignored)
+            **kwargs: Additional parameters (ignored for compatibility)
         """
         self.use_minilm = use_minilm
         self.use_bge = use_bge

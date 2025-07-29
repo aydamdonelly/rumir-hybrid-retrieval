@@ -131,10 +131,13 @@ class DualRetriever(BaseRetriever):
                 encoder = None
                 if self.use_minilm and self.cross_encoder.minilm_encoder:
                     encoder = self.cross_encoder.minilm_encoder
+                    logger.debug(f"Using MiniLM encoder for token extraction")
                 elif self.use_bge and self.cross_encoder.bge_encoder:
                     encoder = self.cross_encoder.bge_encoder
+                    logger.debug(f"Using BGE encoder for token extraction")
                 
                 if not encoder:
+                    logger.warning(f"No encoder available! use_minilm={self.use_minilm}, use_bge={self.use_bge}, minilm_encoder={self.cross_encoder.minilm_encoder}, bge_encoder={self.cross_encoder.bge_encoder}")
                     continue
                     
                 token_data = encoder.compute_token_importances_for_passage(
@@ -143,18 +146,24 @@ class DualRetriever(BaseRetriever):
                 )
                 
                 if not token_data or 'tokens_text' not in token_data:
+                    logger.warning(f"Token extraction failed or returned empty data: {token_data}")
                     continue
                     
                 tokens_text = token_data.get('tokens_text', [])
                 importances_text = token_data.get('importances_text', [])
                 
+                logger.debug(f"Raw tokens extracted: {len(tokens_text)} tokens, importances: {len(importances_text)}")
+                
                 if not tokens_text or not importances_text:
+                    logger.warning(f"Empty tokens or importances: tokens={len(tokens_text)}, importances={len(importances_text)}")
                     continue
                 
                 # Inverse rank weighting: higher rank gets higher weight
                 doc_weight = 1.0 / rank
                 
                 # Aggregate token scores across documents
+                tokens_before_filter = len(tokens_text)
+                tokens_after_filter = 0
                 for token, importance in zip(tokens_text, importances_text):
                     # Filter tokens
                     if (len(token) > 1 and  # Skip single characters
@@ -168,6 +177,9 @@ class DualRetriever(BaseRetriever):
                             global_token_scores[token] += weighted_score
                         else:
                             global_token_scores[token] = weighted_score
+                        tokens_after_filter += 1
+                
+                logger.debug(f"Document {rank}: {tokens_before_filter} tokens -> {tokens_after_filter} after filtering")
                             
             except Exception as e:
                 logger.warning(f"Failed to extract tokens from result {rank}: {e}")
@@ -346,10 +358,13 @@ class SemanticEnrichedBM25Retriever(BaseRetriever):
                 encoder = None
                 if self.use_minilm and self.cross_encoder.minilm_encoder:
                     encoder = self.cross_encoder.minilm_encoder
+                    logger.debug(f"Using MiniLM encoder for token extraction")
                 elif self.use_bge and self.cross_encoder.bge_encoder:
                     encoder = self.cross_encoder.bge_encoder
+                    logger.debug(f"Using BGE encoder for token extraction")
                 
                 if not encoder:
+                    logger.warning(f"No encoder available! use_minilm={self.use_minilm}, use_bge={self.use_bge}, minilm_encoder={self.cross_encoder.minilm_encoder}, bge_encoder={self.cross_encoder.bge_encoder}")
                     continue
                     
                 token_data = encoder.compute_token_importances_for_passage(
@@ -358,18 +373,24 @@ class SemanticEnrichedBM25Retriever(BaseRetriever):
                 )
                 
                 if not token_data or 'tokens_text' not in token_data:
+                    logger.warning(f"Token extraction failed or returned empty data: {token_data}")
                     continue
                     
                 tokens_text = token_data.get('tokens_text', [])
                 importances_text = token_data.get('importances_text', [])
                 
+                logger.debug(f"Raw tokens extracted: {len(tokens_text)} tokens, importances: {len(importances_text)}")
+                
                 if not tokens_text or not importances_text:
+                    logger.warning(f"Empty tokens or importances: tokens={len(tokens_text)}, importances={len(importances_text)}")
                     continue
                 
                 # Inverse rank weighting: higher rank gets higher weight
                 doc_weight = 1.0 / rank
                 
                 # Aggregate token scores across documents
+                tokens_before_filter = len(tokens_text)
+                tokens_after_filter = 0
                 for token, importance in zip(tokens_text, importances_text):
                     # Filter tokens
                     if (len(token) > 1 and  # Skip single characters
@@ -383,6 +404,9 @@ class SemanticEnrichedBM25Retriever(BaseRetriever):
                             global_token_scores[token] += weighted_score
                         else:
                             global_token_scores[token] = weighted_score
+                        tokens_after_filter += 1
+                
+                logger.debug(f"Document {rank}: {tokens_before_filter} tokens -> {tokens_after_filter} after filtering")
                             
             except Exception as e:
                 logger.warning(f"Failed to extract tokens from result {rank}: {e}")
@@ -559,10 +583,13 @@ class SemanticEnrichedRRFRetriever(BaseRetriever):
                 encoder = None
                 if self.use_minilm and self.cross_encoder.minilm_encoder:
                     encoder = self.cross_encoder.minilm_encoder
+                    logger.debug(f"Using MiniLM encoder for token extraction")
                 elif self.use_bge and self.cross_encoder.bge_encoder:
                     encoder = self.cross_encoder.bge_encoder
+                    logger.debug(f"Using BGE encoder for token extraction")
                 
                 if not encoder:
+                    logger.warning(f"No encoder available! use_minilm={self.use_minilm}, use_bge={self.use_bge}, minilm_encoder={self.cross_encoder.minilm_encoder}, bge_encoder={self.cross_encoder.bge_encoder}")
                     continue
                     
                 token_data = encoder.compute_token_importances_for_passage(
@@ -571,18 +598,24 @@ class SemanticEnrichedRRFRetriever(BaseRetriever):
                 )
                 
                 if not token_data or 'tokens_text' not in token_data:
+                    logger.warning(f"Token extraction failed or returned empty data: {token_data}")
                     continue
                     
                 tokens_text = token_data.get('tokens_text', [])
                 importances_text = token_data.get('importances_text', [])
                 
+                logger.debug(f"Raw tokens extracted: {len(tokens_text)} tokens, importances: {len(importances_text)}")
+                
                 if not tokens_text or not importances_text:
+                    logger.warning(f"Empty tokens or importances: tokens={len(tokens_text)}, importances={len(importances_text)}")
                     continue
                 
                 # Inverse rank weighting: higher rank gets higher weight
                 doc_weight = 1.0 / rank
                 
                 # Aggregate token scores across documents
+                tokens_before_filter = len(tokens_text)
+                tokens_after_filter = 0
                 for token, importance in zip(tokens_text, importances_text):
                     # Filter tokens
                     if (len(token) > 1 and  # Skip single characters
@@ -596,6 +629,9 @@ class SemanticEnrichedRRFRetriever(BaseRetriever):
                             global_token_scores[token] += weighted_score
                         else:
                             global_token_scores[token] = weighted_score
+                        tokens_after_filter += 1
+                
+                logger.debug(f"Document {rank}: {tokens_before_filter} tokens -> {tokens_after_filter} after filtering")
                             
             except Exception as e:
                 logger.warning(f"Failed to extract tokens from result {rank}: {e}")
@@ -603,12 +639,14 @@ class SemanticEnrichedRRFRetriever(BaseRetriever):
         
         # Sort tokens by aggregated score and select top tokens
         if not global_token_scores:
+            logger.warning(f"No tokens survived filtering! Checked {len(results)} documents.")
             return []
             
         sorted_tokens = sorted(global_token_scores.items(), key=lambda x: x[1], reverse=True)
         selected_tokens = [token for token, _ in sorted_tokens[:self.max_tokens]]
         
-        logger.debug(f"Selected {len(selected_tokens)} tokens from {len(results)} documents: {selected_tokens}")
+        logger.info(f"Token extraction successful: Selected {len(selected_tokens)} tokens from {len(results)} documents: {selected_tokens}")
+        logger.debug(f"All candidate tokens (scores): {sorted_tokens[:20]}")
         return selected_tokens
     
     def _calculate_overlap(self, set1: List[Dict[str, Any]], set2: List[Dict[str, Any]]) -> Dict[str, Any]:
@@ -804,10 +842,13 @@ class SemanticEnrichedScoreFusionRetriever(BaseRetriever):
                 encoder = None
                 if self.use_minilm and self.cross_encoder.minilm_encoder:
                     encoder = self.cross_encoder.minilm_encoder
+                    logger.debug(f"Using MiniLM encoder for token extraction")
                 elif self.use_bge and self.cross_encoder.bge_encoder:
                     encoder = self.cross_encoder.bge_encoder
+                    logger.debug(f"Using BGE encoder for token extraction")
                 
                 if not encoder:
+                    logger.warning(f"No encoder available! use_minilm={self.use_minilm}, use_bge={self.use_bge}, minilm_encoder={self.cross_encoder.minilm_encoder}, bge_encoder={self.cross_encoder.bge_encoder}")
                     continue
                     
                 token_data = encoder.compute_token_importances_for_passage(
@@ -816,18 +857,24 @@ class SemanticEnrichedScoreFusionRetriever(BaseRetriever):
                 )
                 
                 if not token_data or 'tokens_text' not in token_data:
+                    logger.warning(f"Token extraction failed or returned empty data: {token_data}")
                     continue
                     
                 tokens_text = token_data.get('tokens_text', [])
                 importances_text = token_data.get('importances_text', [])
                 
+                logger.debug(f"Raw tokens extracted: {len(tokens_text)} tokens, importances: {len(importances_text)}")
+                
                 if not tokens_text or not importances_text:
+                    logger.warning(f"Empty tokens or importances: tokens={len(tokens_text)}, importances={len(importances_text)}")
                     continue
                 
                 # Inverse rank weighting: higher rank gets higher weight
                 doc_weight = 1.0 / rank
                 
                 # Aggregate token scores across documents
+                tokens_before_filter = len(tokens_text)
+                tokens_after_filter = 0
                 for token, importance in zip(tokens_text, importances_text):
                     # Filter tokens
                     if (len(token) > 1 and  # Skip single characters
@@ -841,6 +888,9 @@ class SemanticEnrichedScoreFusionRetriever(BaseRetriever):
                             global_token_scores[token] += weighted_score
                         else:
                             global_token_scores[token] = weighted_score
+                        tokens_after_filter += 1
+                
+                logger.debug(f"Document {rank}: {tokens_before_filter} tokens -> {tokens_after_filter} after filtering")
                             
             except Exception as e:
                 logger.warning(f"Failed to extract tokens from result {rank}: {e}")
@@ -848,12 +898,14 @@ class SemanticEnrichedScoreFusionRetriever(BaseRetriever):
         
         # Sort tokens by aggregated score and select top tokens
         if not global_token_scores:
+            logger.warning(f"No tokens survived filtering! Checked {len(results)} documents.")
             return []
             
         sorted_tokens = sorted(global_token_scores.items(), key=lambda x: x[1], reverse=True)
         selected_tokens = [token for token, _ in sorted_tokens[:self.max_tokens]]
         
-        logger.debug(f"Selected {len(selected_tokens)} tokens from {len(results)} documents: {selected_tokens}")
+        logger.info(f"Token extraction successful: Selected {len(selected_tokens)} tokens from {len(results)} documents: {selected_tokens}")
+        logger.debug(f"All candidate tokens (scores): {sorted_tokens[:20]}")
         return selected_tokens
     
     def _calculate_overlap(self, set1: List[Dict[str, Any]], set2: List[Dict[str, Any]]) -> Dict[str, Any]:

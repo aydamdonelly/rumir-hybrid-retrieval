@@ -97,74 +97,116 @@ def compute_token_importances(
         tokens_query: List of query tokens (subwords).
         importances_query: List of floats (same length as tokens_query), normalized to [0..1].
     """
-    # 1) Tokenize and ensure we get attentions
-    inputs = tokenizer(
-        query,
-        text,
-        return_tensors='pt',
-        truncation=True,
-        max_length=512
-    )
-    
-    # Move inputs to same device as model
-    device = next(model.parameters()).device
-    inputs = {k: v.to(device) for k, v in inputs.items()}
-    
-    with torch.no_grad():
-        outputs = model(**inputs, output_attentions=True)
-    
-    # 2) Final layer attention => shape: (1, n_heads, seq_len, seq_len)
-    all_attentions = outputs.attentions
-    final_layer_attn = all_attentions[layer][0]  # remove batch dim => (n_heads, seq_len, seq_len)
-    
-    # 3) Identify [SEP] boundaries
-    input_ids = inputs["input_ids"][0].cpu().tolist()
-    sep_token_id = tokenizer.sep_token_id
-    
     try:
-        sep_index = input_ids.index(sep_token_id)  # first [SEP]
-        try:
-            sep2_index = input_ids.index(sep_token_id, sep_index + 1)  # second [SEP]
-        except ValueError:
-            # If no second SEP, assume everything after first SEP is text
-            sep2_index = len(input_ids) - 1
-    except ValueError:
-        # fallback if we don't find them
-        sep_index, sep2_index = 0, len(input_ids) - 1
-    
-    query_token_indices = list(range(1, sep_index))  # Skip [CLS]
-    text_token_indices = list(range(sep_index + 1, sep2_index))
-
-    # 4) Average across all heads => shape: (seq_len, seq_len)
-    attn_avg = final_layer_attn.mean(dim=0).cpu()
-
-    # 5A) text importances = sum( query->text )
-    importances_text = []
-    for t_idx in text_token_indices:
-        if query_token_indices:
-            att_sum = sum(attn_avg[q_idx, t_idx].item() for q_idx in query_token_indices)
-            importances_text.append(att_sum / len(query_token_indices))
+        # 1) Tokenize and ensure we get attentions
+        inputs = tokenizer(
+            query,
+            text,
+            return_tensors='pt',
+            truncation=True,
+            max_length=512
+        )
+        
+        # Move inputs to same device as model
+        device = next(model.parameters()).device
+        inputs = {k: v.to(device) for k, v in inputs.items()}
+        
+        with torch.no_grad():
+            outputs = model(**inputs, output_attentions=True)
+        
+        # Check if we have attentions
+        if not hasattr(outputs, 'attentions') or outputs.attentions is None:
+            logger.error(f"Model outputs do not contain attentions!")
+            logger.error(f"Available keys: {list(outputs.keys())}")
+            return [], [], [], []
+        
+        # 2) Final layer attention => shape: (1, n_heads, seq_len, seq_len)
+        all_attentions = outputs.attentions
+        final_layer_attn = all_attentions[layer][0]  # remove batch dim => (n_heads, seq_len, seq_len)
+        
+        # 3) Identify [SEP] boundaries
+        input_ids = inputs["input_ids"][0].cpu().tolist()
+        sep_token_id = tokenizer.sep_token_id
+        
+        # Find all SEP positions
+        sep_positions = [i for i, token_id in enumerate(input_ids) if token_id == sep_token_id]
+        
+        if len(sep_positions) >= 2:
+            # For BGE: <s> query </s> </s> passage </s>
+            # Check if we have consecutive SEPs (BGE pattern)
+            if len(sep_positions) >= 3 and sep_positions[1] == sep_positions[0] + 1:
+                # BGE format: <s> query </s> </s> passage </s>
+                first_sep = sep_positions[0]    # End of query
+                second_sep = sep_positions[1]   # Double SEP separator  
+                final_sep = sep_positions[2]    # End of passage
+                
+                query_token_indices = list(range(1, first_sep))  # Skip <s>
+                text_token_indices = list(range(second_sep + 1, final_sep))
+            else:
+                # Standard BERT format: [CLS] query [SEP] passage [SEP]
+                first_sep = sep_positions[0]
+                second_sep = sep_positions[1]
+                
+                query_token_indices = list(range(1, first_sep))  # Skip [CLS]
+                text_token_indices = list(range(first_sep + 1, second_sep))
+        elif len(sep_positions) == 1:
+            # Only one SEP, assume everything after is text until end
+            sep_index = sep_positions[0]
+            query_token_indices = list(range(1, sep_index))  # Skip [CLS]
+            text_token_indices = list(range(sep_index + 1, len(input_ids) - 1))  # Skip final token if it's SEP/EOS
         else:
-            importances_text.append(0.0)
-    importances_text = _normalize_scores(importances_text)
+            logger.warning(f"No SEP token found! Using fallback boundaries")
+            # fallback if we don't find them
+            mid_point = len(input_ids) // 2
+            query_token_indices = list(range(1, mid_point))
+            text_token_indices = list(range(mid_point, len(input_ids) - 1))
+        
+        if len(query_token_indices) == 0:
+            logger.error(f"No query tokens found!")
+            return [], [], [], []
+        
+        if len(text_token_indices) == 0:
+            logger.error(f"No text tokens found!")
+            return [], [], [], []
 
-    # 5B) query importances = sum( text->query )
-    importances_query = []
-    for q_idx in query_token_indices:
-        if text_token_indices:
-            att_sum = sum(attn_avg[t_idx, q_idx].item() for t_idx in text_token_indices)
-            importances_query.append(att_sum / len(text_token_indices))
-        else:
-            importances_query.append(0.0)
-    importances_query = _normalize_scores(importances_query)
+        # 4) Average across all heads => shape: (seq_len, seq_len)
+        attn_avg = final_layer_attn.mean(dim=0).cpu()
 
-    # 6) Convert IDs to tokens
-    text_ids = [input_ids[idx] for idx in text_token_indices]
-    tokens_text = tokenizer.convert_ids_to_tokens(text_ids)
-    query_ids = [input_ids[idx] for idx in query_token_indices]
-    tokens_query = tokenizer.convert_ids_to_tokens(query_ids)
+        # 5A) text importances = sum( query->text )
+        importances_text = []
+        for t_idx in text_token_indices:
+            if query_token_indices:
+                att_sum = sum(attn_avg[q_idx, t_idx].item() for q_idx in query_token_indices)
+                importances_text.append(att_sum / len(query_token_indices))
+            else:
+                importances_text.append(0.0)
+        
+        importances_text = _normalize_scores(importances_text)
 
-    return tokens_text, importances_text, tokens_query, importances_query
+        # 5B) query importances = sum( text->query )
+        importances_query = []
+        for q_idx in query_token_indices:
+            if text_token_indices:
+                att_sum = sum(attn_avg[t_idx, q_idx].item() for t_idx in text_token_indices)
+                importances_query.append(att_sum / len(text_token_indices))
+            else:
+                importances_query.append(0.0)
+        
+        importances_query = _normalize_scores(importances_query)
+
+        # 6) Convert IDs to tokens
+        text_ids = [input_ids[idx] for idx in text_token_indices]
+        tokens_text = tokenizer.convert_ids_to_tokens(text_ids)
+        query_ids = [input_ids[idx] for idx in query_token_indices]
+        tokens_query = tokenizer.convert_ids_to_tokens(query_ids)
+
+        return tokens_text, importances_text, tokens_query, importances_query
+        
+    except Exception as e:
+        logger.error(f"Exception in compute_token_importances: {e}")
+        import traceback
+        logger.error(f"Traceback: {traceback.format_exc()}")
+        return [], [], [], []
 
 
 

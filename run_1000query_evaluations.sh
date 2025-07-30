@@ -4,7 +4,7 @@
 DATASETS=("msmarco" "climate-fever" "fever" "nq" "hotpotqa" "fiqa" "trec-covid")
 RERANKERS=("bge" "minilm")
 RETRIEVERS="bm25 semantic_ivfpq rrf semantic_enriched_rrf ce_score_fusion semantic_enriched_score_fusion"
-MAX_QUERIES=1000
+MAX_QUERIES=1
 TOP_K=100
 K_VALUES="100"
 TOKENS_TO_ADD=10

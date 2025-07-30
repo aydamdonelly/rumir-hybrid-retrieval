@@ -14,11 +14,9 @@ TOKEN_EXTRACTION_DOCS=10
 mkdir -p 1000query
 
 # === Run all combinations sequentially, in subshells ===
-for dataset in "${DATASETS[@]}"; do
-    for reranker in "${RERANKERS[@]}"; do
-
+for reranker in "${RERANKERS[@]}"; do
+    for dataset in "${DATASETS[@]}"; do
         LOG_FILE="1000query/${dataset}_${reranker}.log"
-
         echo -e "\n--- Starting: $dataset + $reranker ---"
         echo "Logging to: $LOG_FILE"
 
@@ -40,7 +38,6 @@ for dataset in "${DATASETS[@]}"; do
                 echo "❌ Failed: $dataset + $reranker – check $LOG_FILE"
             fi
         )
-
     done
 done
 

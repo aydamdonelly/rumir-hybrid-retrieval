@@ -32,9 +32,10 @@ def _normalize_scores(values: List[float]) -> List[float]:
 def merge_subwords(tokens: List[str], importances: List[float], subword_prefix: str = "##") -> Tuple[List[str], List[float]]:
     """
     Merge subword tokens (with their importance scores) back into whole words.
+    Handles different tokenizer types: BERT (##), SentencePiece (▁), and others.
     
     Args:
-        tokens: e.g. ["doc", "##1", "is", "awesom", "##e"]
+        tokens: e.g. ["doc", "##1", "is", "awesom", "##e"] or ["▁doc", "1", "▁is", "awesome"]
         importances: same length as tokens
         subword_prefix: the prefix that indicates a subword (default: "##")
     
@@ -42,33 +43,88 @@ def merge_subwords(tokens: List[str], importances: List[float], subword_prefix: 
         merged_tokens: e.g. ["doc1", "is", "awesome"]
         merged_importances: aggregated/averaged importance
     """
+    if not tokens or not importances:
+        return [], []
+    
     merged_tokens = []
     merged_importances = []
     
-    current_word = ""
-    current_scores = []
+    # Auto-detect tokenizer type based on first few tokens
+    has_sentencepiece = any(token.startswith('▁') for token in tokens[:10])
+    has_bert_subwords = any(token.startswith('##') for token in tokens[:10])
     
-    for tok, score in zip(tokens, importances):
-        if tok.startswith(subword_prefix):
-            # strip the prefix and append to the current word
-            part = tok[len(subword_prefix):]
-            current_word += part
-            current_scores.append(score)
-        else:
-            # if there's a current word, finalize it before starting a new one
-            if current_word:
-                # average the importance across the subwords
-                merged_tokens.append(current_word)
+    if has_sentencepiece:
+        # SentencePiece tokenization (used by XLM-R, T5, some BGE models)
+        # ▁ indicates word boundary, no prefix means continuation
+        current_word = ""
+        current_scores = []
+        
+        for tok, score in zip(tokens, importances):
+            if tok.startswith('▁'):
+                # Start of new word - finalize previous word first
+                if current_word:
+                    # Clean up and add previous word
+                    clean_word = current_word.strip('▁').lower()
+                    if len(clean_word) > 1 and not clean_word.startswith('['):
+                        merged_tokens.append(clean_word)
+                        merged_importances.append(sum(current_scores) / len(current_scores))
+                
+                # Start new word
+                current_word = tok
+                current_scores = [score]
+            else:
+                # Continuation of current word
+                current_word += tok
+                current_scores.append(score)
+        
+        # Finalize last word
+        if current_word:
+            clean_word = current_word.strip('▁').lower()
+            if len(clean_word) > 1 and not clean_word.startswith('['):
+                merged_tokens.append(clean_word)
                 merged_importances.append(sum(current_scores) / len(current_scores))
-            
-            # start a new word
-            current_word = tok
-            current_scores = [score]
-    
-    # finalize the last word if it exists
-    if current_word:
-        merged_tokens.append(current_word)
-        merged_importances.append(sum(current_scores) / len(current_scores))
+                
+    elif has_bert_subwords:
+        # BERT-style tokenization (##)
+        current_word = ""
+        current_scores = []
+        
+        for tok, score in zip(tokens, importances):
+            if tok.startswith('##'):
+                # Continuation of current word
+                part = tok[2:]  # Remove ##
+                current_word += part
+                current_scores.append(score)
+            else:
+                # Start of new word - finalize previous word first
+                if current_word:
+                    clean_word = current_word.lower()
+                    if len(clean_word) > 1 and not clean_word.startswith('['):
+                        merged_tokens.append(clean_word)
+                        merged_importances.append(sum(current_scores) / len(current_scores))
+                
+                # Start new word
+                current_word = tok
+                current_scores = [score]
+        
+        # Finalize last word
+        if current_word:
+            clean_word = current_word.lower()
+            if len(clean_word) > 1 and not clean_word.startswith('['):
+                merged_tokens.append(clean_word)
+                merged_importances.append(sum(current_scores) / len(current_scores))
+    else:
+        # Fallback: assume already merged tokens, just clean them up
+        for tok, score in zip(tokens, importances):
+            # Remove common prefixes and clean
+            clean_token = tok.lstrip('▁').lstrip('##').lower()
+            # Filter out single chars, special tokens, and punctuation-only tokens
+            if (len(clean_token) > 1 and 
+                not clean_token.startswith('[') and 
+                not clean_token.startswith('<') and
+                any(c.isalnum() for c in clean_token)):  # Contains at least one alphanumeric char
+                merged_tokens.append(clean_token)
+                merged_importances.append(score)
     
     return merged_tokens, merged_importances
 

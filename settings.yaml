@@ -53,7 +53,7 @@ environmentVariables:
     value: /data/user_data/adam/
 
 setupCommands:
-  - sleep 356000
+  - sleep infinity
 volumes:
   - name: kinesis-cache
     claimName: kinesis-cache

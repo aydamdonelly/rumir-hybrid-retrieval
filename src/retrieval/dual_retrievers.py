@@ -647,6 +647,8 @@ class SemanticEnrichedScoreFusionRetriever(BaseRetriever):
             doc_id = result.get('id', result.get('doc_id', ''))
             if doc_id:
                 if doc_id in all_results:
+                    existing_score = all_results[doc_id].get(ce_score_field, -float('inf'))
+                    new_score = result.get(ce_score_field, -float('inf'))
                     # If the new BM25 result is better, update the score and source
                     # but keep the original semantic result dictionary
                     if new_score > existing_score:

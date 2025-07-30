@@ -43,7 +43,16 @@ class CEScoreFusionRetriever(BaseRetriever):
         """
         super().__init__(dataset_name, **kwargs)
         
-        self.ce_model = ce_model or RETRIEVAL_CONFIG.get("reranking_ce_model", "minilm")
+        # Determine the CE model from the evaluator
+        if cross_encoder_evaluator:
+            if cross_encoder_evaluator.use_minilm:
+                self.ce_model = "minilm"
+            elif cross_encoder_evaluator.use_bge:
+                self.ce_model = "bge"
+            else:
+                self.ce_model = "minilm" # Default fallback
+        else:
+            self.ce_model = ce_model or RETRIEVAL_CONFIG.get("reranking_ce_model", "minilm")
         self.bm25_k = bm25_k
         self.semantic_k = semantic_k
         

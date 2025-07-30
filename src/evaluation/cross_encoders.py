@@ -58,15 +58,39 @@ def merge_subwords(tokens: List[str], importances: List[float], subword_prefix: 
     has_bert_subwords = any(token.startswith('##') for token in tokens[:10])
     
     def clean_token(token_text: str) -> str:
-        """Clean a token by removing punctuation and lowercasing."""
+        """Clean a token by removing punctuation, fixing encoding, and lowercasing."""
         if not token_text:
             return ""
         
-        # Remove leading/trailing punctuation but preserve internal punctuation
-        # This handles cases like '"romeo' -> 'romeo', 'juliet".' -> 'juliet'
+        # Fix common unicode/encoding issues first
         cleaned = token_text.strip()
         
-        # Remove leading punctuation
+        # Handle common unicode encoding problems
+        unicode_fixes = {
+            'â\x80\x9c': '"',   # left double quote
+            'â\x80\x9d': '"',   # right double quote
+            'â\x80\x98': "'",   # left single quote 
+            'â\x80\x99': "'",   # right single quote
+            'â\x80\x93': '-',   # en dash
+            'â\x80\x94': '-',   # em dash
+            'â\x80¢': '•',      # bullet point
+            'ï\x82°': '°',      # degree symbol
+            'ã¡': 'á',          # á with encoding issue
+            'ã©': 'é',          # é with encoding issue
+            'ã­': 'í',          # í with encoding issue
+            'ã³': 'ó',          # ó with encoding issue
+            'ãº': 'ú',          # ú with encoding issue
+            'ã±': 'ñ',          # ñ with encoding issue
+        }
+        
+        for bad_encoding, good_char in unicode_fixes.items():
+            cleaned = cleaned.replace(bad_encoding, good_char)
+        
+        # Remove leading/trailing punctuation but preserve internal punctuation
+        # This handles cases like '"romeo' -> 'romeo', 'juliet".' -> 'juliet'
+        original_length = len(cleaned)
+        
+        # Remove leading punctuation (including parentheses, quotes, etc.)
         while cleaned and cleaned[0] in string.punctuation:
             cleaned = cleaned[1:]
         
@@ -74,11 +98,25 @@ def merge_subwords(tokens: List[str], importances: List[float], subword_prefix: 
         while cleaned and cleaned[-1] in string.punctuation:
             cleaned = cleaned[:-1]
         
+        # If we removed everything, it was punctuation-only
+        if not cleaned:
+            return ""
+        
         # Convert to lowercase
         cleaned = cleaned.lower()
         
-        # Additional validation: must contain at least one letter
-        if not any(c.isalpha() for c in cleaned):
+        # Handle special cases for abbreviations (keep periods in middle)
+        # But remove multiple consecutive punctuation
+        import re
+        cleaned = re.sub(r'[^\w\s.-]', '', cleaned)  # Keep only word chars, spaces, dots, hyphens
+        cleaned = re.sub(r'\.{2,}', '.', cleaned)   # Multiple dots -> single dot
+        cleaned = re.sub(r'-{2,}', '-', cleaned)    # Multiple hyphens -> single hyphen
+        
+        # Remove dots and hyphens at start/end after other cleanup
+        cleaned = cleaned.strip('.-')
+        
+        # Additional validation: must contain at least one letter and be longer than 1 char
+        if len(cleaned) <= 1 or not any(c.isalpha() for c in cleaned):
             return ""
             
         return cleaned
@@ -93,13 +131,13 @@ def merge_subwords(tokens: List[str], importances: List[float], subword_prefix: 
             if tok.startswith('▁'):
                 # Start of new word - finalize previous word first
                 if current_word:
-                    clean_word = clean_token(current_word.strip('▁'))
+                    clean_word = clean_token(current_word)
                     if len(clean_word) > 1 and not clean_word.startswith('['):
                         merged_tokens.append(clean_word)
                         merged_importances.append(sum(current_scores) / len(current_scores))
                 
-                # Start new word
-                current_word = tok
+                # Start new word (remove the ▁ prefix)
+                current_word = tok[1:]  # Remove ▁ prefix
                 current_scores = [score]
             else:
                 # Continuation of current word
@@ -108,7 +146,7 @@ def merge_subwords(tokens: List[str], importances: List[float], subword_prefix: 
         
         # Finalize last word
         if current_word:
-            clean_word = clean_token(current_word.strip('▁'))
+            clean_word = clean_token(current_word)
             if len(clean_word) > 1 and not clean_word.startswith('['):
                 merged_tokens.append(clean_word)
                 merged_importances.append(sum(current_scores) / len(current_scores))
@@ -154,7 +192,21 @@ def merge_subwords(tokens: List[str], importances: List[float], subword_prefix: 
                 merged_tokens.append(clean_word)
                 merged_importances.append(score)
     
-    return merged_tokens, merged_importances
+    # Final quality check: remove any remaining problematic tokens
+    final_tokens = []
+    final_importances = []
+    
+    for token, importance in zip(merged_tokens, merged_importances):
+        # Additional filters for token quality
+        if (token and  # Not empty
+            len(token) > 1 and  # More than 1 character
+            not token.isdigit() and  # Not just numbers
+            not all(c in string.punctuation for c in token) and  # Not just punctuation
+            any(c.isalpha() for c in token)):  # Contains at least one letter
+            final_tokens.append(token)
+            final_importances.append(importance)
+    
+    return final_tokens, final_importances
 
 
 def compute_token_importances(

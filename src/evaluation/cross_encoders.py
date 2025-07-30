@@ -105,12 +105,43 @@ def merge_subwords(tokens: List[str], importances: List[float], subword_prefix: 
         # Convert to lowercase
         cleaned = cleaned.lower()
         
+        # Handle possessive forms: remove 's at the end
+        if cleaned.endswith('s') and len(cleaned) > 2:
+            # Check if it's likely a possessive (ends with 's but the root word makes sense)
+            root = cleaned[:-1]
+            if len(root) > 1 and any(c.isalpha() for c in root):
+                # Be more selective - only remove 's for likely possessives
+                # Common patterns that suggest possessive rather than plural
+                possessive_indicators = [
+                    # Single entity names that don't usually have plurals
+                    'company', 'florida', 'city', 'country', 'state', 'naple',
+                    # Short words where 's likely indicates possessive
+                    lambda w: len(w) <= 4,
+                    # Words ending in 'y' where possessive would be "y's" -> "ys"
+                    lambda w: len(w) > 2 and w[-1] == 'y'
+                ]
+                
+                # Check if any indicator suggests this is possessive
+                should_remove_s = any(
+                    (callable(indicator) and indicator(root)) or 
+                    (isinstance(indicator, str) and root.startswith(indicator))
+                    for indicator in possessive_indicators
+                )
+                
+                if should_remove_s:
+                    cleaned = root
+        
         # Handle special cases for abbreviations (keep periods in middle)
         # But remove multiple consecutive punctuation
         import re
         cleaned = re.sub(r'[^\w\s.-]', '', cleaned)  # Keep only word chars, spaces, dots, hyphens
         cleaned = re.sub(r'\.{2,}', '.', cleaned)   # Multiple dots -> single dot
         cleaned = re.sub(r'-{2,}', '-', cleaned)    # Multiple hyphens -> single hyphen
+        
+        # Remove numbers and periods that are mixed with letters
+        # e.g., 'internship.20th' -> 'internship'
+        cleaned = re.sub(r'\.\d+\w*', '', cleaned)  # Remove .20th type suffixes
+        cleaned = re.sub(r'\d+', '', cleaned)       # Remove any remaining numbers
         
         # Remove dots and hyphens at start/end after other cleanup
         cleaned = cleaned.strip('.-')
@@ -120,6 +151,22 @@ def merge_subwords(tokens: List[str], importances: List[float], subword_prefix: 
             return ""
             
         return cleaned
+    
+    def split_compound_token(token_text: str) -> List[str]:
+        """Split compound tokens like 'naples-marco' into separate words."""
+        if not token_text or '-' not in token_text:
+            return [token_text] if token_text else []
+        
+        # Split on hyphens and clean each part
+        parts = token_text.split('-')
+        cleaned_parts = []
+        
+        for part in parts:
+            cleaned_part = clean_token(part)
+            if cleaned_part:  # Only add non-empty parts
+                cleaned_parts.append(cleaned_part)
+        
+        return cleaned_parts if cleaned_parts else [token_text]
     
     if has_sentencepiece:
         # SentencePiece tokenization (used by XLM-R, T5, some BGE models)
@@ -197,14 +244,19 @@ def merge_subwords(tokens: List[str], importances: List[float], subword_prefix: 
     final_importances = []
     
     for token, importance in zip(merged_tokens, merged_importances):
-        # Additional filters for token quality
-        if (token and  # Not empty
-            len(token) > 1 and  # More than 1 character
-            not token.isdigit() and  # Not just numbers
-            not all(c in string.punctuation for c in token) and  # Not just punctuation
-            any(c.isalpha() for c in token)):  # Contains at least one letter
-            final_tokens.append(token)
-            final_importances.append(importance)
+        # Split compound tokens first (e.g., 'naples-marco' -> ['naples', 'marco'])
+        compound_parts = split_compound_token(token)
+        
+        for part in compound_parts:
+            # Additional filters for token quality
+            if (part and  # Not empty
+                len(part) > 1 and  # More than 1 character
+                not part.isdigit() and  # Not just numbers
+                not all(c in string.punctuation for c in part) and  # Not just punctuation
+                any(c.isalpha() for c in part)):  # Contains at least one letter
+                final_tokens.append(part)
+                # Distribute importance equally among split parts
+                final_importances.append(importance / len(compound_parts))
     
     return final_tokens, final_importances
 

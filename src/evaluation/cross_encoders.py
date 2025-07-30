@@ -33,6 +33,7 @@ def merge_subwords(tokens: List[str], importances: List[float], subword_prefix: 
     """
     Merge subword tokens (with their importance scores) back into whole words.
     Handles different tokenizer types: BERT (##), SentencePiece (▁), and others.
+    Also cleans up punctuation and ensures consistent formatting.
     
     Args:
         tokens: e.g. ["doc", "##1", "is", "awesom", "##e"] or ["▁doc", "1", "▁is", "awesome"]
@@ -43,6 +44,9 @@ def merge_subwords(tokens: List[str], importances: List[float], subword_prefix: 
         merged_tokens: e.g. ["doc1", "is", "awesome"]
         merged_importances: aggregated/averaged importance
     """
+    import re
+    import string
+    
     if not tokens or not importances:
         return [], []
     
@@ -52,6 +56,32 @@ def merge_subwords(tokens: List[str], importances: List[float], subword_prefix: 
     # Auto-detect tokenizer type based on first few tokens
     has_sentencepiece = any(token.startswith('▁') for token in tokens[:10])
     has_bert_subwords = any(token.startswith('##') for token in tokens[:10])
+    
+    def clean_token(token_text: str) -> str:
+        """Clean a token by removing punctuation and lowercasing."""
+        if not token_text:
+            return ""
+        
+        # Remove leading/trailing punctuation but preserve internal punctuation
+        # This handles cases like '"romeo' -> 'romeo', 'juliet".' -> 'juliet'
+        cleaned = token_text.strip()
+        
+        # Remove leading punctuation
+        while cleaned and cleaned[0] in string.punctuation:
+            cleaned = cleaned[1:]
+        
+        # Remove trailing punctuation  
+        while cleaned and cleaned[-1] in string.punctuation:
+            cleaned = cleaned[:-1]
+        
+        # Convert to lowercase
+        cleaned = cleaned.lower()
+        
+        # Additional validation: must contain at least one letter
+        if not any(c.isalpha() for c in cleaned):
+            return ""
+            
+        return cleaned
     
     if has_sentencepiece:
         # SentencePiece tokenization (used by XLM-R, T5, some BGE models)
@@ -63,8 +93,7 @@ def merge_subwords(tokens: List[str], importances: List[float], subword_prefix: 
             if tok.startswith('▁'):
                 # Start of new word - finalize previous word first
                 if current_word:
-                    # Clean up and add previous word
-                    clean_word = current_word.strip('▁').lower()
+                    clean_word = clean_token(current_word.strip('▁'))
                     if len(clean_word) > 1 and not clean_word.startswith('['):
                         merged_tokens.append(clean_word)
                         merged_importances.append(sum(current_scores) / len(current_scores))
@@ -79,7 +108,7 @@ def merge_subwords(tokens: List[str], importances: List[float], subword_prefix: 
         
         # Finalize last word
         if current_word:
-            clean_word = current_word.strip('▁').lower()
+            clean_word = clean_token(current_word.strip('▁'))
             if len(clean_word) > 1 and not clean_word.startswith('['):
                 merged_tokens.append(clean_word)
                 merged_importances.append(sum(current_scores) / len(current_scores))
@@ -98,7 +127,7 @@ def merge_subwords(tokens: List[str], importances: List[float], subword_prefix: 
             else:
                 # Start of new word - finalize previous word first
                 if current_word:
-                    clean_word = current_word.lower()
+                    clean_word = clean_token(current_word)
                     if len(clean_word) > 1 and not clean_word.startswith('['):
                         merged_tokens.append(clean_word)
                         merged_importances.append(sum(current_scores) / len(current_scores))
@@ -109,21 +138,20 @@ def merge_subwords(tokens: List[str], importances: List[float], subword_prefix: 
         
         # Finalize last word
         if current_word:
-            clean_word = current_word.lower()
+            clean_word = clean_token(current_word)
             if len(clean_word) > 1 and not clean_word.startswith('['):
                 merged_tokens.append(clean_word)
                 merged_importances.append(sum(current_scores) / len(current_scores))
     else:
         # Fallback: assume already merged tokens, just clean them up
         for tok, score in zip(tokens, importances):
-            # Remove common prefixes and clean
-            clean_token = tok.lstrip('▁').lstrip('##').lower()
-            # Filter out single chars, special tokens, and punctuation-only tokens
-            if (len(clean_token) > 1 and 
-                not clean_token.startswith('[') and 
-                not clean_token.startswith('<') and
-                any(c.isalnum() for c in clean_token)):  # Contains at least one alphanumeric char
-                merged_tokens.append(clean_token)
+            clean_word = clean_token(tok)
+            # Filter out short tokens, special tokens, and punctuation-only tokens
+            if (len(clean_word) > 1 and 
+                not clean_word.startswith('[') and 
+                not clean_word.startswith('<') and
+                any(c.isalpha() for c in clean_word)):  # Must contain at least one letter
+                merged_tokens.append(clean_word)
                 merged_importances.append(score)
     
     return merged_tokens, merged_importances

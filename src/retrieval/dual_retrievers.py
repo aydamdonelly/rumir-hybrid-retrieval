@@ -191,9 +191,16 @@ class DualRetriever(BaseRetriever):
             return []
             
         sorted_tokens = sorted(global_token_scores.items(), key=lambda x: x[1], reverse=True)
-        selected_tokens = [token for token, _ in sorted_tokens[:self.max_tokens]]
         
-        logger.debug(f"Selected {len(selected_tokens)} tokens from {len(results)} documents: {selected_tokens}")
+        # Deduplicate tokens - keep only unique tokens with highest scores
+        seen_tokens = set()
+        selected_tokens = []
+        for token, score in sorted_tokens:
+            if token.lower() not in seen_tokens and len(selected_tokens) < self.max_tokens:
+                seen_tokens.add(token.lower())
+                selected_tokens.append(token)
+        
+        logger.debug(f"Selected {len(selected_tokens)} unique tokens from {len(results)} documents: {selected_tokens}")
         logger.debug(f"All candidate tokens (top 20): {[token for token, _ in sorted_tokens[:20]]}")
         return selected_tokens
     
@@ -419,9 +426,16 @@ class SemanticEnrichedBM25Retriever(BaseRetriever):
             return []
             
         sorted_tokens = sorted(global_token_scores.items(), key=lambda x: x[1], reverse=True)
-        selected_tokens = [token for token, _ in sorted_tokens[:self.max_tokens]]
         
-        logger.debug(f"Selected {len(selected_tokens)} tokens from {len(results)} documents: {selected_tokens}")
+        # Deduplicate tokens - keep only unique tokens with highest scores
+        seen_tokens = set()
+        selected_tokens = []
+        for token, score in sorted_tokens:
+            if token.lower() not in seen_tokens and len(selected_tokens) < self.max_tokens:
+                seen_tokens.add(token.lower())
+                selected_tokens.append(token)
+        
+        logger.debug(f"Selected {len(selected_tokens)} unique tokens from {len(results)} documents: {selected_tokens}")
         logger.debug(f"All candidate tokens (top 20): {[token for token, _ in sorted_tokens[:20]]}")
         return selected_tokens
     
@@ -646,9 +660,16 @@ class SemanticEnrichedRRFRetriever(BaseRetriever):
             return []
             
         sorted_tokens = sorted(global_token_scores.items(), key=lambda x: x[1], reverse=True)
-        selected_tokens = [token for token, _ in sorted_tokens[:self.max_tokens]]
         
-        logger.info(f"Token extraction successful: Selected {len(selected_tokens)} tokens from {len(results)} documents: {selected_tokens}")
+        # Deduplicate tokens - keep only unique tokens with highest scores
+        seen_tokens = set()
+        selected_tokens = []
+        for token, score in sorted_tokens:
+            if token.lower() not in seen_tokens and len(selected_tokens) < self.max_tokens:
+                seen_tokens.add(token.lower())
+                selected_tokens.append(token)
+        
+        logger.info(f"Token extraction successful: Selected {len(selected_tokens)} unique tokens from {len(results)} documents: {selected_tokens}")
         logger.debug(f"All candidate tokens (scores): {sorted_tokens[:20]}")
         return selected_tokens
     
@@ -906,9 +927,16 @@ class SemanticEnrichedScoreFusionRetriever(BaseRetriever):
             return []
             
         sorted_tokens = sorted(global_token_scores.items(), key=lambda x: x[1], reverse=True)
-        selected_tokens = [token for token, _ in sorted_tokens[:self.max_tokens]]
         
-        logger.info(f"Token extraction successful: Selected {len(selected_tokens)} tokens from {len(results)} documents: {selected_tokens}")
+        # Deduplicate tokens - keep only unique tokens with highest scores
+        seen_tokens = set()
+        selected_tokens = []
+        for token, score in sorted_tokens:
+            if token.lower() not in seen_tokens and len(selected_tokens) < self.max_tokens:
+                seen_tokens.add(token.lower())
+                selected_tokens.append(token)
+        
+        logger.info(f"Token extraction successful: Selected {len(selected_tokens)} unique tokens from {len(results)} documents: {selected_tokens}")
         logger.debug(f"All candidate tokens (scores): {sorted_tokens[:20]}")
         return selected_tokens
     

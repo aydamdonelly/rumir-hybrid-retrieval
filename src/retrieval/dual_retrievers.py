@@ -635,8 +635,12 @@ class SemanticEnrichedScoreFusionRetriever(BaseRetriever):
         # Get the appropriate CE score field
         ce_score_field = "minilm_ce_score" if self.use_minilm else "bge_ce_score"
         
-        # Add semantic results (already reranked)
-        for result in semantic_results[:top_k]:
+        # IMPORTANT: Re-score semantic results with the same cross-encoder instance
+        # to ensure they have the same score field as BM25 results
+        semantic_rescored = self.cross_encoder.score_all_results(query, semantic_results[:top_k])
+        
+        # Add semantic results (now with consistent CE scores)
+        for result in semantic_rescored:
             doc_id = result.get('id', result.get('doc_id', ''))
             if doc_id:
                 result['source'] = 'semantic'

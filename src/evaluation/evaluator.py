@@ -18,7 +18,7 @@ from .metrics import IRMetrics
 from .cross_encoders import CrossEncoderEvaluator
 from ..config import RESULTS_DIR, RETRIEVAL_CONFIG, ALL_DATASETS
 from ..utils import save_data, load_data
-from ..retrieval.dual_retrievers import _extract_and_stem_tokens
+from ..retrieval.token_processing import _extract_and_stem_tokens
 
 logger = logging.getLogger(__name__)
 

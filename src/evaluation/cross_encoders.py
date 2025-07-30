@@ -31,18 +31,9 @@ def _normalize_scores(values: List[float]) -> List[float]:
 
 def merge_subwords(tokens: List[str], importances: List[float], subword_prefix: str = "##") -> Tuple[List[str], List[float]]:
     """
-    Merge subword tokens (with their importance scores) back into whole words.
-    Handles different tokenizer types: BERT (##), SentencePiece (▁), and others.
+    Merge subword tokens (with their importance) back into whole words.
+    Handles different tokenizer types: BERT (##), SentencePiece ( ), and others.
     Also cleans up punctuation and ensures consistent formatting.
-    
-    Args:
-        tokens: e.g. ["doc", "##1", "is", "awesom", "##e"] or ["▁doc", "1", "▁is", "awesome"]
-        importances: same length as tokens
-        subword_prefix: the prefix that indicates a subword (default: "##")
-    
-    Returns:
-        merged_tokens: e.g. ["doc1", "is", "awesome"]
-        merged_importances: aggregated/averaged importance
     """
     import re
     import string
@@ -50,19 +41,22 @@ def merge_subwords(tokens: List[str], importances: List[float], subword_prefix: 
     if not tokens or not importances:
         return [], []
     
-    merged_tokens = []
-    merged_importances = []
+    # Common English words that end in 's' (not possessive)
+    WORDS_ENDING_IN_S = {
+        'was', 'his', 'is', 'this', 'its', 'has', 'does', 'yes', 'less', 'plus',
+        'thus', 'perhaps', 'always', 'sometimes', 'things', 'means', 'seems',
+        'others', 'thanks', 'across', 'towards', 'besides', 'unless', 'whereas',
+        'news', 'series', 'species', 'analysis', 'basis', 'crisis', 'emphasis',
+        'hypothesis', 'diagnosis', 'synopsis', 'thesis', 'synthesis', 'process',
+        'press', 'address', 'business', 'witness', 'congress', 'progress',
+        'success', 'access', 'class', 'glass', 'grass', 'mass', 'pass'
+    }
     
-    # Auto-detect tokenizer type based on first few tokens
-    has_sentencepiece = any(token.startswith('▁') for token in tokens[:10])
-    has_bert_subwords = any(token.startswith('##') for token in tokens[:10])
-    
-    def clean_token(token_text: str) -> str:
-        """Clean a token by removing punctuation, fixing encoding, and lowercasing."""
+    def clean_and_validate_token(token_text: str) -> str:
+        """Clean a token and validate it's a real word."""
         if not token_text:
             return ""
         
-        # Fix common unicode/encoding issues first
         cleaned = token_text.strip()
         
         # Handle common unicode encoding problems
@@ -75,188 +69,170 @@ def merge_subwords(tokens: List[str], importances: List[float], subword_prefix: 
             'â\x80\x94': '-',   # em dash
             'â\x80¢': '•',      # bullet point
             'ï\x82°': '°',      # degree symbol
-            'ã¡': 'á',          # á with encoding issue
-            'ã©': 'é',          # é with encoding issue
-            'ã­': 'í',          # í with encoding issue
-            'ã³': 'ó',          # ó with encoding issue
-            'ãº': 'ú',          # ú with encoding issue
-            'ã±': 'ñ',          # ñ with encoding issue
         }
         
         for bad_encoding, good_char in unicode_fixes.items():
             cleaned = cleaned.replace(bad_encoding, good_char)
         
-        # Remove leading/trailing punctuation but preserve internal punctuation
-        # This handles cases like '"romeo' -> 'romeo', 'juliet".' -> 'juliet'
-        original_length = len(cleaned)
+        # Remove leading/trailing punctuation
+        original = cleaned
+        cleaned = cleaned.strip(string.punctuation)
         
-        # Remove leading punctuation (including parentheses, quotes, etc.)
-        while cleaned and cleaned[0] in string.punctuation:
-            cleaned = cleaned[1:]
-        
-        # Remove trailing punctuation  
-        while cleaned and cleaned[-1] in string.punctuation:
-            cleaned = cleaned[:-1]
-        
-        # If we removed everything, it was punctuation-only
+        # If nothing left, it was all punctuation
         if not cleaned:
             return ""
         
-        # Convert to lowercase
-        cleaned = cleaned.lower()
+        # Convert to lowercase for processing
+        cleaned_lower = cleaned.lower()
         
-        # Handle possessive forms: remove 's at the end
-        if cleaned.endswith('s') and len(cleaned) > 2:
-            # Check if it's likely a possessive (ends with 's but the root word makes sense)
-            root = cleaned[:-1]
-            if len(root) > 1 and any(c.isalpha() for c in root):
-                # Be more selective - only remove 's for likely possessives
-                # Common patterns that suggest possessive rather than plural
-                possessive_indicators = [
-                    # Single entity names that don't usually have plurals
-                    'company', 'florida', 'city', 'country', 'state', 'naple',
-                    # Short words where 's likely indicates possessive
-                    lambda w: len(w) <= 4,
-                    # Words ending in 'y' where possessive would be "y's" -> "ys"
-                    lambda w: len(w) > 2 and w[-1] == 'y'
-                ]
-                
-                # Check if any indicator suggests this is possessive
-                should_remove_s = any(
-                    (callable(indicator) and indicator(root)) or 
-                    (isinstance(indicator, str) and root.startswith(indicator))
-                    for indicator in possessive_indicators
-                )
-                
-                if should_remove_s:
-                    cleaned = root
+        # Don't remove 's' if it's part of a common word
+        if cleaned_lower in WORDS_ENDING_IN_S:
+            return cleaned_lower
         
-        # Handle special cases for abbreviations (keep periods in middle)
-        # But remove multiple consecutive punctuation
-        import re
-        cleaned = re.sub(r'[^\w\s.-]', '', cleaned)  # Keep only word chars, spaces, dots, hyphens
-        cleaned = re.sub(r'\.{2,}', '.', cleaned)   # Multiple dots -> single dot
-        cleaned = re.sub(r'-{2,}', '-', cleaned)    # Multiple hyphens -> single hyphen
+        # Only remove 's' if it's clearly possessive
+        # (ends with 's and the root isn't a common word)
+        if cleaned_lower.endswith('s') and len(cleaned_lower) > 2:
+            root = cleaned_lower[:-1]
+            # Check if removing 's' gives us a more common word
+            # But be conservative - only for clear cases
+            if root in ['woman', 'man', 'child', 'person', 'people', 
+                       'country', 'city', 'state', 'company', 'florida',
+                       'california', 'shakespeare', 'jame', 'charle']:
+                cleaned = root
+            else:
+                cleaned = cleaned_lower  # Keep the 's'
+        else:
+            cleaned = cleaned_lower
         
-        # Remove numbers and periods that are mixed with letters
-        # e.g., 'internship.20th' -> 'internship'
-        cleaned = re.sub(r'\.\d+\w*', '', cleaned)  # Remove .20th type suffixes
-        cleaned = re.sub(r'\d+', '', cleaned)       # Remove any remaining numbers
+        # Remove numbers mixed with text (but keep pure numbers for now)
+        cleaned = re.sub(r'\d+', '', cleaned) if any(c.isalpha() for c in cleaned) else cleaned
         
-        # Remove dots and hyphens at start/end after other cleanup
-        cleaned = cleaned.strip('.-')
-        
-        # Additional validation: must contain at least one letter and be longer than 1 char
+        # Final validation
         if len(cleaned) <= 1 or not any(c.isalpha() for c in cleaned):
             return ""
             
         return cleaned
     
-    def split_compound_token(token_text: str) -> List[str]:
-        """Split compound tokens like 'naples-marco' into separate words."""
-        if not token_text or '-' not in token_text:
-            return [token_text] if token_text else []
-        
-        # Split on hyphens and clean each part
-        parts = token_text.split('-')
-        cleaned_parts = []
-        
-        for part in parts:
-            cleaned_part = clean_token(part)
-            if cleaned_part:  # Only add non-empty parts
-                cleaned_parts.append(cleaned_part)
-        
-        return cleaned_parts if cleaned_parts else [token_text]
+    # Detect tokenizer type
+    has_sentencepiece = any(token.startswith(' ') for token in tokens[:min(10, len(tokens))])
+    has_bert_subwords = any(token.startswith('##') for token in tokens[:min(10, len(tokens))])
+    
+    merged_tokens = []
+    merged_importances = []
     
     if has_sentencepiece:
-        # SentencePiece tokenization (used by XLM-R, T5, some BGE models)
-        # ▁ indicates word boundary, no prefix means continuation
+        # SentencePiece tokenization
         current_word = ""
         current_scores = []
         
         for tok, score in zip(tokens, importances):
-            if tok.startswith('▁'):
-                # Start of new word - finalize previous word first
+            if tok.startswith(' '):
+                # New word boundary
                 if current_word:
-                    clean_word = clean_token(current_word)
-                    if len(clean_word) > 1 and not clean_word.startswith('['):
+                    clean_word = clean_and_validate_token(current_word)
+                    if clean_word and not clean_word.startswith('['):
                         merged_tokens.append(clean_word)
                         merged_importances.append(sum(current_scores) / len(current_scores))
                 
-                # Start new word (remove the ▁ prefix)
-                current_word = tok[1:]  # Remove ▁ prefix
+                current_word = tok[1:]  # Remove leading space
                 current_scores = [score]
             else:
-                # Continuation of current word
+                # Continue current word
                 current_word += tok
                 current_scores.append(score)
         
-        # Finalize last word
+        # Don't forget last word
         if current_word:
-            clean_word = clean_token(current_word)
-            if len(clean_word) > 1 and not clean_word.startswith('['):
+            clean_word = clean_and_validate_token(current_word)
+            if clean_word and not clean_word.startswith('['):
                 merged_tokens.append(clean_word)
                 merged_importances.append(sum(current_scores) / len(current_scores))
                 
     elif has_bert_subwords:
-        # BERT-style tokenization (##)
+        # BERT tokenization
         current_word = ""
         current_scores = []
         
         for tok, score in zip(tokens, importances):
             if tok.startswith('##'):
                 # Continuation of current word
-                part = tok[2:]  # Remove ##
-                current_word += part
+                current_word += tok[2:]
                 current_scores.append(score)
             else:
-                # Start of new word - finalize previous word first
+                # New word
                 if current_word:
-                    clean_word = clean_token(current_word)
-                    if len(clean_word) > 1 and not clean_word.startswith('['):
+                    clean_word = clean_and_validate_token(current_word)
+                    if clean_word and not clean_word.startswith('['):
                         merged_tokens.append(clean_word)
                         merged_importances.append(sum(current_scores) / len(current_scores))
                 
-                # Start new word
                 current_word = tok
                 current_scores = [score]
         
-        # Finalize last word
+        # Don't forget last word
         if current_word:
-            clean_word = clean_token(current_word)
-            if len(clean_word) > 1 and not clean_word.startswith('['):
+            clean_word = clean_and_validate_token(current_word)
+            if clean_word and not clean_word.startswith('['):
                 merged_tokens.append(clean_word)
                 merged_importances.append(sum(current_scores) / len(current_scores))
     else:
-        # Fallback: assume already merged tokens, just clean them up
+        # Unknown tokenization - process token by token
         for tok, score in zip(tokens, importances):
-            clean_word = clean_token(tok)
-            # Filter out short tokens, special tokens, and punctuation-only tokens
-            if (len(clean_word) > 1 and 
-                not clean_word.startswith('[') and 
-                not clean_word.startswith('<') and
-                any(c.isalpha() for c in clean_word)):  # Must contain at least one letter
+            clean_word = clean_and_validate_token(tok)
+            if clean_word and not clean_word.startswith('[') and not clean_word.startswith('<'):
                 merged_tokens.append(clean_word)
                 merged_importances.append(score)
     
-    # Final quality check: remove any remaining problematic tokens
+    # Post-processing: detect and split concatenated words
     final_tokens = []
     final_importances = []
     
     for token, importance in zip(merged_tokens, merged_importances):
-        # Split compound tokens first (e.g., 'naples-marco' -> ['naples', 'marco'])
-        compound_parts = split_compound_token(token)
+        # Check for obvious concatenations (repeated words, state+name, etc.)
+        split_tokens = []
         
-        for part in compound_parts:
-            # Additional filters for token quality
-            if (part and  # Not empty
-                len(part) > 1 and  # More than 1 character
-                not part.isdigit() and  # Not just numbers
-                not all(c in string.punctuation for c in part) and  # Not just punctuation
-                any(c.isalpha() for c in part)):  # Contains at least one letter
-                final_tokens.append(part)
-                # Distribute importance equally among split parts
-                final_importances.append(importance / len(compound_parts))
+        # Pattern 1: Repeated word (montanamontana -> montana)
+        half_len = len(token) // 2
+        if len(token) >= 4 and token[:half_len] == token[half_len:]:
+            split_tokens = [token[:half_len]]
+        
+        # Pattern 2: Known concatenations (stateidaho -> state, idaho)
+        # This is harder - would need a dictionary approach
+        # For now, just split on camelCase boundaries
+        elif re.search(r'[a-z][A-Z]', token):
+            # Split on lowercase-uppercase boundary
+            parts = re.split(r'(?<=[a-z])(?=[A-Z])', token)
+            split_tokens = [p.lower() for p in parts if p]
+        
+        # Pattern 3: Check if token contains common word boundaries
+        # Look for compound words without separators
+        elif len(token) > 10:  # Long tokens might be concatenated
+            # Try to find word boundaries (this is a heuristic)
+            # Check if it starts with a common prefix
+            for prefix in ['state', 'canadian', 'american', 'british', 'french', 
+                          'german', 'italian', 'spanish', 'chinese', 'japanese']:
+                if token.startswith(prefix) and len(token) > len(prefix) + 3:
+                    rest = token[len(prefix):]
+                    if rest and rest[0].isalpha():
+                        split_tokens = [prefix, rest]
+                        break
+        
+        # Pattern 4: Split hyphenated words
+        if not split_tokens and '-' in token:
+            split_tokens = [part for part in token.split('-') if part]
+        
+        # Use split tokens or original
+        if split_tokens:
+            for part in split_tokens:
+                clean_part = clean_and_validate_token(part)
+                if clean_part and len(clean_part) > 1:
+                    final_tokens.append(clean_part)
+                    final_importances.append(importance / len(split_tokens))
+        else:
+            # No splitting needed
+            if token and len(token) > 1:
+                final_tokens.append(token)
+                final_importances.append(importance)
     
     return final_tokens, final_importances
 

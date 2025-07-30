@@ -647,14 +647,13 @@ class SemanticEnrichedScoreFusionRetriever(BaseRetriever):
             doc_id = result.get('id', result.get('doc_id', ''))
             if doc_id:
                 if doc_id in all_results:
-                    # Keep the higher CE score or use semantic if CE scores are equal
-                    existing_score = all_results[doc_id].get(ce_score_field, -float('inf'))
-                    new_score = result.get(ce_score_field, -float('inf'))
+                    # If the new BM25 result is better, update the score and source
+                    # but keep the original semantic result dictionary
                     if new_score > existing_score:
-                        result['source'] = 'bm25_better'
-                        all_results[doc_id] = result
+                        all_results[doc_id]['source'] = 'both_bm25_better'
+                        all_results[doc_id][ce_score_field] = new_score
                     else:
-                        all_results[doc_id]['source'] = 'semantic_better'
+                        all_results[doc_id]['source'] = 'both_semantic_better'
                 else:
                     result['source'] = 'bm25_only'
                     all_results[doc_id] = result

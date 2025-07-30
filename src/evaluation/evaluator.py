@@ -18,6 +18,7 @@ from .metrics import IRMetrics
 from .cross_encoders import CrossEncoderEvaluator
 from ..config import RESULTS_DIR, RETRIEVAL_CONFIG, ALL_DATASETS
 from ..utils import save_data, load_data
+from ..retrieval.dual_retrievers import _extract_and_stem_tokens
 
 logger = logging.getLogger(__name__)
 
@@ -711,64 +712,23 @@ class RUMIREvaluator:
                     enhancement_stats["failed_enhancements"] += 1
                     continue
                 
-                # Extract tokens from multiple top results (multi-document approach)
-                global_token_scores = {}  # token -> aggregated weighted importance score
-                valid_results_found = False
+                # Use the new helper to extract, clean, and stem tokens
+                important_tokens = _extract_and_stem_tokens(
+                    query=original_query,
+                    results=query_results,
+                    cross_encoder=self.cross_encoder_evaluator,
+                    max_docs=self.token_extraction_docs,
+                    max_tokens=self.tokens_to_add,
+                    use_minilm=self.use_minilm,
+                    use_bge=self.use_bge
+                )
                 
-                # Extract tokens from top-N documents with rank weighting
-                for rank, result in enumerate(query_results[:self.token_extraction_docs], 1):
-                    if "minilm_token_importance" not in result:
-                        continue
-                    
-                    token_data = result["minilm_token_importance"]
-                    tokens_text = token_data.get("tokens_text", [])
-                    importances_text = token_data.get("importances_text", [])
-                    
-                    if not tokens_text or not importances_text:
-                        continue
-                    
-                    valid_results_found = True
-                    
-                    # Inverse rank weighting: higher rank gets higher weight
-                    doc_weight = 1.0 / rank  # rank 1 gets weight 1.0, rank 2 gets 0.5, etc.
-                    
-                    # Aggregate token scores across documents
-                    for token, importance in zip(tokens_text, importances_text):
-                        # Apply basic filtering first
-                        if (len(token) > 1 and  # Skip single characters
-                            not token.startswith('[') and  # Skip special tokens
-                            token.lower() not in original_query.lower() and  # Skip tokens already in query
-                            importance > 0.1):  # Importance threshold
-                            
-                            weighted_score = importance * doc_weight
-                            if token in global_token_scores:
-                                global_token_scores[token] += weighted_score
-                            else:
-                                global_token_scores[token] = weighted_score
-                
-                if not valid_results_found or not global_token_scores:
-                    enhanced_queries[query_id] = original_query
-                    enhancement_stats["failed_enhancements"] += 1
-                    continue
-                
-                # Sort tokens by aggregated weighted importance
-                sorted_tokens = sorted(global_token_scores.items(), key=lambda x: x[1], reverse=True)
-                
-                # Select top N unique tokens
-                top_tokens = []
-                seen_tokens = set()
-                for token, score in sorted_tokens:
-                    if (len(top_tokens) < self.tokens_to_add and
-                        token not in seen_tokens):
-                        top_tokens.append(token)
-                        seen_tokens.add(token)
-                
-                if top_tokens:
+                if important_tokens:
                     # Create enhanced query by adding the important tokens
-                    enhanced_query = f"{original_query} {' '.join(top_tokens)}"
+                    enhanced_query = f"{original_query} {' '.join(important_tokens)}"
                     enhanced_queries[query_id] = enhanced_query
                     enhancement_stats["successful_enhancements"] += 1
-                    total_tokens_added += len(top_tokens)
+                    total_tokens_added += len(important_tokens)
                     
                     # Store example for reporting (limit to first 5)
                     if len(enhancement_stats["enhancement_examples"]) < 5:
@@ -776,8 +736,7 @@ class RUMIREvaluator:
                             "query_id": query_id,
                             "original_query": original_query,
                             "enhanced_query": enhanced_query,
-                            "added_tokens": top_tokens,
-                            "token_scores": [global_token_scores[token] for token in top_tokens],
+                            "added_tokens": important_tokens,
                             "docs_used": min(len(query_results), self.token_extraction_docs)
                         })
                 else:

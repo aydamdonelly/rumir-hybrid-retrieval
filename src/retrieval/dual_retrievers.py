@@ -6,6 +6,7 @@ New retrievers that select top i tokens from j documents and perform retrieval.
 import logging
 from typing import List, Dict, Any, Optional, Set
 import numpy as np
+from nltk.stem.snowball import SnowballStemmer
 
 from .base import BaseRetriever
 from .basic_bm25_retriever import BM25Retriever
@@ -60,6 +61,97 @@ STOPWORDS = {
 }
 
 
+def _extract_and_stem_tokens(
+    query: str, 
+    results: List[Dict[str, Any]], 
+    cross_encoder: Any,
+    max_docs: int, 
+    max_tokens: int,
+    use_minilm: bool,
+    use_bge: bool
+) -> List[str]:
+    """
+    Extracts, cleans, stems, and deduplicates important tokens from results.
+    """
+    if not results:
+        return []
+    
+    # Initialize stemmer
+    stemmer = SnowballStemmer("english")
+    
+    global_token_scores = {}
+    
+    for rank, result in enumerate(results[:max_docs], 1):
+        try:
+            text = result.get('text', '')
+            if not text:
+                continue
+                
+            # Get token importance using the chosen cross-encoder
+            encoder = None
+            if use_minilm and cross_encoder.minilm_encoder:
+                encoder = cross_encoder.minilm_encoder
+            elif use_bge and cross_encoder.bge_encoder:
+                encoder = cross_encoder.bge_encoder
+            
+            if not encoder:
+                logger.warning(f"No encoder available for token extraction")
+                continue
+                
+            token_data = encoder.compute_token_importances_for_passage(
+                query=query,
+                passage=text
+            )
+            
+            if not token_data or 'tokens_text' not in token_data:
+                logger.warning(f"Token extraction failed or returned empty data")
+                continue
+                
+            tokens_text = token_data.get('tokens_text', [])
+            importances_text = token_data.get('importances_text', [])
+            
+            if not tokens_text or not importances_text:
+                continue
+            
+            doc_weight = 1.0 / rank
+            
+            for token, importance in zip(tokens_text, importances_text):
+                # Filter tokens
+                if (len(token) > 1 and
+                    token.lower() not in query.lower() and
+                    token.lower() not in STOPWORDS and
+                    importance > 0.1):
+                    
+                    stemmed_token = stemmer.stem(token)
+                    
+                    if len(stemmed_token) > 1:
+                        weighted_score = importance * doc_weight
+                        if stemmed_token in global_token_scores:
+                            global_token_scores[stemmed_token] += weighted_score
+                        else:
+                            global_token_scores[stemmed_token] = weighted_score
+                        
+        except Exception as e:
+            logger.warning(f"Failed to extract tokens from result {rank}: {e}")
+            continue
+    
+    if not global_token_scores:
+        return []
+        
+    sorted_tokens = sorted(global_token_scores.items(), key=lambda x: x[1], reverse=True)
+    
+    # Deduplicate and select top tokens
+    selected_tokens = []
+    seen_tokens = set()
+    for token, score in sorted_tokens:
+        if token not in seen_tokens and len(selected_tokens) < max_tokens:
+            selected_tokens.append(token)
+            seen_tokens.add(token)
+    
+    logger.info(f"Token extraction successful: Selected {len(selected_tokens)} unique stemmed tokens: {selected_tokens}")
+    return selected_tokens
+
+
 class DualRetriever(BaseRetriever):
     """
     Base class for dual retrievers that extract top tokens from documents.
@@ -105,105 +197,18 @@ class DualRetriever(BaseRetriever):
         
     def _extract_top_tokens_from_results(self, query: str, results: List[Dict[str, Any]]) -> List[str]:
         """
-        Extract top important tokens from the results using cross-encoder attention.
-        
-        Args:
-            query: Original query
-            results: List of retrieval results
-            
-        Returns:
-            List of important tokens
+        Extracts, cleans, stems, and deduplicates important tokens from results.
         """
-        if not results:
-            return []
-            
-        # Extract tokens from top-N documents
-        global_token_scores = {}
+        return _extract_and_stem_tokens(
+            query=query,
+            results=results,
+            cross_encoder=self.cross_encoder,
+            max_docs=self.max_docs,
+            max_tokens=self.max_tokens,
+            use_minilm=self.use_minilm,
+            use_bge=self.use_bge
+        )
         
-        for rank, result in enumerate(results[:self.max_docs], 1):
-            try:
-                # Score query-document pair with cross-encoder to get token importance
-                text = result.get('text', '')
-                if not text:
-                    continue
-                    
-                # Get token importance using the chosen cross-encoder
-                encoder = None
-                if self.use_minilm and self.cross_encoder.minilm_encoder:
-                    encoder = self.cross_encoder.minilm_encoder
-                    logger.debug(f"Using MiniLM encoder for token extraction")
-                elif self.use_bge and self.cross_encoder.bge_encoder:
-                    encoder = self.cross_encoder.bge_encoder
-                    logger.debug(f"Using BGE encoder for token extraction")
-                
-                if not encoder:
-                    logger.warning(f"No encoder available! use_minilm={self.use_minilm}, use_bge={self.use_bge}, minilm_encoder={self.cross_encoder.minilm_encoder}, bge_encoder={self.cross_encoder.bge_encoder}")
-                    continue
-                    
-                token_data = encoder.compute_token_importances_for_passage(
-                    query=query,
-                    passage=text
-                )
-                
-                if not token_data or 'tokens_text' not in token_data:
-                    logger.warning(f"Token extraction failed or returned empty data: {token_data}")
-                    continue
-                    
-                tokens_text = token_data.get('tokens_text', [])
-                importances_text = token_data.get('importances_text', [])
-                
-                logger.debug(f"Raw tokens extracted: {len(tokens_text)} tokens, importances: {len(importances_text)}")
-                
-                if not tokens_text or not importances_text:
-                    logger.warning(f"Empty tokens or importances: tokens={len(tokens_text)}, importances={len(importances_text)}")
-                    continue
-                
-                # Inverse rank weighting: higher rank gets higher weight
-                doc_weight = 1.0 / rank
-                
-                # Aggregate token scores across documents
-                tokens_before_filter = len(tokens_text)
-                tokens_after_filter = 0
-                for token, importance in zip(tokens_text, importances_text):
-                    # Token is already cleaned and lowercased by merge_subwords
-                    # Filter tokens
-                    if (len(token) > 1 and  # Skip single characters
-                        not token.startswith('[') and  # Skip special tokens
-                        token.lower() not in query.lower() and  # Skip tokens already in query
-                        token.lower() not in STOPWORDS and  # Skip stopwords
-                        importance > 0.1):  # Importance threshold
-                        
-                        weighted_score = importance * doc_weight
-                        if token in global_token_scores:
-                            global_token_scores[token] += weighted_score
-                        else:
-                            global_token_scores[token] = weighted_score
-                        tokens_after_filter += 1
-                
-                logger.debug(f"Document {rank}: {tokens_before_filter} tokens -> {tokens_after_filter} after filtering")
-                            
-            except Exception as e:
-                logger.warning(f"Failed to extract tokens from result {rank}: {e}")
-                continue
-        
-        # Sort tokens by aggregated score and select top tokens
-        if not global_token_scores:
-            return []
-            
-        sorted_tokens = sorted(global_token_scores.items(), key=lambda x: x[1], reverse=True)
-        
-        # Deduplicate tokens - keep only unique tokens with highest scores
-        seen_tokens = set()
-        selected_tokens = []
-        for token, score in sorted_tokens:
-            if token.lower() not in seen_tokens and len(selected_tokens) < self.max_tokens:
-                seen_tokens.add(token.lower())
-                selected_tokens.append(token)
-        
-        logger.debug(f"Selected {len(selected_tokens)} unique tokens from {len(results)} documents: {selected_tokens}")
-        logger.debug(f"All candidate tokens (top 20): {[token for token, _ in sorted_tokens[:20]]}")
-        return selected_tokens
-    
     def search(self, query: str, top_k: int = 10, **kwargs) -> List[Dict[str, Any]]:
         """
         Perform dual retrieval: extract tokens from initial results and re-search.
@@ -346,98 +351,17 @@ class SemanticEnrichedBM25Retriever(BaseRetriever):
     
     def _extract_top_tokens_from_results(self, query: str, results: List[Dict[str, Any]]) -> List[str]:
         """
-        Extract top important tokens from the results using cross-encoder attention.
-        Same logic as DualRetriever.
+        Extracts, cleans, stems, and deduplicates important tokens from results.
         """
-        if not results:
-            return []
-            
-        # Extract tokens from top-N documents
-        global_token_scores = {}
-        
-        for rank, result in enumerate(results[:self.max_docs], 1):
-            try:
-                # Score query-document pair with cross-encoder to get token importance
-                text = result.get('text', '')
-                if not text:
-                    continue
-                    
-                # Get token importance using the chosen cross-encoder
-                encoder = None
-                if self.use_minilm and self.cross_encoder.minilm_encoder:
-                    encoder = self.cross_encoder.minilm_encoder
-                    logger.debug(f"Using MiniLM encoder for token extraction")
-                elif self.use_bge and self.cross_encoder.bge_encoder:
-                    encoder = self.cross_encoder.bge_encoder
-                    logger.debug(f"Using BGE encoder for token extraction")
-                
-                if not encoder:
-                    logger.warning(f"No encoder available! use_minilm={self.use_minilm}, use_bge={self.use_bge}, minilm_encoder={self.cross_encoder.minilm_encoder}, bge_encoder={self.cross_encoder.bge_encoder}")
-                    continue
-                    
-                token_data = encoder.compute_token_importances_for_passage(
-                    query=query,
-                    passage=text
-                )
-                
-                if not token_data or 'tokens_text' not in token_data:
-                    logger.warning(f"Token extraction failed or returned empty data: {token_data}")
-                    continue
-                    
-                tokens_text = token_data.get('tokens_text', [])
-                importances_text = token_data.get('importances_text', [])
-                
-                logger.debug(f"Raw tokens extracted: {len(tokens_text)} tokens, importances: {len(importances_text)}")
-                
-                if not tokens_text or not importances_text:
-                    logger.warning(f"Empty tokens or importances: tokens={len(tokens_text)}, importances={len(importances_text)}")
-                    continue
-                
-                # Inverse rank weighting: higher rank gets higher weight
-                doc_weight = 1.0 / rank
-                
-                # Aggregate token scores across documents
-                tokens_before_filter = len(tokens_text)
-                tokens_after_filter = 0
-                for token, importance in zip(tokens_text, importances_text):
-                    # Token is already cleaned and lowercased by merge_subwords
-                    # Filter tokens
-                    if (len(token) > 1 and  # Skip single characters
-                        not token.startswith('[') and  # Skip special tokens
-                        token.lower() not in query.lower() and  # Skip tokens already in query
-                        token.lower() not in STOPWORDS and  # Skip stopwords
-                        importance > 0.1):  # Importance threshold
-                        
-                        weighted_score = importance * doc_weight
-                        if token in global_token_scores:
-                            global_token_scores[token] += weighted_score
-                        else:
-                            global_token_scores[token] = weighted_score
-                        tokens_after_filter += 1
-                
-                logger.debug(f"Document {rank}: {tokens_before_filter} tokens -> {tokens_after_filter} after filtering")
-                            
-            except Exception as e:
-                logger.warning(f"Failed to extract tokens from result {rank}: {e}")
-                continue
-        
-        # Sort tokens by aggregated score and select top tokens
-        if not global_token_scores:
-            return []
-            
-        sorted_tokens = sorted(global_token_scores.items(), key=lambda x: x[1], reverse=True)
-        
-        # Deduplicate tokens - keep only unique tokens with highest scores
-        seen_tokens = set()
-        selected_tokens = []
-        for token, score in sorted_tokens:
-            if token.lower() not in seen_tokens and len(selected_tokens) < self.max_tokens:
-                seen_tokens.add(token.lower())
-                selected_tokens.append(token)
-        
-        logger.debug(f"Selected {len(selected_tokens)} unique tokens from {len(results)} documents: {selected_tokens}")
-        logger.debug(f"All candidate tokens (top 20): {[token for token, _ in sorted_tokens[:20]]}")
-        return selected_tokens
+        return _extract_and_stem_tokens(
+            query=query,
+            results=results,
+            cross_encoder=self.cross_encoder,
+            max_docs=self.max_docs,
+            max_tokens=self.max_tokens,
+            use_minilm=self.use_minilm,
+            use_bge=self.use_bge
+        )
     
     def _calculate_overlap(self, set1: List[Dict[str, Any]], set2: List[Dict[str, Any]]) -> Dict[str, Any]:
         """Calculate overlap between two result sets."""
@@ -583,95 +507,18 @@ class SemanticEnrichedRRFRetriever(BaseRetriever):
         }
     
     def _extract_top_tokens_from_results(self, query: str, results: List[Dict[str, Any]]) -> List[str]:
-        """Extract top important tokens from the results using cross-encoder attention."""
-        if not results:
-            return []
-            
-        global_token_scores = {}
-        
-        for rank, result in enumerate(results[:self.max_docs], 1):
-            try:
-                text = result.get('text', '')
-                if not text:
-                    continue
-                    
-                # Get token importance using the chosen cross-encoder
-                encoder = None
-                if self.use_minilm and self.cross_encoder.minilm_encoder:
-                    encoder = self.cross_encoder.minilm_encoder
-                    logger.debug(f"Using MiniLM encoder for token extraction")
-                elif self.use_bge and self.cross_encoder.bge_encoder:
-                    encoder = self.cross_encoder.bge_encoder
-                    logger.debug(f"Using BGE encoder for token extraction")
-                
-                if not encoder:
-                    logger.warning(f"No encoder available! use_minilm={self.use_minilm}, use_bge={self.use_bge}, minilm_encoder={self.cross_encoder.minilm_encoder}, bge_encoder={self.cross_encoder.bge_encoder}")
-                    continue
-                    
-                token_data = encoder.compute_token_importances_for_passage(
-                    query=query,
-                    passage=text
-                )
-                
-                if not token_data or 'tokens_text' not in token_data:
-                    logger.warning(f"Token extraction failed or returned empty data: {token_data}")
-                    continue
-                    
-                tokens_text = token_data.get('tokens_text', [])
-                importances_text = token_data.get('importances_text', [])
-                
-                logger.debug(f"Raw tokens extracted: {len(tokens_text)} tokens, importances: {len(importances_text)}")
-                
-                if not tokens_text or not importances_text:
-                    logger.warning(f"Empty tokens or importances: tokens={len(tokens_text)}, importances={len(importances_text)}")
-                    continue
-                
-                # Inverse rank weighting: higher rank gets higher weight
-                doc_weight = 1.0 / rank
-                
-                # Aggregate token scores across documents
-                tokens_before_filter = len(tokens_text)
-                tokens_after_filter = 0
-                for token, importance in zip(tokens_text, importances_text):
-                    # Token is already cleaned and lowercased by merge_subwords
-                    # Filter tokens
-                    if (len(token) > 1 and  # Skip single characters
-                        not token.startswith('[') and  # Skip special tokens
-                        token.lower() not in query.lower() and  # Skip tokens already in query
-                        token.lower() not in STOPWORDS and  # Skip stopwords
-                        importance > 0.1):  # Importance threshold
-                        
-                        weighted_score = importance * doc_weight
-                        if token in global_token_scores:
-                            global_token_scores[token] += weighted_score
-                        else:
-                            global_token_scores[token] = weighted_score
-                        tokens_after_filter += 1
-                
-                logger.debug(f"Document {rank}: {tokens_before_filter} tokens -> {tokens_after_filter} after filtering")
-                            
-            except Exception as e:
-                logger.warning(f"Failed to extract tokens from result {rank}: {e}")
-                continue
-        
-        # Sort tokens by aggregated score and select top tokens
-        if not global_token_scores:
-            logger.warning(f"No tokens survived filtering! Checked {len(results)} documents.")
-            return []
-            
-        sorted_tokens = sorted(global_token_scores.items(), key=lambda x: x[1], reverse=True)
-        
-        # Deduplicate tokens - keep only unique tokens with highest scores
-        seen_tokens = set()
-        selected_tokens = []
-        for token, score in sorted_tokens:
-            if token.lower() not in seen_tokens and len(selected_tokens) < self.max_tokens:
-                seen_tokens.add(token.lower())
-                selected_tokens.append(token)
-        
-        logger.info(f"Token extraction successful: Selected {len(selected_tokens)} unique tokens from {len(results)} documents: {selected_tokens}")
-        logger.debug(f"All candidate tokens (scores): {sorted_tokens[:20]}")
-        return selected_tokens
+        """
+        Extracts, cleans, stems, and deduplicates important tokens from results.
+        """
+        return _extract_and_stem_tokens(
+            query=query,
+            results=results,
+            cross_encoder=self.cross_encoder,
+            max_docs=self.max_docs,
+            max_tokens=self.max_tokens,
+            use_minilm=self.use_minilm,
+            use_bge=self.use_bge
+        )
     
     def _calculate_overlap(self, set1: List[Dict[str, Any]], set2: List[Dict[str, Any]]) -> Dict[str, Any]:
         """Calculate overlap between two result sets."""
@@ -850,95 +697,18 @@ class SemanticEnrichedScoreFusionRetriever(BaseRetriever):
         }
     
     def _extract_top_tokens_from_results(self, query: str, results: List[Dict[str, Any]]) -> List[str]:
-        """Extract top important tokens from the results using cross-encoder attention."""
-        if not results:
-            return []
-            
-        global_token_scores = {}
-        
-        for rank, result in enumerate(results[:self.max_docs], 1):
-            try:
-                text = result.get('text', '')
-                if not text:
-                    continue
-                    
-                # Get token importance using the chosen cross-encoder
-                encoder = None
-                if self.use_minilm and self.cross_encoder.minilm_encoder:
-                    encoder = self.cross_encoder.minilm_encoder
-                    logger.debug(f"Using MiniLM encoder for token extraction")
-                elif self.use_bge and self.cross_encoder.bge_encoder:
-                    encoder = self.cross_encoder.bge_encoder
-                    logger.debug(f"Using BGE encoder for token extraction")
-                
-                if not encoder:
-                    logger.warning(f"No encoder available! use_minilm={self.use_minilm}, use_bge={self.use_bge}, minilm_encoder={self.cross_encoder.minilm_encoder}, bge_encoder={self.cross_encoder.bge_encoder}")
-                    continue
-                    
-                token_data = encoder.compute_token_importances_for_passage(
-                    query=query,
-                    passage=text
-                )
-                
-                if not token_data or 'tokens_text' not in token_data:
-                    logger.warning(f"Token extraction failed or returned empty data: {token_data}")
-                    continue
-                    
-                tokens_text = token_data.get('tokens_text', [])
-                importances_text = token_data.get('importances_text', [])
-                
-                logger.debug(f"Raw tokens extracted: {len(tokens_text)} tokens, importances: {len(importances_text)}")
-                
-                if not tokens_text or not importances_text:
-                    logger.warning(f"Empty tokens or importances: tokens={len(tokens_text)}, importances={len(importances_text)}")
-                    continue
-                
-                # Inverse rank weighting: higher rank gets higher weight
-                doc_weight = 1.0 / rank
-                
-                # Aggregate token scores across documents
-                tokens_before_filter = len(tokens_text)
-                tokens_after_filter = 0
-                for token, importance in zip(tokens_text, importances_text):
-                    # Token is already cleaned and lowercased by merge_subwords
-                    # Filter tokens
-                    if (len(token) > 1 and  # Skip single characters
-                        not token.startswith('[') and  # Skip special tokens
-                        token.lower() not in query.lower() and  # Skip tokens already in query
-                        token.lower() not in STOPWORDS and  # Skip stopwords
-                        importance > 0.1):  # Importance threshold
-                        
-                        weighted_score = importance * doc_weight
-                        if token in global_token_scores:
-                            global_token_scores[token] += weighted_score
-                        else:
-                            global_token_scores[token] = weighted_score
-                        tokens_after_filter += 1
-                
-                logger.debug(f"Document {rank}: {tokens_before_filter} tokens -> {tokens_after_filter} after filtering")
-                            
-            except Exception as e:
-                logger.warning(f"Failed to extract tokens from result {rank}: {e}")
-                continue
-        
-        # Sort tokens by aggregated score and select top tokens
-        if not global_token_scores:
-            logger.warning(f"No tokens survived filtering! Checked {len(results)} documents.")
-            return []
-            
-        sorted_tokens = sorted(global_token_scores.items(), key=lambda x: x[1], reverse=True)
-        
-        # Deduplicate tokens - keep only unique tokens with highest scores
-        seen_tokens = set()
-        selected_tokens = []
-        for token, score in sorted_tokens:
-            if token.lower() not in seen_tokens and len(selected_tokens) < self.max_tokens:
-                seen_tokens.add(token.lower())
-                selected_tokens.append(token)
-        
-        logger.info(f"Token extraction successful: Selected {len(selected_tokens)} unique tokens from {len(results)} documents: {selected_tokens}")
-        logger.debug(f"All candidate tokens (scores): {sorted_tokens[:20]}")
-        return selected_tokens
+        """
+        Extracts, cleans, stems, and deduplicates important tokens from results.
+        """
+        return _extract_and_stem_tokens(
+            query=query,
+            results=results,
+            cross_encoder=self.cross_encoder,
+            max_docs=self.max_docs,
+            max_tokens=self.max_tokens,
+            use_minilm=self.use_minilm,
+            use_bge=self.use_bge
+        )
     
     def _calculate_overlap(self, set1: List[Dict[str, Any]], set2: List[Dict[str, Any]]) -> Dict[str, Any]:
         """Calculate overlap between two result sets."""

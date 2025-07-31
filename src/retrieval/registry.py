@@ -1,8 +1,3 @@
-"""
-Retriever Registry System
-Makes it easy to add and manage retrieval methods.
-"""
-
 import logging
 from typing import Dict, Type, List, Any, Callable
 from .base import BaseRetriever
@@ -11,9 +6,6 @@ logger = logging.getLogger(__name__)
 
 
 class RetrieverRegistry:
-    """
-    Registry for retrieval methods. Makes it easy to add new retrievers.
-    """
     
     def __init__(self):
         self._retrievers: Dict[str, Dict[str, Any]] = {}
@@ -48,17 +40,7 @@ class RetrieverRegistry:
         logger.info(f"Registered retriever: {name} ({category})")
     
     def get_retriever(self, name: str, dataset_name: str, **kwargs) -> BaseRetriever:
-        """
-        Get an instance of a registered retriever.
-        
-        Args:
-            name: Name of the retriever
-            dataset_name: Dataset to initialize for
-            **kwargs: Additional arguments for retriever
-            
-        Returns:
-            Initialized retriever instance
-        """
+
         if name not in self._retrievers:
             raise ValueError(f"Retriever '{name}' not registered. Available: {list(self._retrievers.keys())}")
             
@@ -72,15 +54,7 @@ class RetrieverRegistry:
             raise
     
     def list_retrievers(self, category: str = None) -> List[Dict[str, Any]]:
-        """
-        List all registered retrievers.
-        
-        Args:
-            category: Optional category filter
-            
-        Returns:
-            List of retriever information
-        """
+
         retrievers = []
         for name, info in self._retrievers.items():
             if category is None or info["category"] == category:
@@ -93,20 +67,10 @@ class RetrieverRegistry:
         return retrievers
     
     def get_categories(self) -> List[str]:
-        """Get all available categories."""
         return list(set(info["category"] for info in self._retrievers.values()))
     
     def check_dependencies(self, name: str, dataset_name: str) -> Dict[str, bool]:
-        """
-        Check if dependencies are available for a retriever.
-        
-        Args:
-            name: Retriever name
-            dataset_name: Dataset name
-            
-        Returns:
-            Dict mapping dependency to availability status
-        """
+
         if name not in self._retrievers:
             raise ValueError(f"Retriever '{name}' not registered")
             
@@ -272,14 +236,11 @@ def register_retriever(name: str,
 
 # Register default retrievers
 def register_default_retrievers():
-    """Register the default retrieval methods."""
     from .basic_bm25_retriever import BM25Retriever
     from .semantic_retriever import SemanticRetriever
     from .fusion_retriever import RRFRetriever
-    from .weighted_fusion_retriever import WeightedFusionRetriever
     from .reranked_retriever import RerankedRetriever, BM25RerankedRetriever
     from .ce_score_fusion_retriever import CEScoreFusionRetriever
-    from .configurable_rrf_ce_retriever import ConfigurableRRFCERetriever
     from .consensus_retriever import ConsensusRetriever
     
     retriever_registry.register(
@@ -402,31 +363,6 @@ def register_default_retrievers():
         dependencies=["bm25_index", "vector_index"]
     )
     
-    # Configurable RRF with Cross-Encoder Reranking
-    retriever_registry.register(
-        name="configurable_rrf_ce",
-        retriever_class=lambda dataset_name, **kwargs: ConfigurableRRFCERetriever(
-            dataset_name, 
-            bm25_candidates=kwargs.get("bm25_candidates", 500),
-            semantic_candidates=kwargs.get("semantic_candidates", 500),
-            final_k=kwargs.get("final_k", 100),
-            **{k: v for k, v in kwargs.items() if k not in ["bm25_candidates", "semantic_candidates", "final_k"]}
-        ),
-        description="Configurable RRF (500+500 candidates) + Cross-Encoder reranking (top-100)",
-        category="neural",
-        dependencies=["bm25_index", "vector_index"]
-    )
-    
-    # Register weighted fusion variants with min-max normalization  
-    retriever_registry.register(
-        name="weighted_fusion_balanced",
-        retriever_class=lambda dataset_name, **kwargs: WeightedFusionRetriever(
-            dataset_name, config_name="balanced", **kwargs
-        ),
-        description="Weighted fusion (0.5/0.5) with min-max normalization",
-        category="hybrid",
-        dependencies=["bm25_index", "vector_index"]
-    )
     
     
     # Cross-Encoder Fusion Methods
@@ -456,5 +392,4 @@ def register_default_retrievers():
     logger.info("Registered default retrievers with cross-encoder, hybrid methods, and consensus retriever")
 
 
-# Initialize default retrievers
 register_default_retrievers() 

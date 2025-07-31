@@ -1,8 +1,3 @@
-"""
-Semantic Retriever
-Dense vector search using IBM Granite embeddings and FAISS FlatL2 index.
-"""
-
 import logging
 from typing import List, Dict, Any, Optional, Tuple, ClassVar
 import numpy as np
@@ -16,26 +11,13 @@ logger = logging.getLogger(__name__)
 
 
 class SemanticRetriever(BaseRetriever):
-    """
-    Semantic retriever using dense embeddings and LanceDB vector search.
-    Uses class-level caching to share indices across instances.
-    """
     
-    # Class-level cache for sharing indices across instances
     _index_cache: ClassVar[Dict[str, Tuple[Any, List[Dict], Dict]]] = {}
     
     def __init__(self, 
                  dataset_name: str,
                  index_type: str = None,
                  **kwargs):
-        """
-        Initialize semantic retriever.
-        
-        Args:
-            dataset_name: Name of the dataset
-            index_type: Type of index to use ("LanceDB" - this is the only supported type)
-            **kwargs: Additional configuration
-        """
         super().__init__(dataset_name, **kwargs)
         
         # Only LanceDB is supported now
@@ -73,7 +55,6 @@ class SemanticRetriever(BaseRetriever):
     
     @classmethod
     def clear_cache(cls):
-        """Clear the class-level index cache to free memory."""
         cls._index_cache.clear()
         logger.info("Cleared SemanticRetriever index cache")
     
@@ -82,23 +63,12 @@ class SemanticRetriever(BaseRetriever):
                query: str, 
                top_k: int = None,
                **kwargs) -> List[Dict[str, Any]]:
-        """
-        Search using semantic similarity.
-        
-        Args:
-            query: Search query
-            top_k: Number of results (default from config)
-            **kwargs: Additional parameters
-            
-        Returns:
-            List of search results
-        """
         if top_k is None:
             top_k = RETRIEVAL_CONFIG["semantic_top_k"]
             
         try:
             # Embed the query
-            query_embedding = self.embedder.embed_texts([query], show_progress=False)
+            query_embedding = self.embedder.embed_texts([query])
             
             # LanceDB search returns list of dicts with _distance
             # Pass nprobe if configured for IVFPQ-like behavior
@@ -119,7 +89,7 @@ class SemanticRetriever(BaseRetriever):
 
                 results.append(
                     {
-                        "chunk_id": rec["chunk_id"],
+                        "chunk_id": rec.get("chunk_id", f"{rec['doc_id']}_0"),
                         "doc_id": rec["doc_id"],
                         "text": rec.get("text", ""),
                         "score": similarity_score,
@@ -146,17 +116,7 @@ class SemanticRetriever(BaseRetriever):
                     queries: List[str], 
                     top_k: int = None,
                     **kwargs) -> List[List[Dict[str, Any]]]:
-        """
-        Optimized batch search for multiple queries.
-        
-        Args:
-            queries: List of query strings
-            top_k: Number of results per query
-            **kwargs: Additional parameters
-            
-        Returns:
-            List of result lists, one per query
-        """
+
         if top_k is None:
             top_k = RETRIEVAL_CONFIG["semantic_top_k"]
             
@@ -177,29 +137,11 @@ class SemanticRetriever(BaseRetriever):
     
     
     def get_query_embedding(self, query: str) -> np.ndarray:
-        """
-        Get embedding for a query (useful for analysis).
-        
-        Args:
-            query: Query string
-            
-        Returns:
-            Query embedding vector
-        """
-        return self.embedder.embed_texts([query], show_progress=False)[0]
+        return self.embedder.embed_texts([query])[0]
     
     def compute_similarity(self, query: str, text: str) -> float:
-        """
-        Compute direct similarity between query and text.
-        
-        Args:
-            query: Query string
-            text: Text to compare
-            
-        Returns:
-            Similarity score
-        """
-        embeddings = self.embedder.embed_texts([query, text], show_progress=False)
+
+        embeddings = self.embedder.embed_texts([query, text])
         query_emb, text_emb = embeddings[0], embeddings[1]
         
         # Cosine similarity (embeddings are L2 normalized)
@@ -207,12 +149,7 @@ class SemanticRetriever(BaseRetriever):
         return float(similarity)
     
     def get_retriever_info(self) -> Dict[str, Any]:
-        """
-        Get information about this semantic retriever.
-        
-        Returns:
-            Retriever metadata
-        """
+
         try:
             index_info = self.vector_indexer.get_table_info(self.dataset_name)
         except:

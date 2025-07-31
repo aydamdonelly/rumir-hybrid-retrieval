@@ -1,16 +1,3 @@
-#!/usr/bin/env python3
-"""
-Examine Q->A pairs in BEIR datasets to verify annotation interpretation.
-
-This script loads each dataset and shows 5 example query-document pairs
-to verify that the qrels annotations actually represent meaningful Q->A relationships.
-
-Usage:
-    python scripts/examine_qrels.py
-    python scripts/examine_qrels.py --dataset fiqa
-    python scripts/examine_qrels.py --num-examples 10
-"""
-
 import argparse
 import sys
 from pathlib import Path
@@ -25,13 +12,6 @@ from src.utils import setup_logging, load_data
 
 
 def examine_dataset_qrels(dataset_name: str, num_examples: int = 5):
-    """
-    Examine Q->A pairs for a specific dataset.
-    
-    Args:
-        dataset_name: Name of the dataset to examine
-        num_examples: Number of examples to show
-    """
     print(f"\n{'='*80}")
     print(f"EXAMINING DATASET: {dataset_name.upper()}")
     print(f"{'='*80}")

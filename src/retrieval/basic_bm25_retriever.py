@@ -161,7 +161,7 @@ class BM25Retriever(BaseRetriever):
         
         for result in raw_results:
             standardized = {
-                "chunk_id": result["chunk_id"],
+                "chunk_id": result.get("chunk_id", f"{result['doc_id']}_0"),
                 "doc_id": result["doc_id"],
                 "text": result["text"],
                 "score": result.get("_score", 0.0),  # LanceDB FTS score

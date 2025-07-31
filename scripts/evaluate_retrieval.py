@@ -1,121 +1,9 @@
-#!/usr/bin/env python3
-"""
-Comprehensive Retrieval Evaluation Script for RUMIR Project
-
-Evaluates retrieval methods with standard IR metrics and cross-encoder scoring.
-Supports multi-dataset evaluation and modular retriever system.
-Generates research-quality evaluation reports with detailed analysis.
-
-Available Retrievers:
-    Core Methods:
-    - bm25: Enhanced BM25 with stemming and stopword removal
-    - semantic: Dense retrieval with IBM Granite embeddings (default index type)
-    - semantic_flatl2: Dense retrieval with IBM Granite embeddings (FlatL2 exact search)
-    - semantic_ivfpq: Dense retrieval with IBM Granite embeddings (IVFPQ approximate search)
-    
-    Hybrid Methods:
-    - rrf: Reciprocal Rank Fusion (combines BM25 + semantic)
-    - weighted_fusion_balanced: 0.5/0.5 weights with min-max normalization
-    - weighted_fusion_bm25_heavy: 0.7/0.3 weights (favors BM25) with min-max normalization
-    - weighted_fusion_semantic_heavy: 0.3/0.7 weights (favors semantic) with min-max normalization
-    
-    Cross-Encoder Reranking Methods:
-    - bm25_reranked: BM25 results reranked by cross-encoder (retrieves 2*k before reranking)
-    - semantic_reranked: Semantic results reranked by cross-encoder
-    - rrf_reranked: RRF results reranked by cross-encoder
-    
-    Cross-Encoder Fusion Methods:
-    - ce_score_fusion: Take highest CE scores from BM25 + semantic (100/100)
-    - ce_score_fusion_bm25_heavy: Take highest CE scores (1000 BM25 / 100 semantic)
-    - ce_score_fusion_semantic_heavy: Take highest CE scores (100 BM25 / 1000 semantic)
-    
-    Advanced RRF + Cross-Encoder Methods:
-    - rrf_after_reranking: CE rerank both, then apply RRF (100/100)
-    - rrf_after_reranking_bm25_heavy: CE rerank both, then RRF (1000 BM25 / 100 semantic)
-    - rrf_after_reranking_semantic_heavy: CE rerank both, then RRF (100 BM25 / 1000 semantic)
-    
-    Dual Token-Based Methods:
-    - dual_bm25: BM25 retrieval with token extraction and re-search
-    - dual_semantic_ivfpq: Semantic IVFPQ retrieval with token extraction and re-search
-    - dual_bm25_reranked: BM25 reranked retrieval with token extraction and re-search
-    - dual_semantic_ivfpq_reranked: Semantic IVFPQ reranked retrieval with token extraction and re-search
-    - semantic_enriched_bm25: Sequential semantic->token extraction->BM25 search
-    - semantic_enriched_rrf: Semantic reranked->token extraction->BM25->RRF fusion
-    - semantic_enriched_score_fusion: Semantic reranked->token extraction->BM25 reranked->CE score fusion
-
-Vector Index Types:
-    - FlatL2: FAISS exact search, suitable for smaller datasets
-    - IVFPQ: FAISS approximate search (inverted file + PQ) for large scale
-    - LanceDB: LanceDB ANN index (cosine), shared backend with BM25 tables
-    
-Dual Evaluation Mode (--show-tokens):
-    When --show-tokens is enabled, reranked methods (bm25_reranked, semantic_reranked, etc.) 
-    are evaluated twice for each query:
-    
-    1. Original Query Evaluation: Standard retrieval with the original query
-    2. Token-Enhanced Evaluation: Extracts important tokens (with importance > 0.1) from cross-encoder 
-       attention analysis of multiple top results (rank-weighted aggregation) and adds them to the query
-    
-    The system then compares metrics between original and enhanced queries, showing:
-    - Original metrics
-    - Enhanced metrics  
-    - Delta (Δ) metrics (Enhanced - Original)
-    - Percentage improvements/degradations
-    - Query enhancement statistics (success rate, tokens added, examples)
-    
-    This helps analyze whether query expansion using cross-encoder token importance 
-    can improve retrieval performance.
-
-Default Behavior:
-    - Semantic methods: Use default index type from config (can specify semantic_flatl2/semantic_ivfpq explicitly)
-    - Cross-encoder methods: Use MiniLM by default (can specify --minilm or --bge flags)
-    - Can override with --faiss-index-type to force specific index type for all FAISS-based methods
-
-Usage:
-    # Single dataset evaluation with all methods (semantic runs with both FlatL2 and IVFPQ)
-    python scripts/evaluate_retrieval.py --datasets trec-covid --max-queries 100
-
-    # Multi-dataset evaluation
-    python scripts/evaluate_retrieval.py --datasets trec-covid scidocs fiqa --max-queries 50
-
-    # Specific retrievers only  
-    python scripts/evaluate_retrieval.py --datasets trec-covid --retrievers bm25 semantic_ivfpq rrf ce_score_fusion
-    
-    # Dual token-based retrievers with custom parameters
-    python scripts/evaluate_retrieval.py --datasets trec-covid --retrievers dual_bm25 dual_semantic_ivfpq --dual-max-tokens 7 --dual-max-docs 5
-    
-    # Semantic enriched retrievers with token expansion parameters
-    python scripts/evaluate_retrieval.py --datasets trec-covid --retrievers semantic_enriched_rrf semantic_enriched_score_fusion semantic_enriched_bm25 --tokens-to-add 3 --token-extraction-docs 5 --bge
-
-    # Cross-encoder methods with MiniLM
-    python scripts/evaluate_retrieval.py --datasets trec-covid --max-queries 50 --minilm
-    
-    # Cross-encoder methods with BGE
-    python scripts/evaluate_retrieval.py --datasets trec-covid --max-queries 50 --bge
-
-    # Single query comparison
-    python scripts/evaluate_retrieval.py --datasets trec-covid --query "covid vaccine effectiveness" --compare-only
-    
-    # Dual evaluation with token-enhanced queries (compares original vs enhanced)
-    python scripts/evaluate_retrieval.py --datasets scidocs --retrievers bm25_reranked semantic_reranked --max-queries 10 --show-tokens --minilm --tokens-to-add 15 --token-extraction-docs 5
-    
-    # Dual evaluation with BGE cross-encoder
-    python scripts/evaluate_retrieval.py --datasets scidocs --retrievers bm25_reranked semantic_reranked --max-queries 10 --show-tokens --bge --tokens-to-add 15 --token-extraction-docs 5
-    
-    # Force all methods to use specific index type
-    python scripts/evaluate_retrieval.py --datasets scifact --max-queries 50 --index-type LanceDB
-    
-    # Example with top-k 100 and metrics at k=20
-    python scripts/evaluate_retrieval.py --datasets scifact --max-queries 50 --top-k 100 --k-values 20
-"""
-
 import argparse
 import sys
 import os
 from pathlib import Path
 from typing import Dict, List, Any
 
-# Add project root to path
 project_root = Path(__file__).parent.parent
 sys.path.insert(0, str(project_root))
 
@@ -124,8 +12,6 @@ from src.evaluation import RUMIREvaluator
 from src.retrieval import retriever_registry
 from src.utils import setup_logging
 
-# Manually register reranked retrievers to ensure they are available to the script
-# This bypasses any potential import caching or environment issues.
 from src.retrieval import (
     RerankedRetriever,
     BM25RerankedRetriever,
@@ -134,7 +20,6 @@ from src.retrieval import (
     RRFRetriever,
 )
 
-# Import new dual retrievers
 from src.retrieval.dual_retrievers import (
     DualBM25Retriever,
     DualSemanticIVFPQRetriever,
@@ -247,13 +132,6 @@ if "semantic_enriched_score_fusion" not in retriever_registry._retrievers:
         category="hybrid",
         dependencies=["bm25_index", "vector_index"],
     )
-    
-# Cross-encoder selection flags
-# Use --minilm or --bge to select the cross-encoder model
-
-
-
-
 
 def main():
     parser = argparse.ArgumentParser(description="Comprehensive RUMIR retrieval evaluation")

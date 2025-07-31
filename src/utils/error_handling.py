@@ -1,8 +1,3 @@
-"""
-Structured Error Handling System
-Provides categorized exceptions, error recovery mechanisms, and consistent error reporting.
-"""
-
 import logging
 import traceback
 from typing import Dict, List, Any, Optional, Callable, Union

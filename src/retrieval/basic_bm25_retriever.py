@@ -1,8 +1,3 @@
-"""
-BM25 Retriever
-Enhanced BM25 search using LanceDB/Tantivy with stemming and stopword removal.
-"""
-
 import logging
 import re
 from typing import List, Dict, Any, Optional

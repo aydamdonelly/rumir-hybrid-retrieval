@@ -1,8 +1,3 @@
-"""
-Cross-Encoder Score Fusion Retriever
-Takes the highest cross-encoder scores from BM25 and semantic results.
-"""
-
 import logging
 from typing import List, Dict, Any, Optional
 from collections import OrderedDict

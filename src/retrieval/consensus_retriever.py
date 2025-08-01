@@ -1,9 +1,3 @@
-"""
-Consensus Retriever
-Combines BM25 and Semantic retrieval by prioritizing overlapping chunks (consensus set)
-and filling the rest with highest cross-encoder scores.
-"""
-
 import logging
 from typing import List, Dict, Any, Set, Optional
 from .base import BaseRetriever

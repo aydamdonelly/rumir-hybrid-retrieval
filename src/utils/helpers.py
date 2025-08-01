@@ -1,7 +1,3 @@
-"""
-Utility functions for the RUMIR project.
-"""
-
 import logging
 import pickle
 import json

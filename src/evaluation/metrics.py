@@ -1,9 +1,3 @@
-"""
-Information Retrieval Metrics
-Implements standard IR evaluation metrics: MRR, NDCG, Precision, Recall
-Supports dual recall calculation for chunked documents.
-"""
-
 import logging
 import numpy as np
 from typing import Dict, List, Set, Any, Optional

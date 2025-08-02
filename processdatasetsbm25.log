@@ -1,0 +1,128 @@
+Building indices for dataset(s): msmarco, hotpotqa, fever, climate-fever, nq
+BM25 (Enhanced): True
+LanceDB Vector: False
+Note: Using conditional chunking (only when >512 tokens)
+============================================================
+
+🔄 PROCESSING DATASET: MSMARCO
+============================================================
+
+📂 Loading processed data...
+✅ Loaded 8841823 documents
+
+🔍 Building BM25 index (enhanced analyzer)...
+2025-08-02 04:58:13,099 - src.indexing.bm25_indexer - INFO - BM25Indexer initialized: /tmp/rumir_lancedb
+2025-08-02 04:58:13,099 - src.indexing.bm25_indexer - INFO - Using enhanced analyzer with stemming and stopword removal
+2025-08-02 04:58:13,099 - src.indexing.bm25_indexer - INFO - Building BM25 index: msmarco_bm25
+2025-08-02 04:58:38,716 - src.utils.retry_utils - INFO - Successfully dropped table drop_table(msmarco_bm25) on attempt 1/5
+[2025-08-02T04:58:54Z WARN  lance::dataset] No existing dataset at /tmp/rumir_lancedb/msmarco_bm25.lance, it will be created
+2025-08-02 04:58:57,503 - src.utils.retry_utils - INFO - Successfully created table create_table(msmarco_bm25) on attempt 1/5
+2025-08-02 05:00:46,658 - src.indexing.bm25_indexer - INFO - Created enhanced FTS index with stemming and stopword removal
+2025-08-02 05:00:46,658 - src.indexing.bm25_indexer - INFO - Built BM25 index: msmarco_bm25 with 8841823 chunks
+✅ Built BM25 index: msmarco_bm25 (157.29s)
+
+✅ Completed msmarco: 1 indices built
+
+🔄 PROCESSING DATASET: HOTPOTQA
+============================================================
+
+📂 Loading processed data...
+✅ Loaded 5233329 documents
+
+🔍 Building BM25 index (enhanced analyzer)...
+2025-08-02 05:01:07,262 - src.indexing.bm25_indexer - INFO - BM25Indexer initialized: /tmp/rumir_lancedb
+2025-08-02 05:01:07,263 - src.indexing.bm25_indexer - INFO - Using enhanced analyzer with stemming and stopword removal
+2025-08-02 05:01:07,264 - src.indexing.bm25_indexer - INFO - Building BM25 index: hotpotqa_bm25
+2025-08-02 05:01:25,524 - src.utils.retry_utils - INFO - Successfully dropped table drop_table(hotpotqa_bm25) on attempt 1/5
+[2025-08-02T05:01:34Z WARN  lance::dataset] No existing dataset at /tmp/rumir_lancedb/hotpotqa_bm25.lance, it will be created
+2025-08-02 05:01:36,412 - src.utils.retry_utils - INFO - Successfully created table create_table(hotpotqa_bm25) on attempt 1/5
+2025-08-02 05:02:49,381 - src.indexing.bm25_indexer - INFO - Created enhanced FTS index with stemming and stopword removal
+2025-08-02 05:02:49,381 - src.indexing.bm25_indexer - INFO - Built BM25 index: hotpotqa_bm25 with 5233329 chunks
+✅ Built BM25 index: hotpotqa_bm25 (104.83s)
+
+✅ Completed hotpotqa: 1 indices built
+
+🔄 PROCESSING DATASET: FEVER
+============================================================
+
+📂 Loading processed data...
+✅ Loaded 5416568 documents
+
+🔍 Building BM25 index (enhanced analyzer)...
+2025-08-02 05:03:13,636 - src.indexing.bm25_indexer - INFO - BM25Indexer initialized: /tmp/rumir_lancedb
+2025-08-02 05:03:13,637 - src.indexing.bm25_indexer - INFO - Using enhanced analyzer with stemming and stopword removal
+2025-08-02 05:03:13,637 - src.indexing.bm25_indexer - INFO - Building BM25 index: fever_bm25
+2025-08-02 05:03:31,540 - src.utils.retry_utils - INFO - Successfully dropped table drop_table(fever_bm25) on attempt 1/5
+[2025-08-02T05:03:43Z WARN  lance::dataset] No existing dataset at /tmp/rumir_lancedb/fever_bm25.lance, it will be created
+2025-08-02 05:03:45,597 - src.utils.retry_utils - INFO - Successfully created table create_table(fever_bm25) on attempt 1/5
+2025-08-02 05:05:01,280 - src.indexing.bm25_indexer - INFO - Created enhanced FTS index with stemming and stopword removal
+2025-08-02 05:05:01,280 - src.indexing.bm25_indexer - INFO - Built BM25 index: fever_bm25 with 5416568 chunks
+✅ Built BM25 index: fever_bm25 (110.73s)
+
+✅ Completed fever: 1 indices built
+
+🔄 PROCESSING DATASET: CLIMATE-FEVER
+============================================================
+
+📂 Loading processed data...
+✅ Loaded 5416593 documents
+
+🔍 Building BM25 index (enhanced analyzer)...
+2025-08-02 05:05:18,714 - src.indexing.bm25_indexer - INFO - BM25Indexer initialized: /tmp/rumir_lancedb
+2025-08-02 05:05:18,716 - src.indexing.bm25_indexer - INFO - Using enhanced analyzer with stemming and stopword removal
+2025-08-02 05:05:18,716 - src.indexing.bm25_indexer - INFO - Building BM25 index: climate-fever_bm25
+2025-08-02 05:05:34,668 - src.utils.retry_utils - INFO - Successfully dropped table drop_table(climate-fever_bm25) on attempt 1/5
+[2025-08-02T05:05:46Z WARN  lance::dataset] No existing dataset at /tmp/rumir_lancedb/climate-fever_bm25.lance, it will be created
+2025-08-02 05:05:48,629 - src.utils.retry_utils - INFO - Successfully created table create_table(climate-fever_bm25) on attempt 1/5
+2025-08-02 05:07:07,243 - src.indexing.bm25_indexer - INFO - Created enhanced FTS index with stemming and stopword removal
+2025-08-02 05:07:07,243 - src.indexing.bm25_indexer - INFO - Built BM25 index: climate-fever_bm25 with 5416593 chunks
+✅ Built BM25 index: climate-fever_bm25 (111.78s)
+
+✅ Completed climate-fever: 1 indices built
+
+🔄 PROCESSING DATASET: NQ
+============================================================
+
+📂 Loading processed data...
+✅ Loaded 2681468 documents
+
+🔍 Building BM25 index (enhanced analyzer)...
+2025-08-02 05:07:19,534 - src.indexing.bm25_indexer - INFO - BM25Indexer initialized: /tmp/rumir_lancedb
+2025-08-02 05:07:19,536 - src.indexing.bm25_indexer - INFO - Using enhanced analyzer with stemming and stopword removal
+2025-08-02 05:07:19,536 - src.indexing.bm25_indexer - INFO - Building BM25 index: nq_bm25
+2025-08-02 05:07:36,101 - src.utils.retry_utils - INFO - Successfully created table create_table(nq_bm25) on attempt 1/5
+2025-08-02 05:08:12,216 - src.indexing.bm25_indexer - INFO - Created enhanced FTS index with stemming and stopword removal
+2025-08-02 05:08:12,216 - src.indexing.bm25_indexer - INFO - Built BM25 index: nq_bm25 with 2681468 chunks
+✅ Built BM25 index: nq_bm25 (53.99s)
+
+✅ Completed nq: 1 indices built
+
+================================================================================
+INDEX BUILDING COMPLETE
+================================================================================
+Processed datasets: 5
+Successful: 5
+Failed: 0
+
+✅ Successfully built indices:
+
+  📁 msmarco:
+    - bm25: msmarco_bm25
+
+  📁 hotpotqa:
+    - bm25: hotpotqa_bm25
+
+  📁 fever:
+    - bm25: fever_bm25
+
+  📁 climate-fever:
+    - bm25: climate-fever_bm25
+
+  📁 nq:
+    - bm25: nq_bm25
+
+🧪 Testing indices (using msmarco)...
+2025-08-02 05:08:13,522 - src.indexing.bm25_indexer - INFO - BM25Indexer initialized: /tmp/rumir_lancedb
+2025-08-02 05:08:13,522 - src.indexing.bm25_indexer - INFO - Using enhanced analyzer with stemming and stopword removal
+2025-08-02 05:08:13,542 - src.indexing.bm25_indexer - INFO - BM25 search returned 3 results for: covid vaccine effectiveness
+✅ BM25 test: 3 results

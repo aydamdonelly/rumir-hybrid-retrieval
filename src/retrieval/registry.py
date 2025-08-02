@@ -242,6 +242,8 @@ def register_default_retrievers():
     from .reranked_retriever import RerankedRetriever, BM25RerankedRetriever
     from .ce_score_fusion_retriever import CEScoreFusionRetriever
     from .consensus_retriever import ConsensusRetriever
+    from .dual_retrievers import SemanticEnrichedBM25Retriever, SemanticEnrichedRRFRetriever, SemanticEnrichedScoreFusionRetriever
+    from .enriched_retrievers import ConcatEnrichedRetriever, SemanticEnrichedQueryScoreFusionRetriever
     
     retriever_registry.register(
         name="bm25",
@@ -389,7 +391,59 @@ def register_default_retrievers():
         dependencies=["bm25_index", "vector_index"]
     )
     
-    logger.info("Registered default retrievers with cross-encoder, hybrid methods, and consensus retriever")
+    # Semantic Enriched Methods  
+    retriever_registry.register(
+        name="semantic_enriched_bm25",
+        retriever_class=lambda dataset_name, **kwargs: SemanticEnrichedBM25Retriever(
+            dataset_name, **kwargs
+        ),
+        description="Semantic-enriched BM25: Extract tokens from semantic results, append to BM25 query",
+        category="hybrid",
+        dependencies=["bm25_index", "vector_index"]
+    )
+    
+    retriever_registry.register(
+        name="semantic_enriched_rrf",
+        retriever_class=lambda dataset_name, **kwargs: SemanticEnrichedRRFRetriever(
+            dataset_name, **kwargs
+        ),
+        description="Semantic-enriched RRF: Extract tokens from semantic, append to BM25, then RRF",
+        category="hybrid", 
+        dependencies=["bm25_index", "vector_index"]
+    )
+    
+    retriever_registry.register(
+        name="semantic_enriched_score_fusion",
+        retriever_class=lambda dataset_name, **kwargs: SemanticEnrichedScoreFusionRetriever(
+            dataset_name, **kwargs
+        ),
+        description="Semantic-enriched score fusion: Extract tokens, enhance BM25, score fusion with original query",
+        category="neural",
+        dependencies=["bm25_index", "vector_index"]
+    )
+    
+    # New Enriched Methods
+    retriever_registry.register(
+        name="concat_enriched",
+        retriever_class=lambda dataset_name, **kwargs: ConcatEnrichedRetriever(
+            dataset_name, **kwargs
+        ),
+        description="Concat enriched: 50 semantic_enriched_bm25 + 50 semantic_ivfpq with deduplication",
+        category="hybrid",
+        dependencies=["bm25_index", "vector_index"]
+    )
+    
+    retriever_registry.register(
+        name="semantic_enriched_query_score_fusion", 
+        retriever_class=lambda dataset_name, **kwargs: SemanticEnrichedQueryScoreFusionRetriever(
+            dataset_name, **kwargs
+        ),
+        description="Semantic-enriched query score fusion: Like score fusion but cross-encoder uses enhanced query",
+        category="neural",
+        dependencies=["bm25_index", "vector_index"]
+    )
+    
+    logger.info("Registered default retrievers with cross-encoder, hybrid methods, consensus retriever, and enriched methods")
 
 
 register_default_retrievers() 

@@ -19,7 +19,7 @@ RETRIEVER="semantic_enriched_score_fusion"
 # Common parameters
 TOP_K=100
 K_VALUES="10 100"
-MAX_QUERIES=50
+MAX_QUERIES=500
 
 echo "Starting grid search for semantic_enriched_score_fusion..."
 echo "Dataset: $DATASET"

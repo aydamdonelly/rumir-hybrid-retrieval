@@ -7,7 +7,7 @@
 mkdir -p topk20_logs
 
 # Define datasets
-DATASETS=("HotpotQA" "MS_MARCO" "FEVER" "Climate-FEVER" "NQ" "FiQA" "TREC-Covid")
+DATASETS=("HotpotQA" "MSMARCO" "FEVER" "Climate-FEVER" "NQ" "FiQA" "TREC-Covid")
 
 # Define retrievers - including all existing plus new ones
 RETRIEVERS="bm25 bm25_reranked semantic_ivfpq semantic_reranked rrf semantic_enriched_rrf ce_score_fusion semantic_enriched_score_fusion semantic_enriched_bm25 concat_enriched semantic_enriched_query_score_fusion"
@@ -17,7 +17,7 @@ TOP_K=20
 K_VALUES="10 20"  # Changed to 10 and 20 for more realistic RAG evaluation
 TOKEN_EXTRACTION_DOCS=10
 TOKENS_TO_ADD=10
-MAX_QUERIES=50
+MAX_QUERIES=500
 
 echo "Starting top-k 20 evaluation runs for all datasets..."
 echo "This simulates more realistic RAG scenarios where ~20 chunks are retrieved"

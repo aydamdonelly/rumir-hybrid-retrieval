@@ -7,7 +7,7 @@
 mkdir -p logs
 
 # Define datasets
-DATASETS=("HotpotQA" "MS_MARCO" "FEVER" "Climate-FEVER" "NQ" "FiQA" "TREC-Covid")
+DATASETS=("HotpotQA" "MSMARCO" "FEVER" "Climate-FEVER" "NQ" "FiQA" "TREC-Covid")
 
 # Define retrievers - including all existing plus new ones
 RETRIEVERS="bm25 bm25_reranked semantic_ivfpq semantic_reranked rrf semantic_enriched_rrf ce_score_fusion semantic_enriched_score_fusion semantic_enriched_bm25 concat_enriched semantic_enriched_query_score_fusion"
@@ -17,7 +17,7 @@ TOP_K=100
 K_VALUES="10 100"
 TOKEN_EXTRACTION_DOCS=10
 TOKENS_TO_ADD=10
-MAX_QUERIES=50
+MAX_QUERIES=500
 
 echo "Starting evaluation runs for all datasets..."
 echo "Datasets: ${DATASETS[@]}"

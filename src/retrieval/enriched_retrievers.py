@@ -41,13 +41,14 @@ class ConcatEnrichedRetriever(BaseRetriever):
         self.use_minilm = use_minilm
         self.use_bge = use_bge
         
-        # Initialize semantic enriched BM25 retriever
+        # Initialize semantic enriched BM25 retriever (disable overlap analysis to avoid confusion)
         self.semantic_enriched_bm25 = SemanticEnrichedBM25Retriever(
             dataset_name=dataset_name,
             tokens_to_add=tokens_to_add,
             token_extraction_docs=token_extraction_docs,
             use_minilm=use_minilm,
             use_bge=use_bge,
+            more_overlap=False,  # Disable internal overlap analysis
             **kwargs
         )
         
@@ -154,6 +155,23 @@ class ConcatEnrichedRetriever(BaseRetriever):
         
         return combined_results
     
+    def _calculate_overlap(self, set1: List[Dict[str, Any]], set2: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """Calculate overlap between two result sets."""
+        ids1 = {result.get('id', result.get('doc_id', '')) for result in set1}
+        ids2 = {result.get('id', result.get('doc_id', '')) for result in set2}
+        
+        overlap_count = len(ids1 & ids2)
+        total_unique = len(ids1 | ids2)
+        
+        return {
+            "overlap_count": overlap_count,
+            "set1_count": len(ids1),
+            "set2_count": len(ids2),
+            "total_unique": total_unique,
+            "overlap_percentage": (overlap_count / max(len(ids1), len(ids2))) * 100 if max(len(ids1), len(ids2)) > 0 else 0,
+            "jaccard_index": overlap_count / total_unique if total_unique > 0 else 0
+        }
+    
     def search(self, query: str, top_k: int = 10, **kwargs) -> List[Dict[str, Any]]:
         """
         Perform concat enriched retrieval.
@@ -196,12 +214,22 @@ class ConcatEnrichedRetriever(BaseRetriever):
                 result['concat_enriched'] = True
                 result['final_rank'] = i + 1
                 
+            # Calculate overlap between the two source result sets (before deduplication)
+            overlap_info = self._calculate_overlap(semantic_enriched_results[:50], semantic_ivfpq_results[:50])
+            
             # Log statistics
             source_counts = {"semantic_enriched_bm25": 0, "semantic_ivfpq_reranked": 0}
             for result in final_results:
                 source = result.get('source', 'unknown')
                 if source in source_counts:
                     source_counts[source] += 1
+            
+            print(f"\n=== CONCAT ENRICHED ANALYSIS ===")
+            print(f"Query: {query}")
+            print(f"Semantic enriched BM25 (top 50) vs Semantic IVFPQ reranked (top 50): {overlap_info['overlap_count']}/50 ({overlap_info['overlap_percentage']:.1f}%)")
+            print(f"Final result sources - Semantic enriched BM25: {source_counts['semantic_enriched_bm25']}, Semantic IVFPQ reranked: {source_counts['semantic_ivfpq_reranked']}")
+            print(f"Total unique results returned: {len(final_results)} (requested: {top_k})")
+            print(f"================================\n")
             
             logger.debug(f"Concat enriched results - Semantic enriched BM25: {source_counts['semantic_enriched_bm25']}, "
                         f"Semantic IVFPQ reranked: {source_counts['semantic_ivfpq_reranked']}")

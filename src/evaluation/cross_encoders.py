@@ -1,6 +1,7 @@
 import logging
 import time
 import torch
+import requests
 from typing import List, Dict, Any, Optional, Tuple
 from transformers import AutoTokenizer, AutoModelForSequenceClassification
 import numpy as np
@@ -807,23 +808,129 @@ class BGECrossEncoder:
         return scored_results
 
 
+class NVIDIACrossEncoder:
+    def __init__(self, api_key: str):
+        self.api_key = api_key
+        self.invoke_url = "https://ai.api.nvidia.com/v1/retrieval/nvidia/llama-3_2-nv-rerankqa-1b-v2/reranking"
+        self.headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Accept": "application/json",
+        }
+        self.session = requests.Session()
+        
+        self.timing_stats = {
+            "total_time": 0.0,
+            "total_passages": 0,
+            "batch_times": []
+        }
+        
+        logger.info("NVIDIA Cross-Encoder initialized")
+    
+    def score_passages(self, query: str, passages: List[str], batch_size: int = 100) -> List[float]:
+        if not passages:
+            return []
+        
+        query_start_time = time.time()
+        scores = []
+        
+        for i, passage in enumerate(passages):
+            batch_start_time = time.time()
+            
+            payload = {
+                "model": "nvidia/llama-3.2-nv-rerankqa-1b-v2",
+                "query": {"text": query},
+                "passages": [{"text": passage}]
+            }
+            
+            try:
+                response = self.session.post(self.invoke_url, headers=self.headers, json=payload)
+                response.raise_for_status()
+                response_body = response.json()
+                
+                if "rankings" in response_body and len(response_body["rankings"]) > 0:
+                    score = response_body["rankings"][0].get("logit", 0.0)
+                    scores.append(score)
+                else:
+                    scores.append(0.0)
+                    
+            except Exception as e:
+                logger.error(f"NVIDIA API error for passage {i}: {e}")
+                scores.append(0.0)
+            
+            batch_time = time.time() - batch_start_time
+            self.timing_stats["batch_times"].append({
+                "batch_size": 1,
+                "time": batch_time,
+                "time_per_passage": batch_time
+            })
+            
+            time.sleep(1.0)
+        
+        query_total_time = time.time() - query_start_time
+        self.timing_stats["total_time"] += query_total_time
+        self.timing_stats["total_passages"] += len(passages)
+        
+        return scores
+    
+    def get_timing_stats(self) -> Dict[str, Any]:
+        if self.timing_stats["total_passages"] == 0:
+            return {"avg_time_per_100_passages": 0.0, "total_queries": 0}
+        
+        avg_time_per_passage = self.timing_stats["total_time"] / self.timing_stats["total_passages"]
+        avg_time_per_100 = avg_time_per_passage * 100
+        
+        return {
+            "avg_time_per_100_passages": avg_time_per_100,
+            "total_time": self.timing_stats["total_time"],
+            "total_passages": self.timing_stats["total_passages"],
+            "avg_time_per_passage": avg_time_per_passage
+        }
+    
+    def reset_timing_stats(self):
+        self.timing_stats = {
+            "total_time": 0.0,
+            "total_passages": 0,
+            "batch_times": []
+        }
+    
+    def score_query_results(self, query: str, results: List[Dict[str, Any]], include_token_importances: bool = False) -> List[Dict[str, Any]]:
+        if not results:
+            return results
+        
+        passages = [result["text"] for result in results]
+        scores = self.score_passages(query, passages)
+        
+        scored_results = []
+        for result, score in zip(results, scores):
+            scored_result = result.copy()
+            scored_result["nvidia_ce_score"] = score
+            scored_results.append(scored_result)
+        
+        return scored_results
+
+
 class CrossEncoderEvaluator:   
     def __init__(self, use_minilm: bool = True, use_bge: bool = False, 
                  nvidia_api_key: str = None, use_nvidia: bool = False, **kwargs):
 
         self.use_minilm = use_minilm
         self.use_bge = use_bge
+        self.use_nvidia = use_nvidia
         
         self.minilm_encoder = None
         self.bge_encoder = None
+        self.nvidia_encoder = None
         
         if self.use_minilm:
             self.minilm_encoder = MiniLMCrossEncoder()
             
         if self.use_bge:
             self.bge_encoder = BGECrossEncoder()
+            
+        if self.use_nvidia and nvidia_api_key:
+            self.nvidia_encoder = NVIDIACrossEncoder(nvidia_api_key)
         
-        logger.info(f"CrossEncoderEvaluator initialized: MiniLM={self.use_minilm}, BGE={self.use_bge}")
+        logger.info(f"CrossEncoderEvaluator initialized: MiniLM={self.use_minilm}, BGE={self.use_bge}, NVIDIA={self.use_nvidia}")
     
     def score_all_results(self, 
                          query: str, 
@@ -853,6 +960,15 @@ class CrossEncoderEvaluator:
             except Exception as e:
                 logger.error(f"BGE scoring failed: {e}")
         
+        if self.use_nvidia and self.nvidia_encoder:
+            try:
+                scored_results = self.nvidia_encoder.score_query_results(
+                    query, scored_results, include_token_importances=include_token_importances
+                )
+                logger.debug(f"Added NVIDIA cross-encoder scores for {len(scored_results)} results")
+            except Exception as e:
+                logger.error(f"NVIDIA scoring failed: {e}")
+        
         return scored_results
     
     def get_timing_stats(self) -> Dict[str, Any]:
@@ -864,6 +980,9 @@ class CrossEncoderEvaluator:
         if self.use_bge and self.bge_encoder:
             timing_stats["bge"] = self.bge_encoder.get_timing_stats()
         
+        if self.use_nvidia and self.nvidia_encoder:
+            timing_stats["nvidia"] = self.nvidia_encoder.get_timing_stats()
+        
         return timing_stats
     
     def reset_timing_stats(self):
@@ -872,6 +991,9 @@ class CrossEncoderEvaluator:
         
         if self.use_bge and self.bge_encoder:
             self.bge_encoder.reset_timing_stats()
+        
+        if self.use_nvidia and self.nvidia_encoder:
+            self.nvidia_encoder.reset_timing_stats()
     
     def compute_separate_scores(self, results: Dict[str, List[Dict[str, Any]]]) -> Dict[str, Any]:
         score_stats = {

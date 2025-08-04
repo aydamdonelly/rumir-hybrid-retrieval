@@ -7,8 +7,8 @@
 mkdir -p grid_search_logs
 
 # Define parameter ranges
-TOKENS_TO_ADD_VALUES=(10 30 50)
-TOKEN_EXTRACTION_DOCS_VALUES=(5 10 15)
+TOKENS_TO_ADD_VALUES=(5 10 30 50)
+TOKEN_EXTRACTION_DOCS_VALUES=(5 10 15 20)
 
 # Use three datasets for grid search
 DATASETS=("msmarco" "hotpotqa" "fever")
@@ -18,7 +18,7 @@ RETRIEVER="semantic_enriched_score_fusion"
 
 # Common parameters
 TOP_K=100
-K_VALUES="10 100"
+K_VALUES="10 20 50 100"
 MAX_QUERIES=500
 
 echo "Starting grid search for semantic_enriched_score_fusion..."

@@ -1,0 +1,42 @@
+{
+  "evaluation_date": "2025-08-02T09:14:48.948560",
+  "detailed_results": {
+    "msmarco": {
+      "dataset_info": {
+        "dataset": "msmarco",
+        "beir_name": "msmarco",
+        "total_queries": 500,
+        "top_k": 100,
+        "k_values": [
+          10,
+          100
+        ]
+      },
+      "methods": {
+        "semantic_enriched_score_fusion": {
+          "method_name": "Semantic_Enriched_Score_Fusion",
+          "metrics": {
+            "MRR@10": "0.3742",
+            "MRR@100": "0.3837",
+            "NDCG@10": "0.4247",
+            "NDCG@100": "0.4671",
+            "Precision@10": "0.0632",
+            "Precision@100": "0.0084",
+            "Recall@10": "0.5993",
+            "Recall@100": "0.7840",
+            "Recall_Doc@10": "0.5993",
+            "Recall_Doc@100": "0.7840",
+            "Recall_Chunk@10": "0.5993",
+            "Recall_Chunk@100": "0.7840"
+          },
+          "timing": {
+            "total_time": 364.21873784065247,
+            "avg_time_per_query": 0.7284374756813049,
+            "queries_per_second": 1.3728014186319883
+          }
+        }
+      },
+      "dual_evaluation_enabled": false
+    }
+  }
+}

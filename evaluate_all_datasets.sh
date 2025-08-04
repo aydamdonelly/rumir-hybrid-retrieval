@@ -14,9 +14,9 @@ RETRIEVERS="bm25 bm25_reranked semantic_ivfpq semantic_reranked rrf semantic_enr
 
 # Common parameters
 TOP_K=100
-K_VALUES="10 100"
+K_VALUES="10 20 50 100"
 TOKEN_EXTRACTION_DOCS=10
-TOKENS_TO_ADD=10
+TOKENS_TO_ADD=30
 MAX_QUERIES=500
 
 echo "Starting evaluation runs for all datasets..."
@@ -53,7 +53,7 @@ for DATASET in "${DATASETS[@]}"; do
         --k-values $K_VALUES \
         --token-extraction-docs $TOKEN_EXTRACTION_DOCS \
         --tokens-to-add $TOKENS_TO_ADD \
-        --minilm > "$LOG_FILE" 2>&1
+        --bge > "$LOG_FILE" 2>&1
     
     # Check if the evaluation was successful
     if [ $? -eq 0 ]; then

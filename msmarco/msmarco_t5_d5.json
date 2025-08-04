@@ -1,0 +1,56 @@
+{
+  "evaluation_date": "2025-08-02T22:05:26.578565",
+  "detailed_results": {
+    "msmarco": {
+      "dataset_info": {
+        "dataset": "msmarco",
+        "beir_name": "msmarco",
+        "total_queries": 500,
+        "top_k": 100,
+        "k_values": [
+          10,
+          20,
+          50,
+          100
+        ]
+      },
+      "methods": {
+        "semantic_enriched_score_fusion": {
+          "method_name": "Semantic_Enriched_Score_Fusion",
+          "metrics": {
+            "MRR@10": "0.3817",
+            "MRR@20": "0.3884",
+            "MRR@50": "0.3910",
+            "MRR@100": "0.3913",
+            "NDCG@10": "0.4348",
+            "NDCG@20": "0.4596",
+            "NDCG@50": "0.4743",
+            "NDCG@100": "0.4774",
+            "Precision@10": "0.0652",
+            "Precision@20": "0.0379",
+            "Precision@50": "0.0168",
+            "Precision@100": "0.0086",
+            "Recall@10": "0.6197",
+            "Recall@20": "0.7150",
+            "Recall@50": "0.7843",
+            "Recall@100": "0.8023",
+            "Recall_Doc@10": "0.6197",
+            "Recall_Doc@20": "0.7150",
+            "Recall_Doc@50": "0.7843",
+            "Recall_Doc@100": "0.8023",
+            "Recall_Chunk@10": "0.6197",
+            "Recall_Chunk@20": "0.7150",
+            "Recall_Chunk@50": "0.7843",
+            "Recall_Chunk@100": "0.8023"
+          },
+          "timing": {
+            "total_time": 592.7694706916809,
+            "avg_time_per_query": 1.185538941383362,
+            "queries_per_second": 0.8434982311362432
+          }
+        }
+      },
+      "dual_evaluation_enabled": false
+    }
+  }
+}

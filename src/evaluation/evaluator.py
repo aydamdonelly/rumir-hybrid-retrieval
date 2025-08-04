@@ -24,6 +24,8 @@ class RUMIREvaluator:
                  retriever_names: List[str] = None,
                  use_minilm: bool = True,
                  use_bge: bool = False,
+                 use_nvidia: bool = False,
+                 nvidia_api_key: str = None,
                  use_cross_encoders: bool = True,
                  faiss_index_type: str = None,
                  output_dir: Path = None,
@@ -57,6 +59,8 @@ class RUMIREvaluator:
             
         self.use_minilm = use_minilm
         self.use_bge = use_bge
+        self.use_nvidia = use_nvidia
+        self.nvidia_api_key = nvidia_api_key
         self.use_cross_encoders = use_cross_encoders
         self.faiss_index_type = faiss_index_type
         self.show_tokens = show_tokens
@@ -104,7 +108,9 @@ class RUMIREvaluator:
         if use_cross_encoders:
             self.cross_encoder_evaluator = CrossEncoderEvaluator(
                 use_minilm=self.use_minilm,
-                use_bge=self.use_bge
+                use_bge=self.use_bge,
+                use_nvidia=self.use_nvidia,
+                nvidia_api_key=self.nvidia_api_key
             )
             
         logger.info(f"RUMIREvaluator initialized")
@@ -174,15 +180,30 @@ class RUMIREvaluator:
                     retriever_kwargs["dual_max_docs"] = self.dual_max_docs
                     retriever_kwargs["use_minilm"] = self.use_minilm
                     retriever_kwargs["use_bge"] = self.use_bge
-                    logger.info(f"Passing dual parameters to {retriever_name}: max_tokens={self.dual_max_tokens}, max_docs={self.dual_max_docs}, minilm={self.use_minilm}, bge={self.use_bge}")
+                    retriever_kwargs["use_nvidia"] = self.use_nvidia
+                    retriever_kwargs["nvidia_api_key"] = self.nvidia_api_key
+                    logger.info(f"Passing dual parameters to {retriever_name}: max_tokens={self.dual_max_tokens}, max_docs={self.dual_max_docs}, minilm={self.use_minilm}, bge={self.use_bge}, nvidia={self.use_nvidia}")
                 
                 if retriever_name.startswith('semantic_enriched'):
                     retriever_kwargs["tokens_to_add"] = self.tokens_to_add
                     retriever_kwargs["token_extraction_docs"] = self.token_extraction_docs
                     retriever_kwargs["use_minilm"] = self.use_minilm
                     retriever_kwargs["use_bge"] = self.use_bge
+                    retriever_kwargs["use_nvidia"] = self.use_nvidia
+                    retriever_kwargs["nvidia_api_key"] = self.nvidia_api_key
                     retriever_kwargs["more_overlap"] = self.more_overlap
-                    logger.info(f"Passing token parameters to {retriever_name}: tokens_to_add={self.tokens_to_add}, token_extraction_docs={self.token_extraction_docs}, minilm={self.use_minilm}, bge={self.use_bge}, more_overlap={self.more_overlap}")
+                    logger.info(f"Passing token parameters to {retriever_name}: tokens_to_add={self.tokens_to_add}, token_extraction_docs={self.token_extraction_docs}, minilm={self.use_minilm}, bge={self.use_bge}, nvidia={self.use_nvidia}, more_overlap={self.more_overlap}")
+                
+                
+                # Add NVIDIA support for reranked retrievers
+                if retriever_name.endswith('_reranked') or retriever_name == 'ce_score_fusion':
+                    if self.use_nvidia:
+                        retriever_kwargs["ce_model"] = "nvidia"
+                        retriever_kwargs["nvidia_api_key"] = self.nvidia_api_key
+                    elif self.use_bge:
+                        retriever_kwargs["ce_model"] = "bge"
+                    else:
+                        retriever_kwargs["ce_model"] = "minilm"
                 
                 if (self.use_cross_encoders and self.cross_encoder_evaluator and 
                     self._method_needs_cross_encoder(retriever_name)):

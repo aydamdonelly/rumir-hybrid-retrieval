@@ -155,6 +155,8 @@ def main():
                        help="Use MiniLM cross-encoder for reranking and query expansion")
     parser.add_argument("--bge", action="store_true",
                        help="Use BGE cross-encoder for reranking and query expansion")
+    parser.add_argument("--nvidia", action="store_true",
+                       help="Use NVIDIA cross-encoder for reranking and query expansion")
     parser.add_argument("--show-tokens", action="store_true",
                        help="Enable dual evaluation: run each reranked method twice (original query vs query enhanced with cross-encoder important tokens), compare metrics and show deltas")
     parser.add_argument("--tokens-to-add", type=int, default=10,
@@ -228,12 +230,13 @@ def main():
             return 1
     
     # Determine cross-encoder selection
-    if args.minilm and args.bge:
-        print("❌ Error: Cannot use both --minilm and --bge flags. Choose one.")
+    cross_encoder_flags = [args.minilm, args.bge, args.nvidia]
+    if sum(cross_encoder_flags) > 1:
+        print("❌ Error: Cannot use multiple cross-encoder flags. Choose one of --minilm, --bge, or --nvidia.")
         return 1
     
     # Default to MiniLM if no cross-encoder specified
-    if not args.minilm and not args.bge:
+    if not any(cross_encoder_flags):
         args.minilm = True
     
     # Determine cross-encoder usage
@@ -243,6 +246,10 @@ def main():
     if args.show_tokens:
         if args.no_cross_encoders:
             print("❌ Error: --show-tokens requires cross-encoders (cannot use with --no-cross-encoders)")
+            return 1
+        
+        if args.nvidia:
+            print("⚠️  Warning: --show-tokens with NVIDIA reranker will disable token extraction (tokens not available via API)")
             return 1
         
         # Check if any reranked methods are being evaluated
@@ -280,6 +287,7 @@ def main():
     if use_cross_encoders:
         print(f"  - MiniLM local: {'✓' if args.minilm else '✗'}")
         print(f"  - BGE local: {'✓' if args.bge else '✗'}")
+        print(f"  - NVIDIA API: {'✓' if args.nvidia else '✗'}")
         if args.show_tokens:
             print(f"  - Dual evaluation: ✓ (Original vs Token-Enhanced queries)")
     if args.index_type:
@@ -289,12 +297,19 @@ def main():
     print(f"{'='*60}")
     
     try:
+        # Get NVIDIA API key if using NVIDIA
+        nvidia_api_key = None
+        if args.nvidia:
+            nvidia_api_key = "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"
+        
         # Initialize evaluator
         evaluator = RUMIREvaluator(
             dataset_names=dataset_names,
             retriever_names=args.retrievers,
             use_minilm=args.minilm,
             use_bge=args.bge,
+            use_nvidia=args.nvidia,
+            nvidia_api_key=nvidia_api_key,
             use_cross_encoders=use_cross_encoders,
             faiss_index_type=args.index_type,
             output_dir=args.output_dir,

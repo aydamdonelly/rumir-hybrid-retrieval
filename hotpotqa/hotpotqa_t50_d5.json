@@ -1,0 +1,42 @@
+{
+  "evaluation_date": "2025-08-02T10:33:20.327594",
+  "detailed_results": {
+    "hotpotqa": {
+      "dataset_info": {
+        "dataset": "hotpotqa",
+        "beir_name": "hotpotqa",
+        "total_queries": 500,
+        "top_k": 100,
+        "k_values": [
+          10,
+          100
+        ]
+      },
+      "methods": {
+        "semantic_enriched_score_fusion": {
+          "method_name": "Semantic_Enriched_Score_Fusion",
+          "metrics": {
+            "MRR@10": "0.8926",
+            "MRR@100": "0.8931",
+            "NDCG@10": "0.7266",
+            "NDCG@100": "0.7459",
+            "Precision@10": "0.1480",
+            "Precision@100": "0.0163",
+            "Recall@10": "0.7400",
+            "Recall@100": "0.8170",
+            "Recall_Doc@10": "0.7400",
+            "Recall_Doc@100": "0.8170",
+            "Recall_Chunk@10": "0.7400",
+            "Recall_Chunk@100": "0.8170"
+          },
+          "timing": {
+            "total_time": 354.7378225326538,
+            "avg_time_per_query": 0.7094756450653076,
+            "queries_per_second": 1.4094916533857191
+          }
+        }
+      },
+      "dual_evaluation_enabled": false
+    }
+  }
+}

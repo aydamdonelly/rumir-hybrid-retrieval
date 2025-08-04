@@ -1,0 +1,56 @@
+{
+  "evaluation_date": "2025-08-03T07:02:20.403614",
+  "detailed_results": {
+    "fever": {
+      "dataset_info": {
+        "dataset": "fever",
+        "beir_name": "fever",
+        "total_queries": 500,
+        "top_k": 100,
+        "k_values": [
+          10,
+          20,
+          50,
+          100
+        ]
+      },
+      "methods": {
+        "semantic_enriched_score_fusion": {
+          "method_name": "Semantic_Enriched_Score_Fusion",
+          "metrics": {
+            "MRR@10": "0.8607",
+            "MRR@20": "0.8612",
+            "MRR@50": "0.8613",
+            "MRR@100": "0.8614",
+            "NDCG@10": "0.8447",
+            "NDCG@20": "0.8499",
+            "NDCG@50": "0.8523",
+            "NDCG@100": "0.8538",
+            "Precision@10": "0.1026",
+            "Precision@20": "0.0529",
+            "Precision@50": "0.0216",
+            "Precision@100": "0.0109",
+            "Recall@10": "0.9203",
+            "Recall@20": "0.9376",
+            "Recall@50": "0.9475",
+            "Recall@100": "0.9558",
+            "Recall_Doc@10": "0.9203",
+            "Recall_Doc@20": "0.9376",
+            "Recall_Doc@50": "0.9475",
+            "Recall_Doc@100": "0.9558",
+            "Recall_Chunk@10": "0.9203",
+            "Recall_Chunk@20": "0.9376",
+            "Recall_Chunk@50": "0.9475",
+            "Recall_Chunk@100": "0.9558"
+          },
+          "timing": {
+            "total_time": 1392.7140109539032,
+            "avg_time_per_query": 2.7854280219078063,
+            "queries_per_second": 0.35901125146112234
+          }
+        }
+      },
+      "dual_evaluation_enabled": false
+    }
+  }
+}

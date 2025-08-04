@@ -36,11 +36,13 @@ class RerankedRetriever(BaseRetriever):
             
             use_nvidia = self.ce_model == "nvidia" and nvidia_api_key is not None
             use_minilm = self.ce_model == "minilm"
+            use_bge = self.ce_model == "bge"
             
             self.ce_evaluator = CrossEncoderEvaluator(
                 nvidia_api_key=nvidia_api_key,
                 use_nvidia=use_nvidia,
-                use_minilm=use_minilm
+                use_minilm=use_minilm,
+                use_bge=use_bge
             )
         else:
             self.ce_evaluator = cross_encoder_evaluator
@@ -127,20 +129,31 @@ class RerankedRetriever(BaseRetriever):
                     queries: List[str], 
                     top_k: int = 10,
                     **kwargs) -> List[List[Dict[str, Any]]]:
+        import time
         results = []
-        for query in queries:
+        for i, query in enumerate(queries):
             query_results = self.search(query, top_k=top_k, **kwargs)
             results.append(query_results)
+            
+            # Add 1-second pause between queries when using NVIDIA reranker
+            if self.ce_model == "nvidia" and i < len(queries) - 1:
+                time.sleep(1.0)
         return results
     
     def search_from_dict(self, 
                         queries: Dict[str, str], 
                         top_k: int = 10,
                         **kwargs) -> Dict[str, List[Dict[str, Any]]]:
+        import time
         results = {}
-        for query_id, query_text in queries.items():
+        query_ids = list(queries.keys())
+        for i, (query_id, query_text) in enumerate(queries.items()):
             query_results = self.search(query_text, top_k=top_k, **kwargs)
             results[query_id] = query_results
+            
+            # Add 1-second pause between queries when using NVIDIA reranker
+            if self.ce_model == "nvidia" and i < len(query_ids) - 1:
+                time.sleep(1.0)
         return results
     
     def get_retriever_info(self) -> Dict[str, Any]:

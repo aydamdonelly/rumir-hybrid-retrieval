@@ -19,6 +19,7 @@ class CEScoreFusionRetriever(BaseRetriever):
                  bm25_k: int = 100,
                  semantic_k: int = 100,
                  index_type: str = None,
+                 nvidia_api_key: str = None,
                  **kwargs):
         super().__init__(dataset_name, **kwargs)
         
@@ -27,6 +28,8 @@ class CEScoreFusionRetriever(BaseRetriever):
                 self.ce_model = "minilm"
             elif cross_encoder_evaluator.use_bge:
                 self.ce_model = "bge"
+            elif cross_encoder_evaluator.use_nvidia:
+                self.ce_model = "nvidia"
             else:
                 self.ce_model = "minilm" # Default fallback
         else:
@@ -39,10 +42,15 @@ class CEScoreFusionRetriever(BaseRetriever):
         
         if cross_encoder_evaluator is None:
             from ..evaluation.cross_encoders import CrossEncoderEvaluator
+            use_nvidia = self.ce_model == "nvidia" and nvidia_api_key is not None
+            use_minilm = self.ce_model == "minilm"
+            use_bge = self.ce_model == "bge"
+            
             self.ce_evaluator = CrossEncoderEvaluator(
-                nvidia_api_key=None,
-                use_nvidia=False,
-                use_minilm=True
+                nvidia_api_key=nvidia_api_key,
+                use_nvidia=use_nvidia,
+                use_minilm=use_minilm,
+                use_bge=use_bge
             )
         else:
             self.ce_evaluator = cross_encoder_evaluator

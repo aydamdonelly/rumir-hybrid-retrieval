@@ -1,0 +1,42 @@
+{
+  "evaluation_date": "2025-08-02T12:31:55.570621",
+  "detailed_results": {
+    "fever": {
+      "dataset_info": {
+        "dataset": "fever",
+        "beir_name": "fever",
+        "total_queries": 500,
+        "top_k": 100,
+        "k_values": [
+          10,
+          100
+        ]
+      },
+      "methods": {
+        "semantic_enriched_score_fusion": {
+          "method_name": "Semantic_Enriched_Score_Fusion",
+          "metrics": {
+            "MRR@10": "0.8636",
+            "MRR@100": "0.8645",
+            "NDCG@10": "0.8488",
+            "NDCG@100": "0.8579",
+            "Precision@10": "0.1038",
+            "Precision@100": "0.0111",
+            "Recall@10": "0.9253",
+            "Recall@100": "0.9618",
+            "Recall_Doc@10": "0.9253",
+            "Recall_Doc@100": "0.9618",
+            "Recall_Chunk@10": "0.9253",
+            "Recall_Chunk@100": "0.9618"
+          },
+          "timing": {
+            "total_time": 823.3896548748016,
+            "avg_time_per_query": 1.6467793097496033,
+            "queries_per_second": 0.6072459096854043
+          }
+        }
+      },
+      "dual_evaluation_enabled": false
+    }
+  }
+}

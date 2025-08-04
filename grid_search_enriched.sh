@@ -7,8 +7,8 @@
 mkdir -p grid_search_logs
 
 # Define parameter ranges
-TOKENS_TO_ADD_VALUES=(5 10 30 50)
-TOKEN_EXTRACTION_DOCS_VALUES=(5 10 15 20)
+TOKENS_TO_ADD_VALUES=(1 2 3)
+TOKEN_EXTRACTION_DOCS_VALUES=(3)
 
 # Use three datasets for grid search
 DATASETS=("msmarco" "hotpotqa" "fever")

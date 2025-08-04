@@ -831,44 +831,46 @@ class NVIDIACrossEncoder:
             return []
         
         query_start_time = time.time()
-        scores = []
         
-        for i, passage in enumerate(passages):
-            batch_start_time = time.time()
+        # Send all passages in a single request (NVIDIA API supports multiple passages)
+        passages_data = [{"text": passage} for passage in passages]
+        
+        payload = {
+            "model": "nvidia/llama-3.2-nv-rerankqa-1b-v2",
+            "query": {"text": query},
+            "passages": passages_data
+        }
+        
+        try:
+            response = self.session.post(self.invoke_url, headers=self.headers, json=payload)
+            response.raise_for_status()
+            response_body = response.json()
             
-            payload = {
-                "model": "nvidia/llama-3.2-nv-rerankqa-1b-v2",
-                "query": {"text": query},
-                "passages": [{"text": passage}]
-            }
-            
-            try:
-                response = self.session.post(self.invoke_url, headers=self.headers, json=payload)
-                response.raise_for_status()
-                response_body = response.json()
+            scores = []
+            if "rankings" in response_body:
+                # Sort rankings by index to match original order
+                rankings = sorted(response_body["rankings"], key=lambda x: x.get("index", 0))
+                scores = [ranking.get("logit", 0.0) for ranking in rankings]
+            else:
+                scores = [0.0] * len(passages)
                 
-                if "rankings" in response_body and len(response_body["rankings"]) > 0:
-                    score = response_body["rankings"][0].get("logit", 0.0)
-                    scores.append(score)
-                else:
-                    scores.append(0.0)
-                    
-            except Exception as e:
-                logger.error(f"NVIDIA API error for passage {i}: {e}")
+            # Ensure we have the right number of scores
+            while len(scores) < len(passages):
                 scores.append(0.0)
-            
-            batch_time = time.time() - batch_start_time
-            self.timing_stats["batch_times"].append({
-                "batch_size": 1,
-                "time": batch_time,
-                "time_per_passage": batch_time
-            })
-            
-            time.sleep(1.0)
+            scores = scores[:len(passages)]
+                
+        except Exception as e:
+            logger.error(f"NVIDIA API error for batch: {e}")
+            scores = [0.0] * len(passages)
         
         query_total_time = time.time() - query_start_time
         self.timing_stats["total_time"] += query_total_time
         self.timing_stats["total_passages"] += len(passages)
+        self.timing_stats["batch_times"].append({
+            "batch_size": len(passages),
+            "time": query_total_time,
+            "time_per_passage": query_total_time / len(passages)
+        })
         
         return scores
     

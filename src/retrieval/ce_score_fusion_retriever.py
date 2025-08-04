@@ -88,8 +88,18 @@ class CEScoreFusionRetriever(BaseRetriever):
             logger.debug("Scoring BM25 results with cross-encoder...")
             bm25_scored = self.ce_evaluator.score_all_results(query, bm25_results)
             
+            # Add 1-second pause between scoring batches when using NVIDIA
+            if self.ce_model == "nvidia":
+                import time
+                time.sleep(1.0)
+            
             logger.debug("Scoring semantic results with cross-encoder...")
             semantic_scored = self.ce_evaluator.score_all_results(query, semantic_results)
+            
+            # Add 1-second pause after scoring when using NVIDIA
+            if self.ce_model == "nvidia":
+                import time
+                time.sleep(1.0)
             
             # Fuse by taking highest CE scores
             fused_results = self._fuse_by_ce_scores(

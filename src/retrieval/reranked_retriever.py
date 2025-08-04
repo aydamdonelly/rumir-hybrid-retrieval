@@ -1,5 +1,6 @@
 
 import logging
+import time
 from typing import List, Dict, Any, Optional, Union
 import numpy as np
 
@@ -76,6 +77,10 @@ class RerankedRetriever(BaseRetriever):
                 query, base_results, include_token_importances=include_token_importances
             )
             
+            # Add 1-second pause after scoring when using NVIDIA (for rate limiting)
+            if self.ce_model == "nvidia":
+                time.sleep(1.0)
+            
             # Rerank by cross-encoder scores
             reranked_results = self._rerank_by_ce_scores(scored_results, self.ce_model)
             
@@ -129,31 +134,24 @@ class RerankedRetriever(BaseRetriever):
                     queries: List[str], 
                     top_k: int = 10,
                     **kwargs) -> List[List[Dict[str, Any]]]:
-        import time
         results = []
         for i, query in enumerate(queries):
             query_results = self.search(query, top_k=top_k, **kwargs)
             results.append(query_results)
             
-            # Add 1-second pause between queries when using NVIDIA reranker
-            if self.ce_model == "nvidia" and i < len(queries) - 1:
-                time.sleep(1.0)
+            # Note: 1-second pause is now handled inside search() method for NVIDIA
         return results
     
     def search_from_dict(self, 
                         queries: Dict[str, str], 
                         top_k: int = 10,
                         **kwargs) -> Dict[str, List[Dict[str, Any]]]:
-        import time
         results = {}
-        query_ids = list(queries.keys())
-        for i, (query_id, query_text) in enumerate(queries.items()):
+        for query_id, query_text in queries.items():
             query_results = self.search(query_text, top_k=top_k, **kwargs)
             results[query_id] = query_results
             
-            # Add 1-second pause between queries when using NVIDIA reranker
-            if self.ce_model == "nvidia" and i < len(query_ids) - 1:
-                time.sleep(1.0)
+            # Note: 1-second pause is now handled inside search() method for NVIDIA
         return results
     
     def get_retriever_info(self) -> Dict[str, Any]:

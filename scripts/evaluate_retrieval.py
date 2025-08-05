@@ -21,6 +21,9 @@ from src.retrieval import (
     BalancedWeightedFusionRetriever,
     SemanticHeavyWeightedFusionRetriever,
     BM25HeavyWeightedFusionRetriever,
+    BalancedTM2C2Retriever,
+    SemanticHeavyTM2C2Retriever,
+    BM25HeavyTM2C2Retriever,
 )
 
 from src.retrieval.dual_retrievers import (
@@ -160,6 +163,34 @@ if "weighted_fusion_semantic_heavy" not in retriever_registry._retrievers:
         name="weighted_fusion_semantic_heavy",
         retriever_class=SemanticHeavyWeightedFusionRetriever,
         description="Semantic-heavy weighted fusion: 0.3 BM25 + 0.7 Semantic with min-max normalization",
+        category="hybrid",
+        dependencies=["bm25_index", "vector_index"],
+    )
+
+# Register TM2C2 retrievers
+if "tm2c2_balanced" not in retriever_registry._retrievers:
+    retriever_registry.register(
+        name="tm2c2_balanced",
+        retriever_class=BalancedTM2C2Retriever,
+        description="TM2C2 balanced: 0.5 BM25 + 0.5 Semantic with theoretical min-max normalization",
+        category="hybrid",
+        dependencies=["bm25_index", "vector_index"],
+    )
+
+if "tm2c2_bm25_heavy" not in retriever_registry._retrievers:
+    retriever_registry.register(
+        name="tm2c2_bm25_heavy",
+        retriever_class=BM25HeavyTM2C2Retriever,
+        description="TM2C2 BM25-heavy: 0.7 BM25 + 0.3 Semantic with theoretical min-max normalization",
+        category="hybrid",
+        dependencies=["bm25_index", "vector_index"],
+    )
+
+if "tm2c2_semantic_heavy" not in retriever_registry._retrievers:
+    retriever_registry.register(
+        name="tm2c2_semantic_heavy",
+        retriever_class=SemanticHeavyTM2C2Retriever,
+        description="TM2C2 semantic-heavy: 0.3 BM25 + 0.7 Semantic with theoretical min-max normalization",
         category="hybrid",
         dependencies=["bm25_index", "vector_index"],
     )

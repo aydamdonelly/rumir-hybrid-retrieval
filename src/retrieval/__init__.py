@@ -18,6 +18,14 @@ from .weighted_fusion_retriever import (
     BM25HeavyWeightedFusionRetriever,
 )
 
+# TM2C2 retrievers
+from .tm2c2_retriever import (
+    TM2C2Retriever,
+    BalancedTM2C2Retriever,
+    SemanticHeavyTM2C2Retriever,
+    BM25HeavyTM2C2Retriever,
+)
+
 # New dual retrievers
 from .dual_retrievers import (
     DualBM25Retriever,
@@ -47,6 +55,12 @@ __all__ = [
     'BalancedWeightedFusionRetriever',
     'SemanticHeavyWeightedFusionRetriever',
     'BM25HeavyWeightedFusionRetriever',
+    
+    # TM2C2 retrievers
+    'TM2C2Retriever',
+    'BalancedTM2C2Retriever',
+    'SemanticHeavyTM2C2Retriever',
+    'BM25HeavyTM2C2Retriever',
     
     # Dual retrievers
     'DualBM25Retriever',

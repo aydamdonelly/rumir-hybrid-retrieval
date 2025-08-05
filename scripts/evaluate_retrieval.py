@@ -18,6 +18,9 @@ from src.retrieval import (
     BM25Retriever,
     SemanticRetriever,
     RRFRetriever,
+    BalancedWeightedFusionRetriever,
+    SemanticHeavyWeightedFusionRetriever,
+    BM25HeavyWeightedFusionRetriever,
 )
 
 from src.retrieval.dual_retrievers import (
@@ -129,6 +132,34 @@ if "semantic_enriched_score_fusion" not in retriever_registry._retrievers:
         name="semantic_enriched_score_fusion",
         retriever_class=SemanticEnrichedScoreFusionRetriever,
         description="Semantic-enriched score fusion: semantic reranked -> token extraction -> BM25 reranked -> CE score fusion",
+        category="hybrid",
+        dependencies=["bm25_index", "vector_index"],
+    )
+
+# Register weighted fusion retrievers
+if "weighted_fusion_balanced" not in retriever_registry._retrievers:
+    retriever_registry.register(
+        name="weighted_fusion_balanced",
+        retriever_class=BalancedWeightedFusionRetriever,
+        description="Balanced weighted fusion: 0.5 BM25 + 0.5 Semantic with min-max normalization",
+        category="hybrid",
+        dependencies=["bm25_index", "vector_index"],
+    )
+
+if "weighted_fusion_bm25_heavy" not in retriever_registry._retrievers:
+    retriever_registry.register(
+        name="weighted_fusion_bm25_heavy",
+        retriever_class=BM25HeavyWeightedFusionRetriever,
+        description="BM25-heavy weighted fusion: 0.7 BM25 + 0.3 Semantic with min-max normalization",
+        category="hybrid",
+        dependencies=["bm25_index", "vector_index"],
+    )
+
+if "weighted_fusion_semantic_heavy" not in retriever_registry._retrievers:
+    retriever_registry.register(
+        name="weighted_fusion_semantic_heavy",
+        retriever_class=SemanticHeavyWeightedFusionRetriever,
+        description="Semantic-heavy weighted fusion: 0.3 BM25 + 0.7 Semantic with min-max normalization",
         category="hybrid",
         dependencies=["bm25_index", "vector_index"],
     )

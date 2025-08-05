@@ -10,6 +10,14 @@ from .ce_score_fusion_retriever import CEScoreFusionRetriever
 from .consensus_retriever import ConsensusRetriever
 from .registry import retriever_registry, register_retriever
 
+# Weighted fusion retrievers
+from .weighted_fusion_retriever import (
+    WeightedFusionRetriever,
+    BalancedWeightedFusionRetriever,
+    SemanticHeavyWeightedFusionRetriever,
+    BM25HeavyWeightedFusionRetriever,
+)
+
 # New dual retrievers
 from .dual_retrievers import (
     DualBM25Retriever,
@@ -33,6 +41,12 @@ __all__ = [
     'ConsensusRetriever',
     'retriever_registry',
     'register_retriever',
+    
+    # Weighted fusion retrievers
+    'WeightedFusionRetriever',
+    'BalancedWeightedFusionRetriever',
+    'SemanticHeavyWeightedFusionRetriever',
+    'BM25HeavyWeightedFusionRetriever',
     
     # Dual retrievers
     'DualBM25Retriever',

@@ -59,8 +59,8 @@ class RerankedRetriever(BaseRetriever):
             top_k = RETRIEVAL_CONFIG.get("default_top_k", 10)
         
         try:
-            # Get results from base retriever - use specified top_k by default
-            rerank_k = kwargs.pop("rerank_k", top_k)  # Default: same as top_k
+            # Get results from base retriever - use 2*top_k for better reranking
+            rerank_k = kwargs.pop("rerank_k", top_k * 2)  # Default: 2*top_k for better coverage
             include_token_importances = kwargs.pop("include_token_importances", False)
             
             logger.info(f"Reranking: Getting top-{rerank_k} from {self.base_retriever_type}, returning top-{top_k}")

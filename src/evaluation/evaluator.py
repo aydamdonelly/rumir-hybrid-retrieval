@@ -990,31 +990,74 @@ class RUMIREvaluator:
             print(f"RUMIR EVALUATION RESULTS")
         print(f"{'='*80}")
         
-        summary_data = results["summary"]
+        # Group results by dataset for better organization
+        dataset_grouped_results = {}
+        for dataset_name, dataset_data in results["detailed"].items():
+            dataset_grouped_results[dataset_name] = []
+            
+            for method_name, method_data in dataset_data["methods"].items():
+                # Create summary entry for this method on this dataset
+                summary_entry = {
+                    "Method": method_data["method_name"],
+                    "Dataset": dataset_name
+                }
+                
+                # Add nDCG and Recall for k=10 and k=100 (if they exist)
+                metrics = method_data.get("metrics", {})
+                
+                # Handle delta metrics differently
+                if method_name.endswith("_delta"):
+                    # For delta metrics, show the deltas directly
+                    for k in [10, 100]:
+                        for metric_type in ["NDCG", "Recall"]:
+                            delta_key = f"Δ{metric_type}@{k}"
+                            if delta_key in metrics:
+                                delta_value = float(metrics[delta_key])
+                                sign = "+" if delta_value >= 0 else ""
+                                summary_entry[f"Δ{metric_type}@{k}"] = f"{sign}{delta_value:.4f}"
+                            else:
+                                summary_entry[f"Δ{metric_type}@{k}"] = "N/A"
+                else:
+                    # Regular metrics - show nDCG and Recall for k=10 and k=100
+                    for k in [10, 100]:
+                        for metric_type in ["NDCG", "Recall"]:
+                            metric_key = f"{metric_type}@{k}"
+                            if metric_key in metrics:
+                                summary_entry[f"{metric_type}@{k}"] = f"{float(metrics[metric_key]):.4f}"
+                            else:
+                                summary_entry[f"{metric_type}@{k}"] = "N/A"
+                
+                # Add timing
+                timing = method_data.get("timing", {})
+                summary_entry["Avg. Time (ms)"] = f"{timing.get('avg_time_per_query', 0) * 1000:.2f}"
+                
+                dataset_grouped_results[dataset_name].append(summary_entry)
         
-        if summary_data:
-            # If dual evaluation is enabled, group results by base method
+        # Display results grouped by dataset
+        if dataset_grouped_results:
             if self.show_tokens:
-                self._display_dual_evaluation_summary(summary_data, k_values)
+                self._display_dual_evaluation_summary_by_dataset(dataset_grouped_results, k_values)
             else:
-                # Standard display
-                headers = list(summary_data[0].keys())
-                print(f"\n📊 EVALUATION SUMMARY (k={k_values})")
-                print(f"{'-'*100}")
-                
-                # Create table format
-                col_widths = {header: max(len(header), max(len(str(row.get(header, ""))) for row in summary_data)) 
-                             for header in headers}
-                
-                # Print header
-                header_line = "  ".join(f"{header:<{col_widths[header]}}" for header in headers)
-                print(header_line)
-                print("-" * len(header_line))
-                
-                # Print data
-                for row in summary_data:
-                    data_line = "  ".join(f"{str(row.get(header, '')):<{col_widths[header]}}" for header in headers)
-                    print(data_line)
+                # Display each dataset separately
+                for dataset_name, dataset_results in dataset_grouped_results.items():
+                    print(f"\n📊 DATASET: {dataset_name.upper()}")
+                    print(f"{'-'*100}")
+                    
+                    if dataset_results:
+                        # Create table format
+                        headers = list(dataset_results[0].keys())
+                        col_widths = {header: max(len(header), max(len(str(row.get(header, ""))) for row in dataset_results)) 
+                                     for header in headers}
+                        
+                        # Print header
+                        header_line = "  ".join(f"{header:<{col_widths[header]}}" for header in headers)
+                        print(header_line)
+                        print("-" * len(header_line))
+                        
+                        # Print data
+                        for row in dataset_results:
+                            data_line = "  ".join(f"{str(row.get(header, '')):<{col_widths[header]}}" for header in headers)
+                            print(data_line)
         
         print(f"\n✅ Evaluation complete!")
         print(f"Files saved to: {self.output_dir}")
@@ -1039,6 +1082,77 @@ class RUMIREvaluator:
                 print(f"Total passages processed: {stats.get('total_passages', 0):,}")
                 print(f"Average time per passage: {stats.get('avg_time_per_passage', 0):.4f}s")
     
+    def _display_dual_evaluation_summary_by_dataset(self, dataset_grouped_results: Dict[str, List[Dict]], k_values: List[int]):
+        """Display dual evaluation results grouped by dataset."""
+        print(f"\n🔄 DUAL EVALUATION RESULTS (Original vs Token-Enhanced)")
+        print(f"{'='*120}")
+        
+        for dataset_name, dataset_results in dataset_grouped_results.items():
+            print(f"\n📊 DATASET: {dataset_name.upper()}")
+            print(f"{'-'*100}")
+            
+            # Group results by base method for this dataset
+            method_groups = {}
+            for row in dataset_results:
+                method_name = row["Method"]
+                
+                if "(Original)" in method_name:
+                    base_name = method_name.replace(" (Original)", "")
+                    if base_name not in method_groups:
+                        method_groups[base_name] = {}
+                    method_groups[base_name]["original"] = row
+                elif "(Enhanced)" in method_name:
+                    base_name = method_name.replace(" (Enhanced)", "")
+                    if base_name not in method_groups:
+                        method_groups[base_name] = {}
+                    method_groups[base_name]["enhanced"] = row
+                elif "(Δ)" in method_name:
+                    base_name = method_name.replace(" (Δ)", "")
+                    if base_name not in method_groups:
+                        method_groups[base_name] = {}
+                    method_groups[base_name]["delta"] = row
+            
+            # Display grouped results for this dataset
+            for base_method, method_data in method_groups.items():
+                print(f"\n🔍 {base_method}")
+                print(f"{'-'*60}")
+                
+                if "original" in method_data and "enhanced" in method_data and "delta" in method_data:
+                    orig = method_data["original"]
+                    enh = method_data["enhanced"] 
+                    delta = method_data["delta"]
+                    
+                    # Create comparison table for k=10 and k=100 metrics
+                    print(f"{'Metric':<15} {'Original':<12} {'Enhanced':<12} {'Delta':<12} {'% Change'}")
+                    print(f"{'-'*60}")
+                    
+                    for k in [10, 100]:
+                        for metric_type in ["NDCG", "Recall"]:
+                            metric_key = f"{metric_type}@{k}"
+                            if metric_key in orig and metric_key in enh:
+                                orig_val = float(orig[metric_key])
+                                enh_val = float(enh[metric_key])
+                                delta_key = f"Δ{metric_key}"
+                                delta_val = float(delta.get(delta_key, "0").replace("+", ""))
+                                
+                                # Calculate percentage change
+                                pct_change = ((enh_val - orig_val) / orig_val * 100) if orig_val > 0 else 0
+                                pct_sign = "+" if pct_change >= 0 else ""
+                                
+                                # Color-coding concept (using symbols)
+                                improvement_indicator = "↑" if delta_val > 0 else "↓" if delta_val < 0 else "→"
+                                
+                                print(f"{metric_key:<15} {orig_val:<12.4f} {enh_val:<12.4f} {delta_val:+8.4f} {improvement_indicator} {pct_sign}{pct_change:6.1f}%")
+                    
+                    # Show timing comparison
+                    if "Avg. Time (ms)" in orig and "Avg. Time (ms)" in enh:
+                        orig_time = float(orig["Avg. Time (ms)"])
+                        enh_time = float(enh["Avg. Time (ms)"])
+                        delta_time_str = delta.get("Δ Avg. Time (ms)", "+0.00")
+                        delta_time = float(delta_time_str.replace("+", ""))
+                        
+                        print(f"{'Time (ms)':<15} {orig_time:<12.2f} {enh_time:<12.2f} {delta_time:+8.2f}")
+
     def _display_dual_evaluation_summary(self, summary_data: List[Dict], k_values: List[int]):
         """Display dual evaluation results with original, enhanced, and delta comparison."""
         print(f"\n🔄 DUAL EVALUATION RESULTS (Original vs Token-Enhanced)")

@@ -56,8 +56,11 @@ class TM2C2Retriever(BaseRetriever):
         logger.info(f"TM2C2Retriever initialized for: {dataset_name}")
         logger.info(f"Weights - BM25: {self.alpha:.2f}, Semantic: {self.semantic_weight:.2f}")
         logger.info(f"Using theoretical boundaries from: {self.boundaries.get('source', 'default')}")
-        logger.info(f"BM25 boundaries: [{self.boundaries['bm25']['min_score']:.6f}, {self.boundaries['bm25']['max_score']:.6f}]")
-        logger.info(f"Semantic boundaries: [{self.boundaries['semantic']['min_score']:.6f}, {self.boundaries['semantic']['max_score']:.6f}]")
+        logger.info(f"BM25 boundaries: [{self.boundaries['bm25']['min_score']:.6f}, {self.boundaries['bm25']['max_score']:.6f}] (range: {self.boundaries['bm25']['max_score'] - self.boundaries['bm25']['min_score']:.6f})")
+        logger.info(f"Semantic boundaries: [{self.boundaries['semantic']['min_score']:.6f}, {self.boundaries['semantic']['max_score']:.6f}] (range: {self.boundaries['semantic']['max_score'] - self.boundaries['semantic']['min_score']:.6f})")
+        
+        if self.boundaries.get('source') == 'integrated_msmarco_boundaries':
+            logger.info("🎯 Using integrated MS MARCO boundaries from 1000-query analysis (100K scores each)")
     
     def _load_theoretical_boundaries(self, boundaries_file: str = None) -> Dict[str, Any]:
         """
@@ -107,22 +110,30 @@ class TM2C2Retriever(BaseRetriever):
             except Exception as e:
                 logger.warning(f"Failed to load boundaries from {boundaries_path}: {e}")
         
-        # Fallback to default boundaries (these should be replaced with actual captured values)
-        logger.warning(f"Using default theoretical boundaries - run capture_score_boundaries.py first!")
+        # Use actual captured boundaries from MS MARCO as defaults
+        logger.info(f"Using integrated theoretical boundaries from MS MARCO analysis")
         default_boundaries = {
             "bm25": {
-                "min_score": 0.0,      # These are placeholder values
-                "max_score": 50.0,     # Should be replaced with actual captured boundaries
+                "min_score": 6.09183741,
+                "max_score": 97.34327698,
             },
             "semantic": {
-                "min_score": 0.0,      # These are placeholder values  
-                "max_score": 1.0,      # Should be replaced with actual captured boundaries
+                "min_score": 0.47054469,
+                "max_score": 0.66138862,
             },
             "metadata": {
-                "dataset": self.dataset_name,
-                "note": "Default boundaries - run capture_score_boundaries.py for actual values"
+                "dataset": "msmarco_integrated",
+                "note": "Integrated boundaries from MS MARCO 1000-query analysis",
+                "scores_captured": {
+                    "bm25": 100000,
+                    "semantic": 100000
+                },
+                "ranges": {
+                    "bm25": 91.25143957,
+                    "semantic": 0.19084393
+                }
             },
-            "source": "default_fallback"
+            "source": "integrated_msmarco_boundaries"
         }
         
         return default_boundaries

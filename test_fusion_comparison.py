@@ -21,7 +21,7 @@ from tqdm import tqdm
 from src.retrieval.dual_retrievers import SemanticEnrichedScoreFusionRetriever
 from src.retrieval.ce_score_fusion_retriever import CEScoreFusionRetriever
 from src.data.dataset_loader import DatasetLoader
-from src.evaluation.metrics import NDCGEvaluator, RecallEvaluator
+from src.evaluation.metrics import IRMetrics
 
 # Set up logging
 logging.basicConfig(level=logging.INFO)
@@ -52,30 +52,34 @@ class FusionComparisonAnalyzer:
             semantic_k=100
         )
         
-        # Initialize evaluators
-        self.ndcg_evaluator = NDCGEvaluator()
-        self.recall_evaluator = RecallEvaluator()
+        # Initialize metrics calculator
+        self.ir_metrics = IRMetrics()
         
         # Load dataset
-        self.dataset_loader = DatasetLoader(dataset_name)
+        self.dataset_loader = DatasetLoader()
         self.queries, self.qrels = self._load_dataset()
         
     def _load_dataset(self):
         """Load dataset queries and relevance judgments."""
-        queries = self.dataset_loader.load_queries()
-        qrels = self.dataset_loader.load_qrels()
-        
-        # Limit to max_queries
-        if len(queries) > self.max_queries:
-            # Use consistent random seed for reproducible results
-            random.seed(42)
-            query_ids = list(queries.keys())
-            selected_ids = random.sample(query_ids, self.max_queries)
-            queries = {qid: queries[qid] for qid in selected_ids}
-            qrels = {qid: qrels[qid] for qid in selected_ids if qid in qrels}
-        
-        logger.info(f"Loaded {len(queries)} queries for {self.dataset_name}")
-        return queries, qrels
+        try:
+            # Use the DatasetLoader to load the full dataset
+            corpus, queries, qrels = self.dataset_loader.load_dataset(self.dataset_name)
+            
+            # Limit to max_queries
+            if len(queries) > self.max_queries:
+                # Use consistent random seed for reproducible results
+                random.seed(42)
+                query_ids = list(queries.keys())
+                selected_ids = random.sample(query_ids, self.max_queries)
+                queries = {qid: queries[qid] for qid in selected_ids}
+                qrels = {qid: qrels[qid] for qid in selected_ids if qid in qrels}
+            
+            logger.info(f"Loaded {len(queries)} queries for {self.dataset_name}")
+            return queries, qrels
+            
+        except Exception as e:
+            logger.error(f"Failed to load dataset {self.dataset_name}: {e}")
+            raise
     
     def _analyze_token_enhancement_benefit(self, query_id: str, query_text: str, 
                                          semantic_enriched_results: List[Dict],
@@ -193,30 +197,42 @@ class FusionComparisonAnalyzer:
         
         # Calculate overall metrics
         if semantic_enriched_all_results and ce_fusion_all_results:
-            # NDCG evaluation
-            semantic_enriched_ndcg = self.ndcg_evaluator.evaluate_all(
-                semantic_enriched_all_results, self.qrels, k_values=[top_k]
+            # Convert results to the format expected by IRMetrics
+            semantic_enriched_results_dict = {}
+            ce_fusion_results_dict = {}
+            
+            for result_data in semantic_enriched_all_results:
+                query_id = result_data["query_id"]
+                # Make sure each result has the required fields
+                processed_results = []
+                for r in result_data["results"]:
+                    processed_result = r.copy()
+                    # Ensure doc_id is present
+                    if "doc_id" not in processed_result and "id" in processed_result:
+                        processed_result["doc_id"] = processed_result["id"]
+                    processed_results.append(processed_result)
+                semantic_enriched_results_dict[query_id] = processed_results
+            
+            for result_data in ce_fusion_all_results:
+                query_id = result_data["query_id"]
+                processed_results = []
+                for r in result_data["results"]:
+                    processed_result = r.copy()
+                    if "doc_id" not in processed_result and "id" in processed_result:
+                        processed_result["doc_id"] = processed_result["id"]
+                    processed_results.append(processed_result)
+                ce_fusion_results_dict[query_id] = processed_results
+            
+            # Calculate metrics using IRMetrics
+            semantic_enriched_metrics = self.ir_metrics.compute_all_metrics(
+                self.qrels, semantic_enriched_results_dict, k_values=[top_k]
             )
-            ce_fusion_ndcg = self.ce_fusion_evaluator.evaluate_all(
-                ce_fusion_all_results, self.qrels, k_values=[top_k]
+            ce_fusion_metrics = self.ir_metrics.compute_all_metrics(
+                self.qrels, ce_fusion_results_dict, k_values=[top_k]
             )
             
-            # Recall evaluation  
-            semantic_enriched_recall = self.recall_evaluator.evaluate_all(
-                semantic_enriched_all_results, self.qrels, k_values=[top_k]
-            )
-            ce_fusion_recall = self.recall_evaluator.evaluate_all(
-                ce_fusion_all_results, self.qrels, k_values=[top_k]
-            )
-            
-            results["semantic_enriched_metrics"] = {
-                "ndcg": semantic_enriched_ndcg,
-                "recall": semantic_enriched_recall
-            }
-            results["ce_fusion_metrics"] = {
-                "ndcg": ce_fusion_ndcg,
-                "recall": ce_fusion_recall
-            }
+            results["semantic_enriched_metrics"] = semantic_enriched_metrics
+            results["ce_fusion_metrics"] = ce_fusion_metrics
         
         # Calculate summary statistics
         total_semantic_unique = sum(a["semantic_enriched_unique"] for a in detailed_analyses)
@@ -304,7 +320,7 @@ class FusionComparisonAnalyzer:
 
 def main():
     parser = argparse.ArgumentParser(description="Compare Semantic Enriched Score Fusion vs CE Score Fusion")
-    parser.add_argument("--dataset", type=str, default="hotpotqa", 
+    parser.add_argument("--dataset", "--datasets", type=str, default="hotpotqa", 
                        help="Dataset to test on (hotpotqa, msmarco, fever, etc.)")
     parser.add_argument("--max-queries", type=int, default=250,
                        help="Maximum number of queries to test")

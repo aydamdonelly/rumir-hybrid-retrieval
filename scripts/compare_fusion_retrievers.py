@@ -239,7 +239,7 @@ def main():
     args = parser.parse_args()
     
     # Setup logging
-    log_level = logging.DEBUG if args.verbose else logging.INFO
+    log_level = "DEBUG" if args.verbose else "INFO"
     setup_logging(level=log_level)
     
     # Set output file

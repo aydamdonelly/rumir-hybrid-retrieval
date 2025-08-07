@@ -118,38 +118,58 @@ class AdaptiveFusionTester:
         
         logger.info("Attempting to initialize full retrievers...")
         
-        try:
-            from src.retrieval.dual_retrievers import SemanticEnrichedScoreFusionRetriever
-            from src.retrieval.ce_score_fusion_retriever import CEScoreFusionRetriever
-            
-            # Initialize retrievers with error handling
-            semantic_enriched = SemanticEnrichedScoreFusionRetriever(
-                dataset_name=self.dataset_name,
-                tokens_to_add=30,
-                token_extraction_docs=10,
-                use_minilm=True,
-                use_bge=False,
-                more_overlap=False
-            )
-            
-            ce_fusion = CEScoreFusionRetriever(
-                dataset_name=self.dataset_name,
-                ce_model="minilm",
-                bm25_k=100,
-                semantic_k=100
-            )
-            
-            logger.info("✓ Full retrievers initialized successfully")
-            
-        except Exception as e:
-            logger.error(f"✗ Failed to initialize full retrievers: {e}")
-            return {"error": f"Full retriever initialization failed: {e}"}
+        # Try different dataset name formats since the filesystem uses lowercase
+        # but the code might expect different casing
+        dataset_variants = [
+            self.dataset_name,
+            self.dataset_name.lower(),
+            self.dataset_name.upper(),
+            "hotpotqa" if "hotpot" in self.dataset_name.lower() else self.dataset_name.lower()
+        ]
+        
+        successful_dataset_name = None
+        
+        for variant in dataset_variants:
+            try:
+                logger.info(f"Trying dataset name variant: '{variant}'")
+                from src.retrieval.dual_retrievers import SemanticEnrichedScoreFusionRetriever
+                from src.retrieval.ce_score_fusion_retriever import CEScoreFusionRetriever
+                
+                # Test initialization with this variant
+                semantic_enriched = SemanticEnrichedScoreFusionRetriever(
+                    dataset_name=variant,
+                    tokens_to_add=30,
+                    token_extraction_docs=10,
+                    use_minilm=True,
+                    use_bge=False,
+                    more_overlap=False
+                )
+                
+                ce_fusion = CEScoreFusionRetriever(
+                    dataset_name=variant,
+                    ce_model="minilm",
+                    bm25_k=100,
+                    semantic_k=100
+                )
+                
+                successful_dataset_name = variant
+                logger.info(f"✓ Full retrievers initialized successfully with dataset name: '{variant}'")
+                break
+                
+            except Exception as e:
+                logger.debug(f"Failed with dataset variant '{variant}': {e}")
+                continue
+        
+        if successful_dataset_name is None:
+            logger.error("✗ Failed to initialize retrievers with any dataset name variant")
+            return {"error": "Failed to initialize retrievers with any dataset name variant"}
         
         # Get sample queries
         queries = self.get_sample_queries()
         results = {
             "method": "full_retrievers",
             "dataset": self.dataset_name,
+            "working_dataset_name": successful_dataset_name,
             "total_queries": len(queries),
             "semantic_enriched_results": [],
             "ce_fusion_results": [],

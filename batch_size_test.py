@@ -138,7 +138,7 @@ def test_batch_sizes(model_class, model_name: str, batch_sizes: List[int], num_t
                     end_idx = min(i + batch_size, warmup_size)
                     batch_queries = queries[i:end_idx]
                     batch_passages = passages[i:end_idx]
-                    _ = [model.model.predict([(q, p)]) for q, p in zip(batch_queries, batch_passages)]
+                    _ = model.score_passages(batch_queries[0], batch_passages)
                 
                 # Clear cache
                 if torch.cuda.is_available():
@@ -161,7 +161,8 @@ def test_batch_sizes(model_class, model_name: str, batch_sizes: List[int], num_t
                         
                         # Score this batch
                         batch_pairs = list(zip(batch_queries, batch_passages))
-                        batch_scores = model.model.predict(batch_pairs)
+                        # Create a single query for batch scoring - we just need consistent query for testing
+                        batch_scores = model.score_passages(batch_queries[0], batch_passages)
                         total_scores += len(batch_scores)
                     
                     if torch.cuda.is_available():

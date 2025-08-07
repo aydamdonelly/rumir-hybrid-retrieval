@@ -35,22 +35,36 @@ class FusionComparisonAnalyzer:
         self.dataset_name = dataset_name
         self.max_queries = max_queries
         
-        # Initialize retrievers
-        self.semantic_enriched = SemanticEnrichedScoreFusionRetriever(
-            dataset_name=dataset_name,
-            tokens_to_add=30,  # Standard parameter
-            token_extraction_docs=10,  # Standard parameter
-            use_minilm=True,
-            use_bge=False,
-            more_overlap=False
-        )
+        logger.info(f"Initializing fusion comparison analyzer for {dataset_name}")
+        logger.info(f"Max queries: {max_queries}")
         
-        self.ce_fusion = CEScoreFusionRetriever(
-            dataset_name=dataset_name,
-            ce_model="minilm",
-            bm25_k=100,
-            semantic_k=100
-        )
+        try:
+            # Initialize retrievers with error handling
+            logger.info("Initializing Semantic Enriched Score Fusion Retriever...")
+            self.semantic_enriched = SemanticEnrichedScoreFusionRetriever(
+                dataset_name=dataset_name,
+                tokens_to_add=30,  # Standard parameter
+                token_extraction_docs=10,  # Standard parameter
+                use_minilm=True,
+                use_bge=False,
+                more_overlap=False
+            )
+            logger.info("Semantic Enriched Score Fusion Retriever initialized successfully")
+            
+            logger.info("Initializing CE Score Fusion Retriever...")
+            self.ce_fusion = CEScoreFusionRetriever(
+                dataset_name=dataset_name,
+                ce_model="minilm",
+                bm25_k=100,
+                semantic_k=100
+            )
+            logger.info("CE Score Fusion Retriever initialized successfully")
+            
+        except Exception as e:
+            logger.error(f"Failed to initialize retrievers: {e}")
+            logger.error("This might be due to missing vector indices or incorrect dataset name")
+            logger.error(f"Expected dataset name format: '{dataset_name}' (case-sensitive)")
+            raise
         
         # Initialize metrics calculator
         self.ir_metrics = IRMetrics()

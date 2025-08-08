@@ -27,7 +27,7 @@ sys.path.insert(0, str(project_root / "src"))
 
 from src.retrieval.fusion_retriever import RRFRetriever
 from src.retrieval.enriched_retrievers import SemanticEnrichedQueryScoreFusionRetriever
-from src.data.dataset_loader import load_dataset
+from src.data import BEIRDataLoader
 
 logging.basicConfig(level=logging.WARNING, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
@@ -36,10 +36,11 @@ def generate_test_queries(dataset_name: str, num_queries: int = 10) -> List[str]
     """Generate test queries from dataset or use predefined ones."""
     try:
         # Try to load from dataset
-        dataset = load_dataset(dataset_name)
-        if hasattr(dataset, 'queries') and len(dataset.queries) >= num_queries:
-            queries = list(dataset.queries.values())[:num_queries]
-            return [q.text if hasattr(q, 'text') else str(q) for q in queries]
+        data_loader = BEIRDataLoader()
+        corpus, queries, qrels = data_loader.load_dataset(dataset_name)
+        if queries and len(queries) >= num_queries:
+            query_list = list(queries.values())[:num_queries]
+            return [q if isinstance(q, str) else str(q) for q in query_list]
     except Exception as e:
         logger.warning(f"Could not load dataset queries: {e}")
     

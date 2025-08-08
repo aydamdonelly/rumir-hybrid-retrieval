@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 """
-Stress Test Batch Size Optimization Script
+Cross-Encoder Latency Measurement Script
 
-Tests sequential single large batches to find the maximum batch size that fits in memory
-before performance drops, instead of parallel processing of smaller batches.
+Measures latency per query for different passage counts by simulating separate queries
+where each query has exactly N passages (N = 1, 2, 4, 8, 16, 32, 64, 128).
 
-This script progressively increases batch size to find:
-1. Maximum batch size before OOM (Out of Memory)
-2. Optimal batch size for throughput 
-3. Performance degradation points
+For each N:
+- Sends N passages in a single batch (batch_size = N) to the model
+- Measures wall-clock time per query with GPU synchronization
+- Repeats measurement multiple times and averages for stability
+- Reports latency in milliseconds
 
 Usage:
-    python scripts/stress_test_batch_size.py --max-passages 5000 --start-batch 64 --max-batch 2048
+    python scripts/stress_test_batch_size.py --model bge --runs 5 --output latency_results.json
 """
 
 import os
@@ -128,29 +129,22 @@ def generate_test_passages(num_passages: int = 1000, min_length: int = 100, max_
     return query, passages
 
 
-def stress_test_model(model_class, model_name: str, max_passages: int, 
-                     start_batch_size: int, max_batch_size: int, 
-                     batch_increment: str = "exponential") -> Dict[str, Any]:
+def measure_query_latency(model_class, model_name: str, runs: int = 5) -> Dict[str, Any]:
     """
-    Stress test a model with increasingly large batch sizes until memory limit or performance degradation.
+    Measure latency per query for different passage counts.
     
     Args:
         model_class: Cross-encoder class to test
         model_name: Name for logging
-        max_passages: Total number of passages to test with
-        start_batch_size: Starting batch size
-        max_batch_size: Maximum batch size to test
-        batch_increment: "exponential" or "linear" batch size progression
+        runs: Number of runs per passage count for averaging
     """
-    logger.info(f"Stress testing {model_name} with up to {max_passages} passages")
+    logger.info(f"Measuring query latency for {model_name}")
     
     results = {
         "model_name": model_name,
-        "max_passages": max_passages,
-        "batch_results": {},
-        "memory_limit_reached": False,
-        "optimal_batch_size": None,
-        "max_successful_batch_size": None
+        "runs_per_measurement": runs,
+        "latency_results": {},
+        "memory_usage": {}
     }
     
     try:
@@ -158,175 +152,143 @@ def stress_test_model(model_class, model_name: str, max_passages: int,
         model = model_class()
         logger.info(f"Model loaded on device: {model.device}")
         
-        # Generate large test dataset
-        query, passages = generate_test_passages(max_passages)
-        logger.info(f"Generated {len(passages)} passages for stress testing")
+        # Generate test dataset - we'll use different subsets for each passage count
+        query, all_passages = generate_test_passages(500)  # Generate enough passages
+        logger.info(f"Generated {len(all_passages)} passages for testing")
         
         # Get baseline GPU memory
         baseline_memory = get_gpu_memory_info()
         logger.info(f"Baseline GPU memory: {baseline_memory['allocated']:.1f}MB allocated, "
                    f"{baseline_memory['free']:.1f}MB free")
         
-        # Generate batch sizes to test
-        batch_sizes = []
-        current_batch = start_batch_size
+        # Define passage counts to test
+        passage_counts = [1, 2, 4, 8, 16, 32, 64, 128]
+        logger.info(f"Testing passage counts: {passage_counts}")
         
-        while current_batch <= max_batch_size:
-            batch_sizes.append(current_batch)
+        for passage_count in passage_counts:
+            logger.info(f"\n--- Testing {passage_count} passages per query ---")
             
-            if batch_increment == "exponential":
-                if current_batch >= max_batch_size:
-                    break
-                current_batch = min(current_batch * 2, max_batch_size)
-            else:  # linear
-                current_batch += start_batch_size
-        
-        # Ensure we test the max batch size if not already included
-        if batch_sizes[-1] != max_batch_size:
-            batch_sizes.append(max_batch_size)
-        
-        logger.info(f"Testing batch sizes: {batch_sizes}")
-        
-        best_throughput = 0
-        best_batch_size = None
-        
-        for batch_size in batch_sizes:
-            logger.info(f"\n--- Testing batch size: {batch_size} ---")
-            
-            # Check if batch size is larger than passage count
-            if batch_size > len(passages):
-                logger.warning(f"Batch size {batch_size} > passage count {len(passages)}, skipping")
+            # Check if we have enough passages
+            if passage_count > len(all_passages):
+                logger.warning(f"Passage count {passage_count} > available passages {len(all_passages)}, skipping")
                 continue
             
+            # Get passages for this query
+            passages = all_passages[:passage_count]
+            latencies = []
+            memory_measurements = []
+            
             try:
-                # Clear GPU cache before test
+                # Warmup run
+                try:
+                    _ = model.score_passages(query, passages[:min(passage_count, 2)], batch_size=min(passage_count, 2))
+                    if torch.cuda.is_available():
+                        torch.cuda.empty_cache()
+                        torch.cuda.synchronize()
+                except Exception as e:
+                    logger.warning(f"Warmup failed for {passage_count} passages: {e}")
+                
+                # Run multiple measurements for this passage count
+                for run in range(runs):
+                    try:
+                        # Clear GPU cache before each run
+                        if torch.cuda.is_available():
+                            torch.cuda.empty_cache()
+                            torch.cuda.synchronize()
+                        
+                        # Memory before test
+                        pre_memory = get_gpu_memory_info()
+                        
+                        # Measure latency for this single query
+                        start_time = time.time()
+                        
+                        # Process passages with batch_size = passage_count
+                        scores = model.score_passages(query, passages, batch_size=passage_count)
+                        
+                        # Ensure GPU operations are complete
+                        if torch.cuda.is_available():
+                            torch.cuda.synchronize()
+                        
+                        end_time = time.time()
+                        latency_ms = (end_time - start_time) * 1000  # Convert to milliseconds
+                        
+                        # Memory after test
+                        post_memory = get_gpu_memory_info()
+                        peak_allocated = post_memory["allocated"]
+                        
+                        latencies.append(latency_ms)
+                        memory_measurements.append(peak_allocated)
+                        
+                        logger.info(f"Run {run + 1}/{runs} for {passage_count} passages: {latency_ms:.2f}ms")
+                        
+                    except torch.cuda.OutOfMemoryError as e:
+                        logger.error(f"OUT OF MEMORY - {passage_count} passages, run {run + 1}: {e}")
+                        # Clear memory and skip this run
+                        if torch.cuda.is_available():
+                            torch.cuda.empty_cache()
+                        continue
+                    
+                    except Exception as e:
+                        logger.error(f"ERROR - {passage_count} passages, run {run + 1}: {e}")
+                        continue
+                
+                # Calculate average latency and memory usage
+                if latencies:
+                    avg_latency_ms = np.mean(latencies)
+                    std_latency_ms = np.std(latencies)
+                    avg_memory_mb = np.mean(memory_measurements)
+                    
+                    results["latency_results"][passage_count] = {
+                        "avg_latency_ms": avg_latency_ms,
+                        "std_latency_ms": std_latency_ms,
+                        "all_latencies_ms": latencies,
+                        "successful_runs": len(latencies),
+                        "total_runs": runs
+                    }
+                    
+                    results["memory_usage"][passage_count] = {
+                        "avg_memory_mb": avg_memory_mb,
+                        "memory_measurements": memory_measurements
+                    }
+                    
+                    logger.info(f"SUCCESS - {passage_count} passages: {avg_latency_ms:.2f}±{std_latency_ms:.2f}ms "
+                              f"(avg over {len(latencies)} runs), Peak memory: {avg_memory_mb:.1f}MB")
+                else:
+                    logger.error(f"No successful runs for {passage_count} passages")
+                    results["latency_results"][passage_count] = {
+                        "error": "No successful runs",
+                        "successful_runs": 0,
+                        "total_runs": runs
+                    }
+                    
+            except Exception as e:
+                logger.error(f"Critical error testing {passage_count} passages: {e}")
+                results["latency_results"][passage_count] = {
+                    "error": "CriticalError",
+                    "error_details": str(e),
+                    "successful_runs": 0,
+                    "total_runs": runs
+                }
+                
+                # Clear memory and continue
                 if torch.cuda.is_available():
                     torch.cuda.empty_cache()
-                    torch.cuda.synchronize()
-                
-                # Reset timing stats
-                if hasattr(model, 'reset_timing_stats'):
-                    model.reset_timing_stats()
-                
-                # Memory before test
-                pre_memory = get_gpu_memory_info()
-                
-                # Warmup run with smaller subset
-                warmup_size = min(batch_size, 50)
-                try:
-                    _ = model.score_passages(query, passages[:warmup_size], batch_size=warmup_size)
-                    if torch.cuda.is_available():
-                        torch.cuda.empty_cache()
-                except Exception as e:
-                    logger.warning(f"Warmup failed for batch_size {batch_size}: {e}")
-                
-                # Actual stress test - process ALL passages with this batch size
-                start_time = time.time()
-                
-                try:
-                    scores = model.score_passages(query, passages, batch_size=batch_size)
-                    
-                    if torch.cuda.is_available():
-                        torch.cuda.synchronize()
-                    
-                    end_time = time.time()
-                    total_time = end_time - start_time
-                    
-                    # Memory after test
-                    post_memory = get_gpu_memory_info()
-                    memory_used = post_memory["reserved"] - pre_memory["reserved"]
-                    peak_allocated = post_memory["allocated"]
-                    
-                    # Calculate throughput
-                    throughput = len(passages) / total_time
-                    
-                    # GPU utilization
-                    gpu_info = run_nvidia_smi()
-                    gpu_util = 0
-                    if gpu_info:
-                        try:
-                            gpu_util = float(gpu_info.split(',')[0])
-                        except:
-                            pass
-                    
-                    results["batch_results"][batch_size] = {
-                        "success": True,
-                        "total_time": total_time,
-                        "throughput": throughput,
-                        "passages_per_second": throughput,
-                        "memory_used_mb": memory_used,
-                        "peak_allocated_mb": peak_allocated,
-                        "gpu_utilization": gpu_util,
-                        "num_passages": len(passages),
-                        "scores_generated": len(scores) if scores else 0
-                    }
-                    
-                    # Track best performance
-                    if throughput > best_throughput:
-                        best_throughput = throughput
-                        best_batch_size = batch_size
-                    
-                    # Track highest successful batch size
-                    results["max_successful_batch_size"] = batch_size
-                    
-                    logger.info(f"SUCCESS - Batch {batch_size}: {total_time:.2f}s total, "
-                              f"{throughput:.1f} passages/s, Peak memory: {peak_allocated:.1f}MB, "
-                              f"GPU: {gpu_util:.1f}%")
-                    
-                    # Check for performance degradation
-                    if len(results["batch_results"]) >= 2:
-                        prev_batch_sizes = sorted([bs for bs in results["batch_results"].keys() 
-                                                 if results["batch_results"][bs]["success"]])
-                        if len(prev_batch_sizes) >= 2:
-                            prev_throughput = results["batch_results"][prev_batch_sizes[-2]]["throughput"]
-                            if throughput < prev_throughput * 0.9:  # 10% degradation
-                                logger.warning(f"Performance degradation detected: "
-                                             f"{throughput:.1f} vs {prev_throughput:.1f} passages/s")
-                    
-                except torch.cuda.OutOfMemoryError as e:
-                    logger.error(f"OUT OF MEMORY - Batch {batch_size}: {e}")
-                    results["batch_results"][batch_size] = {
-                        "success": False,
-                        "error": "OutOfMemoryError",
-                        "error_details": str(e)
-                    }
-                    results["memory_limit_reached"] = True
-                    
-                    # Clear memory and continue with smaller increments if possible
-                    if torch.cuda.is_available():
-                        torch.cuda.empty_cache()
-                    break
-                
-                except Exception as e:
-                    logger.error(f"ERROR - Batch {batch_size}: {e}")
-                    results["batch_results"][batch_size] = {
-                        "success": False,
-                        "error": type(e).__name__,
-                        "error_details": str(e)
-                    }
-                    
-                    # Clear memory and continue
-                    if torch.cuda.is_available():
-                        torch.cuda.empty_cache()
-                    
-                    # If we get multiple errors in a row, stop
-                    recent_failures = sum(1 for bs in list(results["batch_results"].keys())[-3:] 
-                                        if not results["batch_results"][bs]["success"])
-                    if recent_failures >= 2:
-                        logger.error("Multiple consecutive failures, stopping test")
-                        break
-            
-            except Exception as e:
-                logger.error(f"Critical error testing batch size {batch_size}: {e}")
-                results["batch_results"][batch_size] = {
-                    "success": False,
-                    "error": "CriticalError", 
-                    "error_details": str(e)
-                }
-                break
+                continue
         
-        # Set optimal batch size
-        results["optimal_batch_size"] = best_batch_size
+        # Summary statistics
+        successful_counts = [count for count in passage_counts 
+                           if count in results["latency_results"] 
+                           and "avg_latency_ms" in results["latency_results"][count]]
+        
+        if successful_counts:
+            results["summary"] = {
+                "successful_passage_counts": successful_counts,
+                "max_successful_count": max(successful_counts),
+                "latency_range_ms": {
+                    "min": min(results["latency_results"][count]["avg_latency_ms"] for count in successful_counts),
+                    "max": max(results["latency_results"][count]["avg_latency_ms"] for count in successful_counts)
+                }
+            }
         
     except Exception as e:
         logger.error(f"Failed to initialize {model_name}: {e}")
@@ -336,81 +298,97 @@ def stress_test_model(model_class, model_name: str, max_passages: int,
 
 
 def analyze_results(results: Dict[str, Any]) -> Dict[str, Any]:
-    """Analyze stress test results to provide insights."""
+    """Analyze latency measurement results."""
     analysis = {
         "summary": {},
-        "recommendations": {},
+        "latency_analysis": {},
         "memory_analysis": {},
-        "performance_analysis": {}
+        "recommendations": {}
     }
     
-    if "batch_results" not in results:
+    if "latency_results" not in results:
         return analysis
     
-    successful_batches = {bs: data for bs, data in results["batch_results"].items() 
-                         if data.get("success", False)}
+    successful_results = {count: data for count, data in results["latency_results"].items() 
+                         if "avg_latency_ms" in data}
     
-    if not successful_batches:
-        analysis["summary"]["status"] = "No successful batches"
+    if not successful_results:
+        analysis["summary"]["status"] = "No successful measurements"
         return analysis
     
-    # Basic statistics
-    batch_sizes = sorted(successful_batches.keys())
-    throughputs = [successful_batches[bs]["throughput"] for bs in batch_sizes]
-    memory_usages = [successful_batches[bs]["peak_allocated_mb"] for bs in batch_sizes]
+    # Extract data for analysis
+    passage_counts = sorted(successful_results.keys())
+    latencies = [successful_results[count]["avg_latency_ms"] for count in passage_counts]
+    memory_usages = [results["memory_usage"].get(count, {}).get("avg_memory_mb", 0) for count in passage_counts]
     
     analysis["summary"] = {
-        "successful_batch_sizes": batch_sizes,
-        "max_successful_batch": max(batch_sizes),
-        "optimal_batch_for_throughput": batch_sizes[np.argmax(throughputs)],
-        "peak_throughput": max(throughputs),
-        "memory_limit_reached": results.get("memory_limit_reached", False)
+        "successful_passage_counts": passage_counts,
+        "max_tested_passages": max(passage_counts) if passage_counts else 0,
+        "latency_range_ms": {
+            "min": min(latencies),
+            "max": max(latencies)
+        },
+        "total_runs_per_measurement": results.get("runs_per_measurement", 0)
     }
+    
+    # Latency analysis
+    analysis["latency_analysis"] = {
+        "latency_per_passage": {count: latencies[i] / count for i, count in enumerate(passage_counts)},
+        "latency_scaling": {},
+        "fastest_query_passages": passage_counts[np.argmin(latencies)],
+        "slowest_query_passages": passage_counts[np.argmax(latencies)]
+    }
+    
+    # Calculate latency scaling factors
+    if len(passage_counts) > 1:
+        base_latency = latencies[0]  # Latency for 1 passage
+        scaling_factors = {}
+        for i, count in enumerate(passage_counts):
+            if count > 1:
+                scaling_factors[count] = latencies[i] / base_latency
+        analysis["latency_analysis"]["latency_scaling"] = scaling_factors
     
     # Memory analysis
-    analysis["memory_analysis"] = {
-        "min_memory_usage_mb": min(memory_usages),
-        "max_memory_usage_mb": max(memory_usages),
-        "memory_per_batch_item": max(memory_usages) / max(batch_sizes) if max(batch_sizes) > 0 else 0
-    }
-    
-    # Performance analysis
-    peak_idx = np.argmax(throughputs)
-    analysis["performance_analysis"] = {
-        "peak_performance_batch_size": batch_sizes[peak_idx],
-        "peak_throughput": throughputs[peak_idx],
-        "throughput_at_max_batch": throughputs[-1],
-        "performance_degradation": (throughputs[peak_idx] - throughputs[-1]) / throughputs[peak_idx] * 100
-    }
+    if memory_usages:
+        analysis["memory_analysis"] = {
+            "min_memory_mb": min(memory_usages),
+            "max_memory_mb": max(memory_usages),
+            "memory_per_passage": {count: memory_usages[i] / count for i, count in enumerate(passage_counts)}
+        }
     
     # Recommendations
     recommendations = []
     
-    # Optimal batch size recommendation
-    optimal_batch = batch_sizes[peak_idx]
-    recommendations.append(f"Optimal batch size for throughput: {optimal_batch} "
-                          f"({throughputs[peak_idx]:.1f} passages/s)")
+    # Latency efficiency
+    if len(passage_counts) > 1:
+        latency_per_passage = [latencies[i] / count for i, count in enumerate(passage_counts)]
+        most_efficient_idx = np.argmin(latency_per_passage)
+        most_efficient_count = passage_counts[most_efficient_idx]
+        recommendations.append(f"Most efficient passage count: {most_efficient_count} "
+                              f"({latency_per_passage[most_efficient_idx]:.2f}ms per passage)")
     
     # Memory efficiency
-    if results.get("memory_limit_reached"):
-        recommendations.append(f"Memory limit reached. Use batch size ≤ {max(batch_sizes)} "
-                              f"({max(memory_usages):.1f}MB peak)")
+    if memory_usages:
+        max_memory = max(memory_usages)
+        max_memory_count = passage_counts[np.argmax(memory_usages)]
+        recommendations.append(f"Peak memory usage: {max_memory:.1f}MB at {max_memory_count} passages")
     
-    # Performance degradation warning
-    if analysis["performance_analysis"]["performance_degradation"] > 10:
-        recommendations.append("Significant performance degradation at highest batch sizes. "
-                              "Consider using smaller batches for better efficiency.")
+    # Scaling behavior
+    if "latency_scaling" in analysis["latency_analysis"] and analysis["latency_analysis"]["latency_scaling"]:
+        max_scaling = max(analysis["latency_analysis"]["latency_scaling"].values())
+        if max_scaling > 100:  # More than 100x scaling indicates potential inefficiency
+            recommendations.append("High latency scaling detected - consider processing fewer passages per query")
     
     analysis["recommendations"]["suggestions"] = recommendations
     
     return analysis
 
 
-def generate_stress_test_report(results: Dict[str, Any], analysis: Dict[str, Any], output_file: str):
-    """Generate comprehensive stress test report."""
+def generate_latency_report(results: Dict[str, Any], analysis: Dict[str, Any], output_file: str):
+    """Generate comprehensive latency measurement report."""
     report = {
         "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
-        "test_type": "Sequential Large Batch Stress Test",
+        "test_type": "Query Latency Measurement",
         "system_info": {
             "gpu_info": run_nvidia_smi(),
             "gpu_memory": get_gpu_memory_info(),
@@ -427,26 +405,29 @@ def generate_stress_test_report(results: Dict[str, Any], analysis: Dict[str, Any
     
     # Print summary
     print("\n" + "="*80)
-    print("STRESS TEST BATCH SIZE RESULTS")
+    print("QUERY LATENCY MEASUREMENT RESULTS")
     print("="*80)
     
     print(f"\nModel: {results.get('model_name', 'Unknown')}")
-    print(f"Total passages tested: {results.get('max_passages', 0)}")
+    print(f"Runs per measurement: {results.get('runs_per_measurement', 0)}")
     
     if "summary" in analysis:
         summary = analysis["summary"]
-        print(f"Successful batch sizes: {summary.get('successful_batch_sizes', [])}")
-        print(f"Maximum successful batch: {summary.get('max_successful_batch', 'N/A')}")
-        print(f"Optimal batch for throughput: {summary.get('optimal_batch_for_throughput', 'N/A')}")
-        print(f"Peak throughput: {summary.get('peak_throughput', 0):.1f} passages/s")
-        print(f"Memory limit reached: {'Yes' if summary.get('memory_limit_reached') else 'No'}")
+        print(f"Successful passage counts: {summary.get('successful_passage_counts', [])}")
+        print(f"Maximum tested passages: {summary.get('max_tested_passages', 'N/A')}")
+        latency_range = summary.get('latency_range_ms', {})
+        print(f"Latency range: {latency_range.get('min', 0):.2f} - {latency_range.get('max', 0):.2f} ms")
     
     if "memory_analysis" in analysis:
         mem = analysis["memory_analysis"]
         print(f"\nMemory Analysis:")
-        print(f"Memory usage range: {mem.get('min_memory_usage_mb', 0):.1f} - "
-              f"{mem.get('max_memory_usage_mb', 0):.1f} MB")
-        print(f"Memory per batch item: {mem.get('memory_per_batch_item', 0):.2f} MB")
+        print(f"Memory usage range: {mem.get('min_memory_mb', 0):.1f} - {mem.get('max_memory_mb', 0):.1f} MB")
+    
+    if "latency_analysis" in analysis:
+        lat = analysis["latency_analysis"]
+        print(f"\nLatency Analysis:")
+        print(f"Most efficient query size: {lat.get('fastest_query_passages', 'N/A')} passages")
+        print(f"Slowest query size: {lat.get('slowest_query_passages', 'N/A')} passages")
     
     if "recommendations" in analysis and "suggestions" in analysis["recommendations"]:
         print(f"\nRecommendations:")
@@ -455,69 +436,57 @@ def generate_stress_test_report(results: Dict[str, Any], analysis: Dict[str, Any
     
     # Detailed results table
     print(f"\nDetailed Results:")
-    print(f"{'Batch':<8} {'Status':<10} {'Time(s)':<8} {'Throughput':<12} {'Memory(MB)':<12} {'GPU(%)':<8}")
+    print(f"{'Passages':<10} {'Avg Latency(ms)':<16} {'Std Dev(ms)':<12} {'Runs':<6} {'Memory(MB)':<12}")
     print("-" * 70)
     
-    if "batch_results" in results:
-        for batch_size in sorted(results["batch_results"].keys()):
-            data = results["batch_results"][batch_size]
-            if data.get("success"):
-                print(f"{batch_size:<8} {'SUCCESS':<10} {data.get('total_time', 0):<8.2f} "
-                      f"{data.get('throughput', 0):<12.1f} {data.get('peak_allocated_mb', 0):<12.1f} "
-                      f"{data.get('gpu_utilization', 0):<8.1f}")
+    if "latency_results" in results:
+        for passage_count in sorted(results["latency_results"].keys()):
+            data = results["latency_results"][passage_count]
+            if "avg_latency_ms" in data:
+                memory_mb = results.get("memory_usage", {}).get(passage_count, {}).get("avg_memory_mb", 0)
+                print(f"{passage_count:<10} {data.get('avg_latency_ms', 0):<16.2f} "
+                      f"{data.get('std_latency_ms', 0):<12.2f} {data.get('successful_runs', 0):<6} "
+                      f"{memory_mb:<12.1f}")
             else:
                 error_type = data.get('error', 'Unknown')
-                print(f"{batch_size:<8} {error_type:<10} {'N/A':<8} {'N/A':<12} {'N/A':<12} {'N/A':<8}")
+                print(f"{passage_count:<10} {error_type:<16} {'N/A':<12} {data.get('successful_runs', 0):<6} {'N/A':<12}")
     
     print(f"\nFull report saved to: {output_file}")
     print("="*80)
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Stress test cross-encoder batch sizes")
-    parser.add_argument("--max-passages", type=int, default=2000,
-                       help="Maximum number of passages to test with")
-    parser.add_argument("--start-batch", type=int, default=64,
-                       help="Starting batch size")
-    parser.add_argument("--max-batch", type=int, default=1024,
-                       help="Maximum batch size to test")
-    parser.add_argument("--increment", choices=["exponential", "linear"], default="exponential",
-                       help="Batch size increment strategy")
-    parser.add_argument("--output", type=str, default="stress_test_results.json",
+    parser = argparse.ArgumentParser(description="Measure cross-encoder query latency")
+    parser.add_argument("--runs", type=int, default=5,
+                       help="Number of runs per passage count for averaging")
+    parser.add_argument("--output", type=str, default="latency_results.json",
                        help="Output file for results")
     parser.add_argument("--model", choices=["bge", "minilm", "both"], default="both",
-                       help="Model to stress test")
+                       help="Model to test")
     
     args = parser.parse_args()
     
-    logger.info("Starting stress test for sequential large batch processing")
-    logger.info(f"Max passages: {args.max_passages}")
-    logger.info(f"Batch size range: {args.start_batch} - {args.max_batch}")
-    logger.info(f"Increment strategy: {args.increment}")
+    logger.info("Starting query latency measurement")
+    logger.info(f"Runs per measurement: {args.runs}")
+    logger.info(f"Testing passage counts: [1, 2, 4, 8, 16, 32, 64, 128]")
     
     all_results = {}
     
     if args.model in ["bge", "both"]:
         logger.info("\n" + "="*50)
-        logger.info("STRESS TESTING BGE CROSS-ENCODER")
+        logger.info("MEASURING BGE CROSS-ENCODER LATENCY")
         logger.info("="*50)
         
-        bge_results = stress_test_model(
-            BGECrossEncoder, "BGE", args.max_passages,
-            args.start_batch, args.max_batch, args.increment
-        )
+        bge_results = measure_query_latency(BGECrossEncoder, "BGE", args.runs)
         bge_analysis = analyze_results(bge_results)
         all_results["bge"] = {"results": bge_results, "analysis": bge_analysis}
     
     if args.model in ["minilm", "both"]:
         logger.info("\n" + "="*50)
-        logger.info("STRESS TESTING MINILM CROSS-ENCODER")
+        logger.info("MEASURING MINILM CROSS-ENCODER LATENCY")
         logger.info("="*50)
         
-        minilm_results = stress_test_model(
-            MiniLMCrossEncoder, "MiniLM", args.max_passages,
-            args.start_batch, args.max_batch, args.increment
-        )
+        minilm_results = measure_query_latency(MiniLMCrossEncoder, "MiniLM", args.runs)
         minilm_analysis = analyze_results(minilm_results)
         all_results["minilm"] = {"results": minilm_results, "analysis": minilm_analysis}
     
@@ -525,10 +494,8 @@ def main():
     final_report = {
         "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
         "test_parameters": {
-            "max_passages": args.max_passages,
-            "start_batch_size": args.start_batch,
-            "max_batch_size": args.max_batch,
-            "increment_strategy": args.increment
+            "runs_per_measurement": args.runs,
+            "passage_counts_tested": [1, 2, 4, 8, 16, 32, 64, 128]
         },
         "system_info": {
             "gpu_info": run_nvidia_smi(),
@@ -544,8 +511,29 @@ def main():
     # Print individual reports
     for model_name, data in all_results.items():
         print(f"\n{'='*20} {model_name.upper()} RESULTS {'='*20}")
-        generate_stress_test_report(data["results"], data["analysis"], 
-                                  f"stress_test_{model_name}_results.json")
+        generate_latency_report(data["results"], data["analysis"], 
+                              f"latency_{model_name}_results.json")
+    
+    # Print combined latency comparison if both models tested
+    if len(all_results) > 1:
+        print(f"\n{'='*20} LATENCY COMPARISON {'='*20}")
+        print(f"{'Passages':<10} {'BGE (ms)':<12} {'MiniLM (ms)':<12} {'Ratio':<8}")
+        print("-" * 50)
+        
+        # Get common passage counts
+        if "bge" in all_results and "minilm" in all_results:
+            bge_latencies = all_results["bge"]["results"]["latency_results"]
+            minilm_latencies = all_results["minilm"]["results"]["latency_results"]
+            
+            common_counts = sorted(set(bge_latencies.keys()) & set(minilm_latencies.keys()))
+            
+            for count in common_counts:
+                if ("avg_latency_ms" in bge_latencies[count] and 
+                    "avg_latency_ms" in minilm_latencies[count]):
+                    bge_lat = bge_latencies[count]["avg_latency_ms"]
+                    minilm_lat = minilm_latencies[count]["avg_latency_ms"]
+                    ratio = bge_lat / minilm_lat if minilm_lat > 0 else float('inf')
+                    print(f"{count:<10} {bge_lat:<12.2f} {minilm_lat:<12.2f} {ratio:<8.2f}")
 
 
 if __name__ == "__main__":

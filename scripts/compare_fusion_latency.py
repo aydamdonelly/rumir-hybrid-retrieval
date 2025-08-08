@@ -25,7 +25,7 @@ project_root = Path(__file__).parent.parent
 sys.path.insert(0, str(project_root))
 sys.path.insert(0, str(project_root / "src"))
 
-from src.retrieval.fusion_retriever import RRFRetriever
+from src.retrieval.ce_score_fusion_retriever import CEScoreFusionRetriever
 from src.retrieval.enriched_retrievers import SemanticEnrichedQueryScoreFusionRetriever
 from src.data import BEIRDataLoader
 
@@ -93,7 +93,7 @@ def run_latency_comparison(dataset_name: str, num_queries: int = 10, top_k: int 
     # Initialize retrievers
     print("\\nInitializing retrievers...")
     try:
-        rrf_retriever = RRFRetriever(dataset_name=dataset_name)
+        rrf_retriever = CEScoreFusionRetriever(dataset_name=dataset_name)
         print("✓ RRF Retriever initialized")
     except Exception as e:
         print(f"✗ RRF Retriever failed: {e}")

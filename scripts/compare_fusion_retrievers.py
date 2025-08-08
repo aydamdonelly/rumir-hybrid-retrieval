@@ -125,6 +125,31 @@ class FusionRetrieverComparator:
             first_result = semantic_enriched_results[0]
             extracted_tokens = first_result.get('extracted_tokens', [])
         
+        # Collect top 5 results from both retrievers
+        top_5_semantic_enriched = []
+        for i, result in enumerate(semantic_enriched_results[:5], 1):
+            top_5_semantic_enriched.append({
+                'retriever': 'semantic_enriched',
+                'rank': i,
+                'doc_id': result.get('doc_id', ''),
+                'chunk_id': result.get('chunk_id', ''),
+                'text': result.get('text', ''),  # Full text, no truncation
+                'score': result.get('minilm_ce_score', result.get('bge_ce_score', 0)),
+                'source': result.get('source', 'unknown')
+            })
+        
+        top_5_ce_fusion = []
+        for i, result in enumerate(ce_fusion_results[:5], 1):
+            top_5_ce_fusion.append({
+                'retriever': 'ce_fusion',
+                'rank': i,
+                'doc_id': result.get('doc_id', ''),
+                'chunk_id': result.get('chunk_id', ''),
+                'text': result.get('text', ''),  # Full text, no truncation
+                'score': result.get('minilm_ce_score', result.get('bge_ce_score', 0)),
+                'source': result.get('source', 'unknown')
+            })
+
         # Collect details about unique relevant documents
         unique_relevant_details = []
         for doc_id in relevant_unique_to_semantic:
@@ -134,8 +159,8 @@ class FusionRetrieverComparator:
                 if result_doc_id == doc_id:
                     unique_relevant_details.append({
                         'doc_id': doc_id,
-                        'chunk_id': result.get('chunk_id', ''),  # Keep chunk_id for display
-                        'text': result.get('text', '')[:200] + '...',  # Truncate for readability
+                        'chunk_id': result.get('chunk_id', ''),
+                        'text': result.get('text', ''),  # Full text, no truncation
                         'score': result.get('minilm_ce_score', result.get('bge_ce_score', 0)),
                         'rank': result.get('final_rank', 0),
                         'source': result.get('source', 'unknown')
@@ -152,6 +177,8 @@ class FusionRetrieverComparator:
             'relevant_unique_to_semantic_count': len(relevant_unique_to_semantic),
             'relevant_docs_total': len(relevant_docs),
             'extracted_tokens': extracted_tokens,
+            'top_5_semantic_enriched': top_5_semantic_enriched,
+            'top_5_ce_fusion': top_5_ce_fusion,
             'unique_relevant_docs': unique_relevant_details
         }
     
@@ -280,22 +307,43 @@ def main():
         for token, count in results['most_common_extracted_tokens'][:10]:
             print(f"  - '{token}': {count} queries")
         
-        # Show some example unique relevant docs
-        unique_examples = []
-        for query_result in results['query_results']:
-            if query_result['unique_relevant_docs']:
-                unique_examples.extend(query_result['unique_relevant_docs'][:2])  # Take first 2 from each query
-                if len(unique_examples) >= 5:  # Limit to 5 examples
-                    break
+        # Show detailed results for queries with unique relevant docs
+        queries_with_unique = [q for q in results['query_results'] if q['unique_relevant_docs']]
         
-        if unique_examples:
-            print(f"\nExample unique relevant docs found by Semantic Enriched:")
-            for i, doc in enumerate(unique_examples[:5], 1):
-                print(f"  {i}. Doc ID: {doc['doc_id']}")
-                print(f"     Chunk ID: {doc['chunk_id']}")
-                print(f"     Score: {doc['score']:.4f} | Rank: {doc['rank']} | Source: {doc['source']}")
-                print(f"     Text: {doc['text']}")
-                print()
+        if queries_with_unique:
+            print(f"\n" + "="*80)
+            print("DETAILED ANALYSIS - QUERIES WITH UNIQUE RELEVANT DOCUMENTS")
+            print("="*80)
+            
+            for query_result in queries_with_unique[:3]:  # Show first 3 queries with unique docs
+                print(f"\nQuery ID: {query_result['query_id']}")
+                print(f"Query: {query_result['query_text']}")
+                print(f"Extracted tokens: {query_result['extracted_tokens']}")
+                print(f"Relevant docs found uniquely by Semantic Enriched: {len(query_result['unique_relevant_docs'])}")
+                
+                print(f"\n--- TOP 5 SEMANTIC ENRICHED RESULTS ---")
+                for result in query_result['top_5_semantic_enriched']:
+                    print(f"Rank {result['rank']}: Score={result['score']:.4f} | Source={result['source']}")
+                    print(f"Doc ID: {result['doc_id']}")
+                    print(f"Text: {result['text'][:200]}...")
+                    print()
+                
+                print(f"--- TOP 5 CE FUSION RESULTS ---")
+                for result in query_result['top_5_ce_fusion']:
+                    print(f"Rank {result['rank']}: Score={result['score']:.4f} | Source={result['source']}")
+                    print(f"Doc ID: {result['doc_id']}")
+                    print(f"Text: {result['text'][:200]}...")
+                    print()
+                
+                if query_result['unique_relevant_docs']:
+                    print(f"--- UNIQUE RELEVANT DOCUMENTS (Semantic Enriched Only) ---")
+                    for doc in query_result['unique_relevant_docs']:
+                        print(f"UNIQUE DOC - Rank {doc['rank']}: Score={doc['score']:.4f} | Source={doc['source']}")
+                        print(f"Doc ID: {doc['doc_id']}")
+                        print(f"Full Text: {doc['text']}")
+                        print()
+                
+                print("-" * 80)
         
         # Save results to JSON
         with open(args.output, 'w') as f:

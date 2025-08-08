@@ -175,11 +175,13 @@ def stress_test_model(model_class, model_name: str, max_passages: int,
             batch_sizes.append(current_batch)
             
             if batch_increment == "exponential":
+                if current_batch >= max_batch_size:
+                    break
                 current_batch = min(current_batch * 2, max_batch_size)
             else:  # linear
                 current_batch += start_batch_size
         
-        # Ensure we test the max batch size
+        # Ensure we test the max batch size if not already included
         if batch_sizes[-1] != max_batch_size:
             batch_sizes.append(max_batch_size)
         

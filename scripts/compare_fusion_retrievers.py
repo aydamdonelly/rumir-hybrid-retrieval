@@ -78,15 +78,15 @@ class FusionRetrieverComparator:
                     relevant_docs.add(doc_id)
         return relevant_docs
     
-    def _extract_chunk_ids(self, results: List[Dict[str, Any]]) -> Set[str]:
-        """Extract chunk IDs from retrieval results."""
-        chunk_ids = set()
+    def _extract_doc_ids(self, results: List[Dict[str, Any]]) -> Set[str]:
+        """Extract document IDs from retrieval results to match with qrels."""
+        doc_ids = set()
         for result in results:
-            # Try different possible ID fields
-            chunk_id = result.get('chunk_id', result.get('id', result.get('doc_id', '')))
-            if chunk_id:
-                chunk_ids.add(chunk_id)
-        return chunk_ids
+            # Use doc_id directly since qrels contains document IDs, not chunk IDs
+            doc_id = result.get('doc_id', '')
+            if doc_id:
+                doc_ids.add(doc_id)
+        return doc_ids
     
     def compare_single_query(self, query_id: str, query_text: str) -> Dict[str, Any]:
         """
@@ -105,18 +105,18 @@ class FusionRetrieverComparator:
         semantic_enriched_results = self.semantic_enriched_retriever.search(query_text, top_k=self.top_k)
         ce_fusion_results = self.ce_fusion_retriever.search(query_text, top_k=self.top_k)
         
-        # Extract chunk IDs
-        semantic_enriched_chunks = self._extract_chunk_ids(semantic_enriched_results)
-        ce_fusion_chunks = self._extract_chunk_ids(ce_fusion_results)
+        # Extract document IDs
+        semantic_enriched_docs = self._extract_doc_ids(semantic_enriched_results)
+        ce_fusion_docs = self._extract_doc_ids(ce_fusion_results)
         
-        # Get relevant chunks for this query
-        relevant_chunks = self._get_relevant_chunks(query_id)
+        # Get relevant documents for this query
+        relevant_docs = self._get_relevant_chunks(query_id)
         
-        # Find chunks that semantic enriched found but CE didn't
-        unique_to_semantic = semantic_enriched_chunks - ce_fusion_chunks
+        # Find documents that semantic enriched found but CE didn't
+        unique_to_semantic = semantic_enriched_docs - ce_fusion_docs
         
-        # Filter for only relevant chunks
-        relevant_unique_to_semantic = unique_to_semantic & relevant_chunks
+        # Filter for only relevant documents
+        relevant_unique_to_semantic = unique_to_semantic & relevant_docs
         
         # Extract tokens from semantic enriched results
         extracted_tokens = []
@@ -125,15 +125,16 @@ class FusionRetrieverComparator:
             first_result = semantic_enriched_results[0]
             extracted_tokens = first_result.get('extracted_tokens', [])
         
-        # Collect details about unique relevant chunks
+        # Collect details about unique relevant documents
         unique_relevant_details = []
-        for chunk_id in relevant_unique_to_semantic:
-            # Find the full result for this chunk
+        for doc_id in relevant_unique_to_semantic:
+            # Find the full result for this document
             for result in semantic_enriched_results:
-                result_chunk_id = result.get('chunk_id', result.get('id', result.get('doc_id', '')))
-                if result_chunk_id == chunk_id:
+                result_doc_id = result.get('doc_id', '')
+                if result_doc_id == doc_id:
                     unique_relevant_details.append({
-                        'chunk_id': chunk_id,
+                        'doc_id': doc_id,
+                        'chunk_id': result.get('chunk_id', ''),  # Keep chunk_id for display
                         'text': result.get('text', '')[:200] + '...',  # Truncate for readability
                         'score': result.get('minilm_ce_score', result.get('bge_ce_score', 0)),
                         'rank': result.get('final_rank', 0),
@@ -144,14 +145,14 @@ class FusionRetrieverComparator:
         return {
             'query_id': query_id,
             'query_text': query_text,
-            'semantic_enriched_count': len(semantic_enriched_chunks),
-            'ce_fusion_count': len(ce_fusion_chunks),
-            'overlap_count': len(semantic_enriched_chunks & ce_fusion_chunks),
+            'semantic_enriched_count': len(semantic_enriched_docs),
+            'ce_fusion_count': len(ce_fusion_docs),
+            'overlap_count': len(semantic_enriched_docs & ce_fusion_docs),
             'unique_to_semantic_count': len(unique_to_semantic),
             'relevant_unique_to_semantic_count': len(relevant_unique_to_semantic),
-            'relevant_chunks_total': len(relevant_chunks),
+            'relevant_docs_total': len(relevant_docs),
             'extracted_tokens': extracted_tokens,
-            'unique_relevant_chunks': unique_relevant_details
+            'unique_relevant_docs': unique_relevant_details
         }
     
     def compare_multiple_queries(self, max_queries: int = None) -> Dict[str, Any]:
@@ -212,7 +213,7 @@ class FusionRetrieverComparator:
             'top_k': self.top_k,
             'total_queries_processed': total_queries,
             'queries_with_unique_relevant': queries_with_unique_relevant,
-            'total_unique_relevant_chunks': total_unique_relevant,
+            'total_unique_relevant_docs': total_unique_relevant,
             'avg_semantic_enriched_count': round(avg_semantic_count, 2),
             'avg_ce_fusion_count': round(avg_ce_count, 2),
             'avg_overlap_count': round(avg_overlap, 2),
@@ -267,8 +268,8 @@ def main():
         print("=" * 60)
         print(f"Dataset: {results['dataset']}")
         print(f"Queries processed: {results['total_queries_processed']}")
-        print(f"Queries with unique relevant chunks: {results['queries_with_unique_relevant']}")
-        print(f"Total unique relevant chunks found by Semantic Enriched: {results['total_unique_relevant_chunks']}")
+        print(f"Queries with unique relevant docs: {results['queries_with_unique_relevant']}")
+        print(f"Total unique relevant docs found by Semantic Enriched: {results['total_unique_relevant_docs']}")
         print(f"Average results per query:")
         print(f"  - Semantic Enriched Score Fusion: {results['avg_semantic_enriched_count']}")
         print(f"  - CE Score Fusion: {results['avg_ce_fusion_count']}")
@@ -279,20 +280,21 @@ def main():
         for token, count in results['most_common_extracted_tokens'][:10]:
             print(f"  - '{token}': {count} queries")
         
-        # Show some example unique relevant chunks
+        # Show some example unique relevant docs
         unique_examples = []
         for query_result in results['query_results']:
-            if query_result['unique_relevant_chunks']:
-                unique_examples.extend(query_result['unique_relevant_chunks'][:2])  # Take first 2 from each query
+            if query_result['unique_relevant_docs']:
+                unique_examples.extend(query_result['unique_relevant_docs'][:2])  # Take first 2 from each query
                 if len(unique_examples) >= 5:  # Limit to 5 examples
                     break
         
         if unique_examples:
-            print(f"\nExample unique relevant chunks found by Semantic Enriched:")
-            for i, chunk in enumerate(unique_examples[:5], 1):
-                print(f"  {i}. Chunk ID: {chunk['chunk_id']}")
-                print(f"     Score: {chunk['score']:.4f} | Rank: {chunk['rank']} | Source: {chunk['source']}")
-                print(f"     Text: {chunk['text']}")
+            print(f"\nExample unique relevant docs found by Semantic Enriched:")
+            for i, doc in enumerate(unique_examples[:5], 1):
+                print(f"  {i}. Doc ID: {doc['doc_id']}")
+                print(f"     Chunk ID: {doc['chunk_id']}")
+                print(f"     Score: {doc['score']:.4f} | Rank: {doc['rank']} | Source: {doc['source']}")
+                print(f"     Text: {doc['text']}")
                 print()
         
         # Save results to JSON

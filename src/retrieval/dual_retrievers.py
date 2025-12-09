@@ -1,8 +1,3 @@
-"""
-Dual Token-Based Retrievers
-New retrievers that select top i tokens from j documents and perform retrieval.
-"""
-
 import logging
 from typing import List, Dict, Any, Optional, Set
 import numpy as np

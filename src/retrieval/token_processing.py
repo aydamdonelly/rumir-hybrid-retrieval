@@ -1,7 +1,3 @@
-#!/usr/bin/env python3
-"""
-Token Processing Utilities for Query Expansion
-"""
 import logging
 from typing import List, Dict, Any
 from nltk.stem.snowball import SnowballStemmer

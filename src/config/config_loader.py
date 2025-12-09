@@ -1,8 +1,3 @@
-"""
-Unified Configuration Loader for RUMIR Project
-Loads and validates configuration from a single YAML file with environment-specific overrides.
-"""
-
 import os
 import yaml
 from pathlib import Path

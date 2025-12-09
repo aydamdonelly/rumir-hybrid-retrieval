@@ -1,8 +1,3 @@
-"""
-Dataset Downloader for BEIR Datasets
-Handles downloading and caching of BEIR datasets with alternative download methods.
-"""
-
 import logging
 import requests
 import zipfile
@@ -19,27 +14,14 @@ logger = logging.getLogger(__name__)
 
 
 class DatasetDownloader:
-    """
-    Handles downloading and caching of BEIR datasets.
-    Supports alternative download methods for datasets that might not be available via standard BEIR download.
-    """
     
     # Alternative download URLs for datasets that might need special handling
     ALTERNATIVE_URLS = {
-        "bioasq": "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/bioasq.zip",
-        "signal1m": "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/signal1m.zip",
-        "robust04": "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/robust04.zip",
         "trec-news": "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/trec-news.zip",
-        "climate-fever": "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/climate-fever.zip",
+        "climate-fever": "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/climate-fever.zip"
     }
     
     def __init__(self, data_dir: Optional[Path] = None):
-        """
-        Initialize the dataset downloader.
-        
-        Args:
-            data_dir: Directory to store downloaded datasets (defaults to config)
-        """
         config = get_config()
         self.data_dir = data_dir or config.directories.datasets
         self.data_dir.mkdir(parents=True, exist_ok=True)
@@ -47,19 +29,6 @@ class DatasetDownloader:
         logger.info(f"DatasetDownloader initialized with data_dir: {self.data_dir}")
     
     def download_dataset(self, beir_name: str, force_redownload: bool = False) -> Path:
-        """
-        Download a BEIR dataset if not already cached.
-        
-        Args:
-            beir_name: BEIR dataset name (e.g., 'msmarco', 'nq')
-            force_redownload: If True, redownload even if dataset exists
-            
-        Returns:
-            Path to the downloaded dataset directory
-            
-        Raises:
-            RuntimeError: If download fails after trying all methods
-        """
         dataset_path = self.data_dir / beir_name
         
         # Check if dataset already exists
@@ -94,15 +63,6 @@ class DatasetDownloader:
         raise RuntimeError(f"Failed to download dataset {beir_name} using all available methods")
     
     def _try_robust_download(self, beir_name: str) -> bool:
-        """
-        Try robust custom download method for problematic datasets.
-        
-        Args:
-            beir_name: BEIR dataset name
-            
-        Returns:
-            True if successful, False otherwise
-        """
         try:
             dataset_url = f"https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/{beir_name}.zip"
             logger.info(f"Attempting robust download for {beir_name} from {dataset_url}")
@@ -167,15 +127,6 @@ class DatasetDownloader:
             return False
     
     def _try_standard_download(self, beir_name: str) -> bool:
-        """
-        Try standard BEIR download method.
-        
-        Args:
-            beir_name: BEIR dataset name
-            
-        Returns:
-            True if successful, False otherwise
-        """
         try:
             dataset_url = f"https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/{beir_name}.zip"
             data_path = util.download_and_unzip(dataset_url, str(self.data_dir))
@@ -186,15 +137,6 @@ class DatasetDownloader:
             return False
     
     def _try_alternative_download(self, beir_name: str) -> bool:
-        """
-        Try alternative download methods for datasets that might not be available via standard BEIR download.
-        
-        Args:
-            beir_name: BEIR dataset name
-            
-        Returns:
-            True if successful, False otherwise
-        """
         logger.info(f"Attempting alternative download for {beir_name}")
         
         if beir_name in self.ALTERNATIVE_URLS:
@@ -210,59 +152,25 @@ class DatasetDownloader:
         return False
     
     def is_dataset_downloaded(self, beir_name: str) -> bool:
-        """
-        Check if a dataset is already downloaded.
-        
-        Args:
-            beir_name: BEIR dataset name
-            
-        Returns:
-            True if dataset exists, False otherwise
-        """
         dataset_path = self.data_dir / beir_name
         return dataset_path.exists()
     
     def get_dataset_path(self, beir_name: str) -> Path:
-        """
-        Get the path to a dataset directory.
-        
-        Args:
-            beir_name: BEIR dataset name
-            
-        Returns:
-            Path to dataset directory
-        """
         return self.data_dir / beir_name
     
     def list_downloaded_datasets(self) -> list[str]:
-        """
-        List all downloaded datasets.
-        
-        Returns:
-            List of downloaded dataset names
-        """
         if not self.data_dir.exists():
             return []
         
         downloaded = []
         for item in self.data_dir.iterdir():
             if item.is_dir():
-                # Check if it looks like a BEIR dataset (has required files)
                 if self._is_valid_beir_dataset(item):
                     downloaded.append(item.name)
         
         return downloaded
     
     def _is_valid_beir_dataset(self, dataset_path: Path) -> bool:
-        """
-        Check if a directory contains a valid BEIR dataset.
-        
-        Args:
-            dataset_path: Path to dataset directory
-            
-        Returns:
-            True if valid BEIR dataset, False otherwise
-        """
         required_files = ["corpus.jsonl", "queries.jsonl"]
         
         for required_file in required_files:
@@ -278,15 +186,6 @@ class DatasetDownloader:
         return len(qrels_files) > 0
     
     def get_download_info(self, beir_name: str) -> Dict[str, str]:
-        """
-        Get download information for a dataset.
-        
-        Args:
-            beir_name: BEIR dataset name
-            
-        Returns:
-            Dict with download information
-        """
         dataset_path = self.get_dataset_path(beir_name)
         
         info = {

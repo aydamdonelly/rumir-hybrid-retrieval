@@ -1,18 +1,3 @@
-#!/usr/bin/env python3
-"""
-Dataset Preparation Script for RUMIR Project
-
-This script handles the complete dataset preparation pipeline:
-1. Load BEIR datasets
-2. Chunk documents
-3. Generate embeddings
-4. Save processed data
-
-Usage:
-    python scripts/prepare_datasets.py --datasets scidocs fiqa --embed
-    python scripts/prepare_datasets.py --all --no-embed  # Skip embedding
-"""
-
 import argparse
 import sys
 from pathlib import Path
@@ -23,7 +8,7 @@ project_root = Path(__file__).parent.parent
 sys.path.insert(0, str(project_root))
 
 from src.config import ALL_DATASETS, RESULTS_DIR
-from src.data import BEIRDataLoader, TextChunker
+from src.data import BEIRDataLoader, TextTruncator
 from src.embeddings import GraniteEmbedder
 from src.utils import setup_logging, save_data, print_dataset_stats, chunks_to_dataframe
 from src.utils.error_handling import (
@@ -34,33 +19,14 @@ from src.utils.error_recovery import ErrorRecoveryContext
 
 
 class DatasetProcessingError(Exception):
-    """Custom exception for dataset processing errors"""
     pass
 
 
 def process_single_dataset(dataset_name: str, 
                           loader: BEIRDataLoader,
-                          chunker: TextChunker,
+                          truncator: TextTruncator,
                           embedder: Optional[GraniteEmbedder],
                           embed_flag: bool) -> Dict[str, Any]:
-    """
-    Process a single dataset with proper error handling.
-    
-    Args:
-        dataset_name: Name of the dataset to process
-        loader: Dataset loader instance
-        chunker: Text chunker instance
-        embedder: Embedding model instance (optional)
-        embed_flag: Whether to generate embeddings
-        
-    Returns:
-        Dictionary with processing results
-        
-    Raises:
-        FatalError: For unrecoverable errors
-        CriticalError: For major errors that should stop processing
-        RecoverableError: For errors that can be recovered from
-    """
     reporter = ErrorReporter(f"DatasetProcessor-{dataset_name}")
     
     try:
@@ -83,23 +49,23 @@ def process_single_dataset(dataset_name: str,
             )
         
         # Step 2: Process documents with error handling
-        print("Step 2: Processing documents (chunking only when necessary for >512 tokens)...")
-        with ErrorRecoveryContext("chunk_corpus", f"TextChunker-{dataset_name}", ErrorCategory.DATA_LOADING):
-            chunks = chunker.chunk_corpus(corpus)
-            chunk_stats = chunker.get_chunk_stats(chunks)
+        print("Step 2: Processing documents (truncating when necessary for >512 tokens)...")
+        with ErrorRecoveryContext("truncate_corpus", f"TextTruncator-{dataset_name}", ErrorCategory.DATA_LOADING):
+            documents = truncator.truncate_corpus(corpus)
+            truncation_stats = truncator.get_truncation_stats(documents)
         
-        if not chunks:
+        if not documents:
             raise CriticalError(
-                f"Chunking failed for dataset {dataset_name} - no chunks generated",
+                f"Truncation failed for dataset {dataset_name} - no documents processed",
                 ErrorCategory.DATA_LOADING
             )
         
-        print(f"Chunking statistics:")
-        print(f"  - Documents requiring chunking: {chunk_stats.get('chunked_vs_total', 'N/A')}")
-        print(f"  - Chunking rate: {chunk_stats.get('chunking_rate', 0):.1f}%")
+        print(f"Truncation statistics:")
+        print(f"  - Documents requiring truncation: {truncation_stats.get('truncated_vs_total', 'N/A')}")
+        print(f"  - Truncation rate: {truncation_stats.get('truncation_rate', 0):.1f}%")
         
         # Print statistics
-        print_dataset_stats(dataset_name, corpus, queries, qrels, chunks)
+        print_dataset_stats(dataset_name, corpus, queries, qrels, documents)
         
         # Step 3: Generate embeddings (if requested)
         chunk_embeddings = None
@@ -108,14 +74,14 @@ def process_single_dataset(dataset_name: str,
         if embed_flag and embedder:
             print("Step 3: Generating embeddings...")
             
-            # Embed chunks with error handling
-            with ErrorRecoveryContext("embed_chunks", f"GraniteEmbedder-{dataset_name}", ErrorCategory.EMBEDDING, recovery_attempts=2):
-                cache_key = f"{dataset_name}_chunks_{chunker.chunk_size}_{chunker.overlap}"
-                chunk_embeddings = embedder.embed_chunks(chunks, cache_key=cache_key)
+            # Embed documents with error handling
+            with ErrorRecoveryContext("embed_documents", f"GraniteEmbedder-{dataset_name}", ErrorCategory.EMBEDDING, recovery_attempts=2):
+                cache_key = f"{dataset_name}_documents_{truncator.max_tokens}"
+                document_embeddings = embedder.embed_documents(documents, cache_key=cache_key)
                 
-                if chunk_embeddings is None or len(chunk_embeddings) == 0:
+                if document_embeddings is None or len(document_embeddings) == 0:
                     raise RecoverableError(
-                        f"Chunk embedding failed for dataset {dataset_name}",
+                        f"Document embedding failed for dataset {dataset_name}",
                         ErrorCategory.EMBEDDING
                     )
             
@@ -130,7 +96,7 @@ def process_single_dataset(dataset_name: str,
                         ErrorCategory.EMBEDDING
                     )
             
-            print(f"Generated chunk embeddings: {chunk_embeddings.shape}")
+            print(f"Generated document embeddings: {document_embeddings.shape}")
             print(f"Generated query embeddings: {len(query_embeddings)} queries")
         
         # Step 4: Save processed data with error handling
@@ -143,16 +109,17 @@ def process_single_dataset(dataset_name: str,
         
         # Save data with error handling
         save_operations = [
-            ("chunks.pkl", chunks, "pickle"),
-            ("chunks.parquet", chunks_to_dataframe(chunks), "parquet"),
+            ("documents.pkl", documents, "pickle"),
+            ("documents.parquet", chunks_to_dataframe(documents), "parquet"),  # Keep old name for compatibility
             ("corpus.pkl", corpus, "pickle"),
             ("queries.pkl", queries, "pickle"),
             ("qrels.pkl", qrels, "pickle")
         ]
         
-        if embed_flag and chunk_embeddings is not None and query_embeddings is not None:
+        if embed_flag and document_embeddings is not None and query_embeddings is not None:
             save_operations.extend([
-                ("chunk_embeddings.pkl", chunk_embeddings, "pickle"),
+                ("document_embeddings.pkl", document_embeddings, "pickle"),
+                ("chunk_embeddings.pkl", document_embeddings, "pickle"),  # Backward compatibility
                 ("query_embeddings.pkl", query_embeddings, "pickle")
             ])
         
@@ -170,11 +137,11 @@ def process_single_dataset(dataset_name: str,
                 "num_queries": len(queries),
                 "num_qrels": len(qrels)
             },
-            "chunk_stats": chunk_stats,
+            "truncation_stats": truncation_stats,
             "embedding_stats": {
                 "generated": embed_flag,
                 "embedding_dim": embedder.get_embedding_dim() if embed_flag and embedder else None,
-                "chunk_embeddings_shape": chunk_embeddings.shape if embed_flag and chunk_embeddings is not None else None,
+                "document_embeddings_shape": document_embeddings.shape if embed_flag and document_embeddings is not None else None,
                 "num_query_embeddings": len(query_embeddings) if embed_flag and query_embeddings is not None else None
             }
         }
@@ -279,10 +246,7 @@ def main():
     
     # Initialize components
     loader = BEIRDataLoader()
-    chunker = TextChunker(
-        chunk_size=args.chunk_size,
-        overlap=args.overlap
-    )
+    truncator = TextTruncator(max_tokens=512)  # BEIR standard: 512 token cutoff
     
     if args.embed:
         embedder = GraniteEmbedder()
@@ -298,7 +262,7 @@ def main():
             result = process_single_dataset(
                 dataset_name=dataset_name,
                 loader=loader,
-                chunker=chunker,
+                truncator=truncator,
                 embedder=embedder if args.embed else None,
                 embed_flag=args.embed
             )

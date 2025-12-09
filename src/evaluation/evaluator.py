@@ -1,9 +1,3 @@
-"""
-RUMIR Evaluator
-Main evaluation orchestrator for comprehensive IR evaluation with cross-encoders.
-Supports multi-dataset evaluation and modular retriever system.
-"""
-
 import logging
 import json
 import time
@@ -24,16 +18,14 @@ logger = logging.getLogger(__name__)
 
 
 class RUMIREvaluator:
-    """
-    Comprehensive evaluation system for RUMIR retrieval methods.
-    Supports multiple datasets and modular retriever system.
-    """
     
     def __init__(self, 
                  dataset_names: Union[str, List[str]],
                  retriever_names: List[str] = None,
                  use_minilm: bool = True,
                  use_bge: bool = False,
+                 use_nvidia: bool = False,
+                 nvidia_api_key: str = None,
                  use_cross_encoders: bool = True,
                  faiss_index_type: str = None,
                  output_dir: Path = None,
@@ -56,14 +48,10 @@ class RUMIREvaluator:
             faiss_index_type: Type of FAISS index to use ("FlatL2" or "IVFPQ", default from config)
             output_dir: Directory to save evaluation results
             nprobe_override: Optional runtime override for IVFPQ nprobe
-            show_tokens: Whether to include token importance in results
             tokens_to_add: Number of important tokens to add in dual evaluation mode
             token_extraction_docs: Number of top documents to use for token extraction
-            dual_max_tokens: Maximum number of tokens to select for dual retrievers (i parameter)
-            dual_max_docs: Maximum number of documents to extract tokens from for dual retrievers (j parameter)
             more_overlap: Whether to analyze overlap with original BM25 query for semantic_enriched_* retrievers
         """
-        # Handle single dataset vs multiple datasets
         if isinstance(dataset_names, str):
             self.dataset_names = [dataset_names]
         else:
@@ -71,6 +59,8 @@ class RUMIREvaluator:
             
         self.use_minilm = use_minilm
         self.use_bge = use_bge
+        self.use_nvidia = use_nvidia
+        self.nvidia_api_key = nvidia_api_key
         self.use_cross_encoders = use_cross_encoders
         self.faiss_index_type = faiss_index_type
         self.show_tokens = show_tokens
@@ -80,7 +70,6 @@ class RUMIREvaluator:
         self.dual_max_docs = dual_max_docs
         self.more_overlap = more_overlap
         
-        # Apply runtime override for IVFPQ nprobe if provided
         if nprobe_override is not None:
             try:
                 from ..config import INDEXING_CONFIG
@@ -91,39 +80,37 @@ class RUMIREvaluator:
                 logger.warning(f"Could not apply nprobe override ({e})")
         self.nprobe_override = nprobe_override
         
-        # Setup output directory
         if len(self.dataset_names) == 1:
             self.output_dir = output_dir or (RESULTS_DIR / "evaluations" / self.dataset_names[0])
         else:
             self.output_dir = output_dir or (RESULTS_DIR / "evaluations" / "multi_dataset")
         self.output_dir.mkdir(parents=True, exist_ok=True)
         
-        # Import here to avoid circular import
+        #fixed circular import here
         from ..retrieval import retriever_registry
         
-        # Determine which retrievers to use
         available_retrievers = list(retriever_registry._retrievers.keys())
         if retriever_names is None:
             self.retriever_names = available_retrievers
-            self._include_auto_variants = True  # Allow automatic variants (reranked etc.)
+            self._include_auto_variants = True
         else:
             # Validate retriever names
             invalid_retrievers = set(retriever_names) - set(available_retrievers)
             if invalid_retrievers:
                 raise ValueError(f"Invalid retrievers: {invalid_retrievers}. Available: {available_retrievers}")
             self.retriever_names = retriever_names
-            self._include_auto_variants = False  # User wants explicit control
+            self._include_auto_variants = False
             
-        # Load data for all datasets
         self.datasets_data = {}
         self._load_all_datasets()
         
-        # Initialize cross-encoders
         self.cross_encoder_evaluator = None
         if use_cross_encoders:
             self.cross_encoder_evaluator = CrossEncoderEvaluator(
                 use_minilm=self.use_minilm,
-                use_bge=self.use_bge
+                use_bge=self.use_bge,
+                use_nvidia=self.use_nvidia,
+                nvidia_api_key=self.nvidia_api_key
             )
             
         logger.info(f"RUMIREvaluator initialized")
@@ -134,30 +121,19 @@ class RUMIREvaluator:
         if self.show_tokens:
             logger.info(f"Token importance enabled: will include token analysis in JSON results for reranked methods")
         
-        # Log initial memory usage
         self._log_memory_usage("Evaluator initialization")
     
     def _method_needs_cross_encoder(self, method_name: str) -> bool:
-        """
-        Check if a method requires cross-encoder scoring for its core functionality.
-        
-        Args:
-            method_name: Name of the retrieval method
-            
-        Returns:
-            True if method needs cross-encoder scoring, False otherwise
-        """
+
         ce_dependent_methods = {
-            "consensus",  # Uses CE to rank non-consensus chunks (has fallback but CE improves performance)
+            "consensus", "semantic_enriched_score_fusion", "semantic_enriched_rrf",
             "semantic_reranked", "bm25_reranked", "rrf_reranked", 
             "ce_score_fusion", "ce_score_fusion_bm25_heavy", "ce_score_fusion_semantic_heavy",
-            "rrf_after_reranking", "rrf_after_reranking_bm25_heavy", "rrf_after_reranking_semantic_heavy",
-            "configurable_rrf_ce"
+            "rrf_after_reranking", "rrf_after_reranking_bm25_heavy", "rrf_after_reranking_semantic_heavy"
         }
         return method_name in ce_dependent_methods
     
     def _load_all_datasets(self):
-        """Load BEIR data for all datasets."""
         for dataset_name in self.dataset_names:
             logger.info(f"Loading dataset: {dataset_name}")
             dataset_dir = RESULTS_DIR / dataset_name
@@ -168,7 +144,6 @@ class RUMIREvaluator:
                     f"Please run: python scripts/prepare_datasets.py --datasets {dataset_name}"
                 )
             
-            # Load BEIR data
             corpus = load_data(dataset_dir / "corpus.pkl")
             queries = load_data(dataset_dir / "queries.pkl")
             qrels = load_data(dataset_dir / "qrels.pkl")
@@ -182,18 +157,14 @@ class RUMIREvaluator:
             logger.info(f"Loaded {dataset_name}: {len(corpus)} docs, {len(queries)} queries, {len(qrels)} qrels")
     
     def _initialize_retrievers(self, dataset_name: str) -> Dict[str, Any]:
-        """Initialize retrievers for a specific dataset."""
-        # Import here to avoid circular import
         from ..retrieval import retriever_registry
         
         retrievers = {}
         
-        # Set default index type for hybrid methods if not specified
         hybrid_index_type = self.faiss_index_type or "IVFPQ"
         
         for retriever_name in self.retriever_names:
             try:
-                # Check dependencies
                 dependencies = retriever_registry.check_dependencies(retriever_name, dataset_name)
                 
                 missing_deps = [dep for dep, available in dependencies.items() if not available]
@@ -202,60 +173,52 @@ class RUMIREvaluator:
                     logger.warning(f"Skipping {retriever_name} for {dataset_name}: missing dependencies {missing_deps}")
                     continue
                 
-                # Get retriever with cross-encoder support for methods that need it
                 retriever_kwargs = {}
                 
-                # Pass dual parameters to dual retrievers  
                 if retriever_name.startswith('dual_'):
                     retriever_kwargs["dual_max_tokens"] = self.dual_max_tokens
                     retriever_kwargs["dual_max_docs"] = self.dual_max_docs
                     retriever_kwargs["use_minilm"] = self.use_minilm
                     retriever_kwargs["use_bge"] = self.use_bge
-                    logger.info(f"Passing dual parameters to {retriever_name}: max_tokens={self.dual_max_tokens}, max_docs={self.dual_max_docs}, minilm={self.use_minilm}, bge={self.use_bge}")
+                    retriever_kwargs["use_nvidia"] = self.use_nvidia
+                    retriever_kwargs["nvidia_api_key"] = self.nvidia_api_key
+                    logger.info(f"Passing dual parameters to {retriever_name}: max_tokens={self.dual_max_tokens}, max_docs={self.dual_max_docs}, minilm={self.use_minilm}, bge={self.use_bge}, nvidia={self.use_nvidia}")
                 
-                # Pass token parameters to semantic_enriched retrievers
                 if retriever_name.startswith('semantic_enriched'):
                     retriever_kwargs["tokens_to_add"] = self.tokens_to_add
                     retriever_kwargs["token_extraction_docs"] = self.token_extraction_docs
                     retriever_kwargs["use_minilm"] = self.use_minilm
                     retriever_kwargs["use_bge"] = self.use_bge
+                    retriever_kwargs["use_nvidia"] = self.use_nvidia
+                    retriever_kwargs["nvidia_api_key"] = self.nvidia_api_key
                     retriever_kwargs["more_overlap"] = self.more_overlap
-                    logger.info(f"Passing token parameters to {retriever_name}: tokens_to_add={self.tokens_to_add}, token_extraction_docs={self.token_extraction_docs}, minilm={self.use_minilm}, bge={self.use_bge}, more_overlap={self.more_overlap}")
+                    logger.info(f"Passing token parameters to {retriever_name}: tokens_to_add={self.tokens_to_add}, token_extraction_docs={self.token_extraction_docs}, minilm={self.use_minilm}, bge={self.use_bge}, nvidia={self.use_nvidia}, more_overlap={self.more_overlap}")
                 
-                # Pass cross-encoder evaluator to methods that need it
+                
+                # Add NVIDIA support for reranked retrievers
+                if retriever_name.endswith('_reranked') or retriever_name == 'ce_score_fusion':
+                    if self.use_nvidia:
+                        retriever_kwargs["ce_model"] = "nvidia"
+                        retriever_kwargs["nvidia_api_key"] = self.nvidia_api_key
+                    elif self.use_bge:
+                        retriever_kwargs["ce_model"] = "bge"
+                    else:
+                        retriever_kwargs["ce_model"] = "minilm"
+                
                 if (self.use_cross_encoders and self.cross_encoder_evaluator and 
                     self._method_needs_cross_encoder(retriever_name)):
                     retriever_kwargs["cross_encoder_evaluator"] = self.cross_encoder_evaluator
                     logger.info(f"Passing cross-encoder evaluator to {retriever_name}")
                 
-                # Check if this is a semantic-based retriever that needs index_type
-                # Retrievers that internally depend on a SemanticRetriever and therefore need to
-                # know which FAISS index type (FlatL2 vs. IVFPQ) to use. If the user specifies one
-                # of these retrievers explicitly we still want to propagate the chosen index_type –
-                # otherwise they will default to FlatL2 and fail when only IVFPQ indices exist.
                 semantic_based_retrievers = [
-                    # Direct semantic variants
                     "semantic",
-                    # Classic fusion relying on semantic results
                     "rrf",
-                    # Weighted fusion variants
-                    "weighted_fusion_balanced",
-                    "weighted_fusion_bm25_heavy",
-                    "weighted_fusion_semantic_heavy",
-                    # Cross-encoder score-fusion variants
                     "ce_score_fusion",
-                    "ce_score_fusion_bm25_heavy",
-                    "ce_score_fusion_semantic_heavy",
-                    # RRF-after-reranking variants
                     "rrf_after_reranking",
-                    "rrf_after_reranking_bm25_heavy",
-                    "rrf_after_reranking_semantic_heavy",
-                    # Consensus retriever (uses semantic internally)
-                    "consensus",
+                    "consensus"
                 ]
                 
                 if retriever_name == "semantic":
-                    # Special handling for 'semantic': dynamically add both FlatL2 and IVFPQ variants
                     from ..indexing import FAISSIndexer
                     faiss_indexer = FAISSIndexer()
                     available_types = faiss_indexer.get_available_index_types(dataset_name)
@@ -271,7 +234,6 @@ class RUMIREvaluator:
                         else:
                             logger.warning(f"Skipping semantic_{index_type.lower()}: {index_type} index not available")
                 elif retriever_name in semantic_based_retrievers:
-                    # Hybrid methods use IVFPQ by default and need cross-encoder for consensus
                     retriever_kwargs["index_type"] = hybrid_index_type
                     retriever = retriever_registry.get_retriever(
                         retriever_name, dataset_name, **retriever_kwargs
@@ -287,7 +249,6 @@ class RUMIREvaluator:
                 logger.error(f"Failed to initialize {retriever_name} for {dataset_name}: {e}")
                 continue
  
-        # Add reranked variants if cross-encoders are enabled AND auto variants are allowed
         if self.use_cross_encoders and self.cross_encoder_evaluator and self._include_auto_variants:
             base_retrievers_to_rerank = ["bm25", "semantic", "rrf"]
             
@@ -306,9 +267,7 @@ class RUMIREvaluator:
                         except Exception as e:
                             logger.error(f"Failed to create reranked variant {reranked_name}: {e}")
             
-            # Add advanced fusion methods ONLY when auto variants are enabled
             try:
-                # RRF after reranking (balanced)
                 from ..retrieval.rrf_after_reranking_retriever import RRFAfterRerankingRetriever
                 rrf_after_rerank = RRFAfterRerankingRetriever(
                     dataset_name=dataset_name,
@@ -400,36 +359,21 @@ class RUMIREvaluator:
                            top_k: int = 1000,
                            max_queries: int = None,
                            k_values: List[int] = [1, 3, 5, 10, 100]) -> Dict[str, Any]:
-        """
-        Evaluate all retrieval methods across all datasets.
-        
-        Args:
-            top_k: Number of results to retrieve per query
-            max_queries: Maximum queries to evaluate per dataset (None = all)
-            k_values: List of k values for metrics
-            
-        Returns:
-            Comprehensive evaluation results
-        """
         logger.info("Starting comprehensive multi-dataset evaluation...")
         
-        # Reset cross-encoder timing stats at the start
         if self.use_cross_encoders and self.cross_encoder_evaluator:
             self.cross_encoder_evaluator.reset_timing_stats()
         
         all_results = {}
         
-        # Evaluate each dataset
         for i, dataset_name in enumerate(self.dataset_names):
             logger.info(f"\n{'='*80}")
             logger.info(f"EVALUATING DATASET: {dataset_name.upper()}")
             logger.info(f"{'='*80}")
             
-            # Log memory usage before dataset
             self._log_memory_usage(f"before {dataset_name}")
             
-            # Clear semantic retriever cache before each dataset to prevent memory issues
-            if i > 0:  # Don't clear on first dataset
+            if i > 0:
                 try:
                     from ..retrieval.semantic_retriever import SemanticRetriever
                     SemanticRetriever.clear_cache()
@@ -447,11 +391,9 @@ class RUMIREvaluator:
             
             all_results[dataset_name] = dataset_results
             
-            # Log memory usage after dataset
             self._log_memory_usage(f"after {dataset_name}")
             
-            # Clear cache after each large dataset to free memory
-            if len(self.datasets_data[dataset_name]["corpus"]) > 1000000:  # > 1M docs
+            if len(self.datasets_data[dataset_name]["corpus"]) > 1000000:
                 try:
                     from ..retrieval.semantic_retriever import SemanticRetriever
                     SemanticRetriever.clear_cache()
@@ -460,7 +402,6 @@ class RUMIREvaluator:
                 except Exception as e:
                     logger.warning(f"Could not clear semantic retriever cache: {e}")
         
-        # Clear cache one final time after all evaluations
         try:
             from ..retrieval.semantic_retriever import SemanticRetriever
             SemanticRetriever.clear_cache()
@@ -468,21 +409,16 @@ class RUMIREvaluator:
         except Exception as e:
             logger.warning(f"Could not clear semantic retriever cache: {e}")
         
-        # Collect cross-encoder timing statistics
         ce_timing_stats = {}
         if self.use_cross_encoders and self.cross_encoder_evaluator:
             ce_timing_stats = self.cross_encoder_evaluator.get_timing_stats()
         
-        # Create clean output format
         evaluation_results = self._create_clean_output(all_results, k_values)
         
-        # Add timing stats to results
         evaluation_results["cross_encoder_timing"] = ce_timing_stats
         
-        # Save results
         self._save_clean_results(evaluation_results, k_values)
         
-        # Display summary with timing
         self._display_clean_summary(evaluation_results, k_values, ce_timing_stats)
         
         return evaluation_results
@@ -492,26 +428,21 @@ class RUMIREvaluator:
                                 top_k: int,
                                 max_queries: int,
                                 k_values: List[int]) -> Dict[str, Any]:
-        """Evaluate all methods on a single dataset."""
-        # Get dataset data
         dataset_data = self.datasets_data[dataset_name]
         corpus = dataset_data["corpus"]
         queries = dataset_data["queries"]
         qrels = dataset_data["qrels"]
         
-        # Sample queries if max_queries specified
         query_ids = list(queries.keys())
         if max_queries and len(query_ids) > max_queries:
-            np.random.seed(42)  # For reproducibility
+            np.random.seed(42)
             query_ids = np.random.choice(query_ids, size=max_queries, replace=False).tolist()
             logger.info(f"Sampling {max_queries} queries from {len(queries)} total for {dataset_name}")
         
         evaluation_queries = {qid: queries[qid] for qid in query_ids}
         
-        # Initialize retrievers for this dataset
         retrievers = self._initialize_retrievers(dataset_name)
         
-        # Evaluate each method
         method_results = {}
         method_metrics = {}
         cross_encoder_stats = {}
@@ -519,9 +450,7 @@ class RUMIREvaluator:
         for method_name, retriever in retrievers.items():
             logger.info(f"Evaluating {method_name} on {dataset_name}...")
             
-            # Check if this method supports token-based query enhancement
             if self.show_tokens and ("reranked" in method_name or "ce" in method_name):
-                # Run dual evaluation: original vs enhanced queries
                 logger.info(f"Running dual evaluation (original vs token-enhanced) for {method_name}")
                 dual_results = self._evaluate_method_with_token_enhancement(
                     retriever, evaluation_queries, top_k, method_name=method_name
@@ -886,6 +815,9 @@ class RUMIREvaluator:
             "weighted_fusion_balanced": "Weighted Fusion (0.5/0.5)",
             "weighted_fusion_bm25_heavy": "Weighted Fusion (0.7/0.3)",
             "weighted_fusion_semantic_heavy": "Weighted Fusion (0.3/0.7)",
+            "tm2c2_balanced": "TM2C2 (0.5/0.5)",
+            "tm2c2_bm25_heavy": "TM2C2 (0.7/0.3)",
+            "tm2c2_semantic_heavy": "TM2C2 (0.3/0.7)",
             "bm25_reranked": "BM25 + CE Reranked",
             "semantic_reranked": "Semantic + CE Reranked",
             "rrf_reranked": "RRF + CE Reranked",
@@ -1061,31 +993,74 @@ class RUMIREvaluator:
             print(f"RUMIR EVALUATION RESULTS")
         print(f"{'='*80}")
         
-        summary_data = results["summary"]
+        # Group results by dataset for better organization
+        dataset_grouped_results = {}
+        for dataset_name, dataset_data in results["detailed"].items():
+            dataset_grouped_results[dataset_name] = []
+            
+            for method_name, method_data in dataset_data["methods"].items():
+                # Create summary entry for this method on this dataset
+                summary_entry = {
+                    "Method": method_data["method_name"],
+                    "Dataset": dataset_name
+                }
+                
+                # Add nDCG and Recall for k=10 and k=100 (if they exist)
+                metrics = method_data.get("metrics", {})
+                
+                # Handle delta metrics differently
+                if method_name.endswith("_delta"):
+                    # For delta metrics, show the deltas directly
+                    for k in [10, 100]:
+                        for metric_type in ["NDCG", "Recall"]:
+                            delta_key = f"Δ{metric_type}@{k}"
+                            if delta_key in metrics:
+                                delta_value = float(metrics[delta_key])
+                                sign = "+" if delta_value >= 0 else ""
+                                summary_entry[f"Δ{metric_type}@{k}"] = f"{sign}{delta_value:.4f}"
+                            else:
+                                summary_entry[f"Δ{metric_type}@{k}"] = "N/A"
+                else:
+                    # Regular metrics - show nDCG and Recall for k=10 and k=100
+                    for k in [10, 100]:
+                        for metric_type in ["NDCG", "Recall"]:
+                            metric_key = f"{metric_type}@{k}"
+                            if metric_key in metrics:
+                                summary_entry[f"{metric_type}@{k}"] = f"{float(metrics[metric_key]):.4f}"
+                            else:
+                                summary_entry[f"{metric_type}@{k}"] = "N/A"
+                
+                # Add timing
+                timing = method_data.get("timing", {})
+                summary_entry["Avg. Time (ms)"] = f"{timing.get('avg_time_per_query', 0) * 1000:.2f}"
+                
+                dataset_grouped_results[dataset_name].append(summary_entry)
         
-        if summary_data:
-            # If dual evaluation is enabled, group results by base method
+        # Display results grouped by dataset
+        if dataset_grouped_results:
             if self.show_tokens:
-                self._display_dual_evaluation_summary(summary_data, k_values)
+                self._display_dual_evaluation_summary_by_dataset(dataset_grouped_results, k_values)
             else:
-                # Standard display
-                headers = list(summary_data[0].keys())
-                print(f"\n📊 EVALUATION SUMMARY (k={k_values})")
-                print(f"{'-'*100}")
-                
-                # Create table format
-                col_widths = {header: max(len(header), max(len(str(row.get(header, ""))) for row in summary_data)) 
-                             for header in headers}
-                
-                # Print header
-                header_line = "  ".join(f"{header:<{col_widths[header]}}" for header in headers)
-                print(header_line)
-                print("-" * len(header_line))
-                
-                # Print data
-                for row in summary_data:
-                    data_line = "  ".join(f"{str(row.get(header, '')):<{col_widths[header]}}" for header in headers)
-                    print(data_line)
+                # Display each dataset separately
+                for dataset_name, dataset_results in dataset_grouped_results.items():
+                    print(f"\n📊 DATASET: {dataset_name.upper()}")
+                    print(f"{'-'*100}")
+                    
+                    if dataset_results:
+                        # Create table format
+                        headers = list(dataset_results[0].keys())
+                        col_widths = {header: max(len(header), max(len(str(row.get(header, ""))) for row in dataset_results)) 
+                                     for header in headers}
+                        
+                        # Print header
+                        header_line = "  ".join(f"{header:<{col_widths[header]}}" for header in headers)
+                        print(header_line)
+                        print("-" * len(header_line))
+                        
+                        # Print data
+                        for row in dataset_results:
+                            data_line = "  ".join(f"{str(row.get(header, '')):<{col_widths[header]}}" for header in headers)
+                            print(data_line)
         
         print(f"\n✅ Evaluation complete!")
         print(f"Files saved to: {self.output_dir}")
@@ -1104,11 +1079,83 @@ class RUMIREvaluator:
             
             for method_name, stats in ce_timing_stats.items():
                 print(f"\n🔍 {method_name.upper()} Cross-Encoder")
-                print(f"Average time per 100 chunks: {stats['avg_time_per_100_passages']:.3f}s")
-                print(f"Total time: {stats['total_time']:.3f}s")
-                print(f"Total passages processed: {stats['total_passages']:,}")
-                print(f"Average time per passage: {stats['avg_time_per_passage']:.4f}s")
+                print(f"Average time per 100 chunks: {stats.get('avg_time_per_100_passages', 0):.3f}s")
+                if 'total_time' in stats:
+                    print(f"Total time: {stats['total_time']:.3f}s")
+                print(f"Total passages processed: {stats.get('total_passages', 0):,}")
+                print(f"Average time per passage: {stats.get('avg_time_per_passage', 0):.4f}s")
     
+    def _display_dual_evaluation_summary_by_dataset(self, dataset_grouped_results: Dict[str, List[Dict]], k_values: List[int]):
+        """Display dual evaluation results grouped by dataset."""
+        print(f"\n🔄 DUAL EVALUATION RESULTS (Original vs Token-Enhanced)")
+        print(f"{'='*120}")
+        
+        for dataset_name, dataset_results in dataset_grouped_results.items():
+            print(f"\n📊 DATASET: {dataset_name.upper()}")
+            print(f"{'-'*100}")
+            
+            # Group results by base method for this dataset
+            method_groups = {}
+            for row in dataset_results:
+                method_name = row["Method"]
+                
+                if "(Original)" in method_name:
+                    base_name = method_name.replace(" (Original)", "")
+                    if base_name not in method_groups:
+                        method_groups[base_name] = {}
+                    method_groups[base_name]["original"] = row
+                elif "(Enhanced)" in method_name:
+                    base_name = method_name.replace(" (Enhanced)", "")
+                    if base_name not in method_groups:
+                        method_groups[base_name] = {}
+                    method_groups[base_name]["enhanced"] = row
+                elif "(Δ)" in method_name:
+                    base_name = method_name.replace(" (Δ)", "")
+                    if base_name not in method_groups:
+                        method_groups[base_name] = {}
+                    method_groups[base_name]["delta"] = row
+            
+            # Display grouped results for this dataset
+            for base_method, method_data in method_groups.items():
+                print(f"\n🔍 {base_method}")
+                print(f"{'-'*60}")
+                
+                if "original" in method_data and "enhanced" in method_data and "delta" in method_data:
+                    orig = method_data["original"]
+                    enh = method_data["enhanced"] 
+                    delta = method_data["delta"]
+                    
+                    # Create comparison table for k=10 and k=100 metrics
+                    print(f"{'Metric':<15} {'Original':<12} {'Enhanced':<12} {'Delta':<12} {'% Change'}")
+                    print(f"{'-'*60}")
+                    
+                    for k in [10, 100]:
+                        for metric_type in ["NDCG", "Recall"]:
+                            metric_key = f"{metric_type}@{k}"
+                            if metric_key in orig and metric_key in enh:
+                                orig_val = float(orig[metric_key])
+                                enh_val = float(enh[metric_key])
+                                delta_key = f"Δ{metric_key}"
+                                delta_val = float(delta.get(delta_key, "0").replace("+", ""))
+                                
+                                # Calculate percentage change
+                                pct_change = ((enh_val - orig_val) / orig_val * 100) if orig_val > 0 else 0
+                                pct_sign = "+" if pct_change >= 0 else ""
+                                
+                                # Color-coding concept (using symbols)
+                                improvement_indicator = "↑" if delta_val > 0 else "↓" if delta_val < 0 else "→"
+                                
+                                print(f"{metric_key:<15} {orig_val:<12.4f} {enh_val:<12.4f} {delta_val:+8.4f} {improvement_indicator} {pct_sign}{pct_change:6.1f}%")
+                    
+                    # Show timing comparison
+                    if "Avg. Time (ms)" in orig and "Avg. Time (ms)" in enh:
+                        orig_time = float(orig["Avg. Time (ms)"])
+                        enh_time = float(enh["Avg. Time (ms)"])
+                        delta_time_str = delta.get("Δ Avg. Time (ms)", "+0.00")
+                        delta_time = float(delta_time_str.replace("+", ""))
+                        
+                        print(f"{'Time (ms)':<15} {orig_time:<12.2f} {enh_time:<12.2f} {delta_time:+8.2f}")
+
     def _display_dual_evaluation_summary(self, summary_data: List[Dict], k_values: List[int]):
         """Display dual evaluation results with original, enhanced, and delta comparison."""
         print(f"\n🔄 DUAL EVALUATION RESULTS (Original vs Token-Enhanced)")

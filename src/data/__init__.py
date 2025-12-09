@@ -3,25 +3,12 @@ Data Loading Module
 Provides unified interface for BEIR dataset loading with separate responsibilities.
 """
 
-from .dataset_downloader import DatasetDownloader
-from .dataset_validator import DatasetValidator
-from .dataset_loader import DatasetLoader
-from .text_chunker import TextChunker
+# Import TextTruncator directly since it doesn't depend on BEIR
+from .text_truncator import TextTruncator
 
-# Import new chunking components for advanced users
-from .token_estimator import (
-    TokenEstimator, SimpleTokenEstimator, PreciseTokenEstimator, 
-    AdaptiveTokenEstimator, TokenEstimatorFactory, ChunkingDecisionMaker
-)
-from .chunking_strategy import (
-    ChunkingStrategy, OverlapChunkingStrategy, SentenceAwareChunkingStrategy,
-    SemanticChunkingStrategy, FixedSizeChunkingStrategy, AdaptiveChunkingStrategy,
-    ChunkingStrategyFactory, ChunkingContext
-)
-from .chunk_metadata import (
-    ChunkInfo, ChunkMetadataManager, ChunkingStatistics, ChunkingReport,
-    ChunkMetadataFactory
-)
+# Backward compatibility alias
+TextChunker = TextTruncator
+from .token_estimator import SimpleTokenEstimator, ChunkingDecisionMaker
 
 # Backward compatibility - provide the old interface through composition
 class BEIRDataLoader:
@@ -37,6 +24,11 @@ class BEIRDataLoader:
         Args:
             data_dir: Directory to store downloaded datasets
         """
+        # Lazy import to avoid BEIR dependency issues
+        from .dataset_downloader import DatasetDownloader
+        from .dataset_validator import DatasetValidator
+        from .dataset_loader import DatasetLoader
+        
         self.downloader = DatasetDownloader(data_dir)
         self.validator = DatasetValidator()
         self.loader = DatasetLoader(self.downloader, self.validator, auto_validate=True)
@@ -62,19 +54,10 @@ class BEIRDataLoader:
         return self.loader.validate_dataset_completeness(dataset_name)
 
 
-# Export both new and old interfaces
 __all__ = [
-    'DatasetDownloader',
-    'DatasetValidator', 
-    'DatasetLoader',
     'BEIRDataLoader',  # Backward compatibility
-    'TextChunker',
-    # New chunking components
-    'TokenEstimator', 'SimpleTokenEstimator', 'PreciseTokenEstimator', 
-    'AdaptiveTokenEstimator', 'TokenEstimatorFactory', 'ChunkingDecisionMaker',
-    'ChunkingStrategy', 'OverlapChunkingStrategy', 'SentenceAwareChunkingStrategy',
-    'SemanticChunkingStrategy', 'FixedSizeChunkingStrategy', 'AdaptiveChunkingStrategy',
-    'ChunkingStrategyFactory', 'ChunkingContext',
-    'ChunkInfo', 'ChunkMetadataManager', 'ChunkingStatistics', 'ChunkingReport',
-    'ChunkMetadataFactory'
+    'TextTruncator',
+    'TextChunker',  # Backward compatibility alias
+    'SimpleTokenEstimator',
+    'ChunkingDecisionMaker',
 ] 

@@ -1,9 +1,3 @@
-"""
-Consensus Retriever
-Combines BM25 and Semantic retrieval by prioritizing overlapping chunks (consensus set)
-and filling the rest with highest cross-encoder scores.
-"""
-
 import logging
 from typing import List, Dict, Any, Set, Optional
 from .base import BaseRetriever
@@ -280,9 +274,9 @@ class ConsensusRetriever(BaseRetriever):
         )
         
         # Analyze overlap
-        bm25_chunk_ids = {r["chunk_id"] for r in bm25_results}
-        semantic_chunk_ids = {r["chunk_id"] for r in semantic_results}
-        consensus_chunk_ids = {r["chunk_id"] for r in consensus_results}
+        bm25_chunk_ids = {r.get("chunk_id", f"{r['doc_id']}_0") for r in bm25_results}
+        semantic_chunk_ids = {r.get("chunk_id", f"{r['doc_id']}_0") for r in semantic_results}
+        consensus_chunk_ids = {r.get("chunk_id", f"{r['doc_id']}_0") for r in consensus_results}
         
         return {
             "query": query,
@@ -297,7 +291,7 @@ class ConsensusRetriever(BaseRetriever):
                 "semantic_only_count": len(semantic_chunk_ids - consensus_chunk_ids),
                 "total_unique_chunks": len(bm25_chunk_ids | semantic_chunk_ids)
             },
-            "consensus_chunks": [r["chunk_id"] for r in consensus_results[:10]],  # Top 10 for debugging
+            "consensus_chunks": [r.get("chunk_id", f"{r['doc_id']}_0") for r in consensus_results[:10]],
             "final_result_composition": {
                 "consensus_results": len(consensus_results),
                 "non_consensus_results": len(non_consensus_results),

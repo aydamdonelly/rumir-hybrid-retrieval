@@ -1,8 +1,3 @@
-"""
-Cross-Encoder Score Fusion Retriever
-Takes the highest cross-encoder scores from BM25 and semantic results.
-"""
-
 import logging
 from typing import List, Dict, Any, Optional
 from collections import OrderedDict
@@ -16,10 +11,6 @@ logger = logging.getLogger(__name__)
 
 
 class CEScoreFusionRetriever(BaseRetriever):
-    """
-    Retriever that gets results from BM25 and semantic, scores with CE,
-    then takes the highest unique CE scores from both lists.
-    """
     
     def __init__(self,
                  dataset_name: str,
@@ -28,27 +19,17 @@ class CEScoreFusionRetriever(BaseRetriever):
                  bm25_k: int = 100,
                  semantic_k: int = 100,
                  index_type: str = None,
+                 nvidia_api_key: str = None,
                  **kwargs):
-        """
-        Initialize CE score fusion retriever.
-        
-        Args:
-            dataset_name: Name of the dataset
-            cross_encoder_evaluator: Pre-initialized CE evaluator
-            ce_model: Which CE model to use ("minilm" or "nvidia")
-            bm25_k: How many to retrieve from BM25
-            semantic_k: How many to retrieve from semantic
-            index_type: Type of FAISS index to use for semantic retriever
-            **kwargs: Additional configuration
-        """
         super().__init__(dataset_name, **kwargs)
         
-        # Determine the CE model from the evaluator
         if cross_encoder_evaluator:
             if cross_encoder_evaluator.use_minilm:
                 self.ce_model = "minilm"
             elif cross_encoder_evaluator.use_bge:
                 self.ce_model = "bge"
+            elif cross_encoder_evaluator.use_nvidia:
+                self.ce_model = "nvidia"
             else:
                 self.ce_model = "minilm" # Default fallback
         else:
@@ -56,18 +37,20 @@ class CEScoreFusionRetriever(BaseRetriever):
         self.bm25_k = bm25_k
         self.semantic_k = semantic_k
         
-        # Initialize component retrievers
         self.bm25_retriever = BM25Retriever(dataset_name=dataset_name)
-        # Force LanceDB for semantic retrieval since that's what we have
         self.semantic_retriever = SemanticRetriever(dataset_name=dataset_name, index_type="LanceDB")
         
-        # Initialize cross-encoder evaluator if not provided
         if cross_encoder_evaluator is None:
             from ..evaluation.cross_encoders import CrossEncoderEvaluator
+            use_nvidia = self.ce_model == "nvidia" and nvidia_api_key is not None
+            use_minilm = self.ce_model == "minilm"
+            use_bge = self.ce_model == "bge"
+            
             self.ce_evaluator = CrossEncoderEvaluator(
-                nvidia_api_key=None,
-                use_nvidia=False,
-                use_minilm=True
+                nvidia_api_key=nvidia_api_key,
+                use_nvidia=use_nvidia,
+                use_minilm=use_minilm,
+                use_bge=use_bge
             )
         else:
             self.ce_evaluator = cross_encoder_evaluator
@@ -105,8 +88,18 @@ class CEScoreFusionRetriever(BaseRetriever):
             logger.debug("Scoring BM25 results with cross-encoder...")
             bm25_scored = self.ce_evaluator.score_all_results(query, bm25_results)
             
+            # Add 1-second pause between scoring batches when using NVIDIA
+            if self.ce_model == "nvidia":
+                import time
+                time.sleep(1.0)
+            
             logger.debug("Scoring semantic results with cross-encoder...")
             semantic_scored = self.ce_evaluator.score_all_results(query, semantic_results)
+            
+            # Add 1-second pause after scoring when using NVIDIA
+            if self.ce_model == "nvidia":
+                import time
+                time.sleep(1.0)
             
             # Fuse by taking highest CE scores
             fused_results = self._fuse_by_ce_scores(
@@ -181,7 +174,7 @@ class CEScoreFusionRetriever(BaseRetriever):
         
         # Take unique chunks with highest scores
         for result in all_results:
-            chunk_id = result["chunk_id"]
+            chunk_id = result.get("chunk_id", f"{result['doc_id']}_0")
             
             if chunk_id not in unique_results:
                 unique_results[chunk_id] = result

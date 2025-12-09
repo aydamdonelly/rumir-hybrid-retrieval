@@ -1,8 +1,3 @@
-"""
-Reciprocal Rank Fusion (RRF) Retriever
-Combines BM25 and semantic search using RRF algorithm.
-"""
-
 import logging
 from typing import List, Dict, Any, Optional, Set
 from collections import defaultdict
@@ -16,24 +11,13 @@ logger = logging.getLogger(__name__)
 
 
 class RRFRetriever(BaseRetriever):
-    """
-    Reciprocal Rank Fusion retriever combining BM25 and semantic search.
-    """
     
     def __init__(self, 
                  dataset_name: str,
                  rrf_alpha: int = None,
                  index_type: str = None,
                  **kwargs):
-        """
-        Initialize RRF retriever.
-        
-        Args:
-            dataset_name: Name of the dataset
-            rrf_alpha: RRF parameter (default from config)
-            index_type: Type of FAISS index to use for semantic retriever
-            **kwargs: Additional configuration
-        """
+
         super().__init__(dataset_name, **kwargs)
         
         self.rrf_alpha = rrf_alpha or RETRIEVAL_CONFIG["rrf_alpha"]
@@ -49,17 +33,6 @@ class RRFRetriever(BaseRetriever):
                query: str, 
                top_k: int = None,
                **kwargs) -> List[Dict[str, Any]]:
-        """
-        Search using Reciprocal Rank Fusion.
-        
-        Args:
-            query: Search query
-            top_k: Number of results from each method and final results
-            **kwargs: Additional parameters
-            
-        Returns:
-            List of fused search results
-        """
         if top_k is None:
             top_k = RETRIEVAL_CONFIG["rrf_final_top_k"]
             
@@ -89,7 +62,6 @@ class RRFRetriever(BaseRetriever):
             # Take top-k from fused results
             final_results = fused_results[:top_k]
             
-            # Format results (no score normalization - RRF scores are already meaningful)
             formatted_results = self._format_results(
                 final_results,
                 normalize_scores=False,  # RRF scores are already normalized
@@ -111,24 +83,11 @@ class RRFRetriever(BaseRetriever):
                                bm25_results: List[Dict[str, Any]],
                                semantic_results: List[Dict[str, Any]],
                                alpha: int = 60) -> List[Dict[str, Any]]:
-        """
-        Apply Reciprocal Rank Fusion algorithm.
-        
-        Args:
-            bm25_results: Results from BM25 search
-            semantic_results: Results from semantic search
-            alpha: RRF parameter (higher = more conservative)
-            
-        Returns:
-            Fused and ranked results
-        """
-        # Collect all unique chunks
         chunk_scores = defaultdict(dict)
-        chunk_data = {}  # Store chunk information
+        chunk_data = {}
         
-        # Process BM25 results
         for rank, result in enumerate(bm25_results, 1):
-            chunk_id = result["chunk_id"]
+            chunk_id = result.get("chunk_id", f"{result['doc_id']}_0")
             rrf_score = 1.0 / (alpha + rank)
             
             chunk_scores[chunk_id]["bm25"] = {
@@ -138,9 +97,8 @@ class RRFRetriever(BaseRetriever):
             }
             chunk_data[chunk_id] = result.copy()
             
-        # Process semantic results
         for rank, result in enumerate(semantic_results, 1):
-            chunk_id = result["chunk_id"]
+            chunk_id = result.get("chunk_id", f"{result['doc_id']}_0")
             rrf_score = 1.0 / (alpha + rank)
             
             chunk_scores[chunk_id]["semantic"] = {
@@ -149,14 +107,11 @@ class RRFRetriever(BaseRetriever):
                 "rank": rank
             }
             
-            # If not already stored, store chunk data
             if chunk_id not in chunk_data:
                 chunk_data[chunk_id] = result.copy()
         
-        # Calculate combined RRF scores
         fused_results = []
         for chunk_id, scores in chunk_scores.items():
-            # Sum RRF scores from both methods
             total_rrf_score = 0.0
             fusion_sources = []
             fusion_details = {}
@@ -171,10 +126,9 @@ class RRFRetriever(BaseRetriever):
                 fusion_sources.append("semantic")
                 fusion_details["semantic"] = scores["semantic"]
             
-            # Create fused result
             result = chunk_data[chunk_id].copy()
             result.update({
-                "score": total_rrf_score,  # RRF score becomes the main score
+                "score": total_rrf_score,
                 "fusion_sources": fusion_sources,
                 "fusion_details": fusion_details,
                 "retriever_type": "rrf",
@@ -184,7 +138,6 @@ class RRFRetriever(BaseRetriever):
             
             fused_results.append(result)
         
-        # Sort by RRF score (descending)
         fused_results.sort(key=lambda x: x["score"], reverse=True)
         
         return fused_results
@@ -192,16 +145,6 @@ class RRFRetriever(BaseRetriever):
     def get_component_results(self, 
                              query: str,
                              top_k: int = None) -> Dict[str, List[Dict[str, Any]]]:
-        """
-        Get individual results from component retrievers (useful for analysis).
-        
-        Args:
-            query: Search query
-            top_k: Top-k for both retrievers
-            
-        Returns:
-            Dict with separate results from each component
-        """
         if top_k is None:
             top_k = RETRIEVAL_CONFIG["rrf_final_top_k"]
             
@@ -213,16 +156,7 @@ class RRFRetriever(BaseRetriever):
     def analyze_fusion(self, 
                       query: str,
                       top_k: int = 10) -> Dict[str, Any]:
-        """
-        Analyze how RRF fusion combines results (useful for research).
-        
-        Args:
-            query: Search query
-            top_k: Number of results to analyze
-            
-        Returns:
-            Analysis of fusion behavior
-        """
+
         # Get component results
         component_results = self.get_component_results(query)
         bm25_results = component_results["bm25"]
@@ -267,12 +201,6 @@ class RRFRetriever(BaseRetriever):
         }
     
     def get_retriever_info(self) -> Dict[str, Any]:
-        """
-        Get information about this RRF retriever.
-        
-        Returns:
-            Retriever metadata
-        """
         return {
             "retriever_type": "RRF",
             "dataset_name": self.dataset_name,

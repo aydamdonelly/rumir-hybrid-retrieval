@@ -1,8 +1,3 @@
-"""
-Dataset Validator for BEIR Datasets
-Handles validation of dataset integrity, qrels completeness, and data quality checks.
-"""
-
 import logging
 from typing import Dict, List, Any, Set, Tuple
 from pathlib import Path
@@ -11,13 +6,7 @@ logger = logging.getLogger(__name__)
 
 
 class DatasetValidator:
-    """
-    Validates BEIR datasets for completeness, integrity, and quality.
-    Performs comprehensive checks on corpus, queries, and qrels.
-    """
-    
     def __init__(self):
-        """Initialize the dataset validator."""
         logger.info("DatasetValidator initialized")
     
     def validate_dataset(self, 
@@ -25,28 +14,15 @@ class DatasetValidator:
                         queries: Dict[str, str], 
                         qrels: Dict[str, Dict[str, int]], 
                         dataset_name: str) -> Dict[str, Any]:
-        """
-        Perform comprehensive validation of a dataset.
-        
-        Args:
-            corpus: Dict[doc_id, {"title": str, "text": str}]
-            queries: Dict[query_id, query_text]
-            qrels: Dict[query_id, Dict[doc_id, relevance_score]]
-            dataset_name: Name of the dataset
-            
-        Returns:
-            Comprehensive validation report
-        """
+
         logger.info(f"Validating dataset: {dataset_name}")
         
-        # Perform individual validation checks
         corpus_validation = self._validate_corpus(corpus)
         queries_validation = self._validate_queries(queries)
         qrels_validation = self._validate_qrels(qrels, corpus, queries)
         consistency_validation = self._validate_consistency(corpus, queries, qrels)
         completeness_validation = self._validate_completeness(corpus, queries, qrels)
         
-        # Combine all validations
         validation_report = {
             "dataset_name": dataset_name,
             "validation_timestamp": self._get_timestamp(),
@@ -70,15 +46,6 @@ class DatasetValidator:
         return validation_report
     
     def _validate_corpus(self, corpus: Dict[str, Any]) -> Dict[str, Any]:
-        """
-        Validate corpus structure and content.
-        
-        Args:
-            corpus: Corpus dictionary
-            
-        Returns:
-            Corpus validation report
-        """
         issues = []
         
         if not corpus:
@@ -129,15 +96,6 @@ class DatasetValidator:
         }
     
     def _validate_queries(self, queries: Dict[str, str]) -> Dict[str, Any]:
-        """
-        Validate queries structure and content.
-        
-        Args:
-            queries: Queries dictionary
-            
-        Returns:
-            Queries validation report
-        """
         issues = []
         
         if not queries:
@@ -168,17 +126,6 @@ class DatasetValidator:
                        qrels: Dict[str, Dict[str, int]], 
                        corpus: Dict[str, Any], 
                        queries: Dict[str, str]) -> Dict[str, Any]:
-        """
-        Validate qrels structure and content.
-        
-        Args:
-            qrels: Qrels dictionary
-            corpus: Corpus dictionary
-            queries: Queries dictionary
-            
-        Returns:
-            Qrels validation report
-        """
         issues = []
         
         if not qrels:
@@ -224,17 +171,7 @@ class DatasetValidator:
                             corpus: Dict[str, Any], 
                             queries: Dict[str, str], 
                             qrels: Dict[str, Dict[str, int]]) -> Dict[str, Any]:
-        """
-        Validate consistency between corpus, queries, and qrels.
-        
-        Args:
-            corpus: Corpus dictionary
-            queries: Queries dictionary
-            qrels: Qrels dictionary
-            
-        Returns:
-            Consistency validation report
-        """
+
         issues = []
         
         # Check ID consistency
@@ -279,17 +216,7 @@ class DatasetValidator:
                              corpus: Dict[str, Any], 
                              queries: Dict[str, str], 
                              qrels: Dict[str, Dict[str, int]]) -> Dict[str, Any]:
-        """
-        Validate completeness of dataset components.
-        
-        Args:
-            corpus: Corpus dictionary
-            queries: Queries dictionary
-            qrels: Qrels dictionary
-            
-        Returns:
-            Completeness validation report
-        """
+
         issues = []
         
         # Check completeness ratios
@@ -297,7 +224,6 @@ class DatasetValidator:
         total_queries = len(queries)
         qrels_completeness = queries_with_qrels / total_queries if total_queries > 0 else 0
         
-        # Warning thresholds
         if qrels_completeness < 0.5:
             issues.append(f"Low qrels completeness: {qrels_completeness:.2%} of queries have relevance judgments")
         elif qrels_completeness < 0.8:
@@ -324,19 +250,9 @@ class DatasetValidator:
         }
     
     def _calculate_qrels_stats(self, qrels: Dict[str, Dict[str, int]]) -> Dict[str, Any]:
-        """
-        Calculate detailed statistics for qrels.
-        
-        Args:
-            qrels: Qrels dictionary
-            
-        Returns:
-            Qrels statistics
-        """
         if not qrels:
             return {"total_judgments": 0}
         
-        # Count judgments by relevance level
         relevance_counts = {}
         total_judgments = 0
         
@@ -361,18 +277,7 @@ class DatasetValidator:
                          corpus: Dict[str, Any], 
                          queries: Dict[str, str], 
                          qrels: Dict[str, Dict[str, int]]) -> Dict[str, Any]:
-        """
-        Generate a summary of dataset characteristics.
-        
-        Args:
-            corpus: Corpus dictionary
-            queries: Queries dictionary
-            qrels: Qrels dictionary
-            
-        Returns:
-            Dataset summary
-        """
-        # Calculate document statistics
+
         doc_lengths = []
         for doc_data in corpus.values():
             title = doc_data.get("title", "")
@@ -380,10 +285,8 @@ class DatasetValidator:
             combined_text = f"{title} {text}".strip()
             doc_lengths.append(len(combined_text.split()))
         
-        # Calculate query statistics
         query_lengths = [len(q.split()) for q in queries.values()]
         
-        # Calculate qrels statistics
         total_relevance = sum(sum(rel_scores.values()) for rel_scores in qrels.values())
         
         return {
@@ -405,21 +308,9 @@ class DatasetValidator:
                                   corpus: Dict[str, Any], 
                                   queries: Dict[str, str], 
                                   qrels: Dict[str, Dict[str, int]]) -> Dict[str, Any]:
-        """
-        Focused validation of qrels completeness (backward compatibility method).
-        
-        Args:
-            corpus: Corpus dictionary
-            queries: Queries dictionary
-            qrels: Qrels dictionary
-            
-        Returns:
-            Qrels completeness validation report
-        """
-        # Check for queries without qrels
+
         queries_without_qrels = set(queries.keys()) - set(qrels.keys())
         
-        # Check for qrels pointing to non-existent documents
         invalid_doc_refs = set()
         for query_id, query_rels in qrels.items():
             for doc_id in query_rels.keys():

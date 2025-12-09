@@ -1,7 +1,3 @@
-"""
-Utility functions for the RUMIR project.
-"""
-
 import logging
 import pickle
 import json
@@ -94,7 +90,16 @@ def chunks_to_dataframe(chunks: List[Dict[str, Any]]) -> pd.DataFrame:
     Returns:
         DataFrame with chunk data
     """
-    return pd.DataFrame(chunks)
+    # Fix empty metadata for Parquet compatibility
+    processed_chunks = []
+    for chunk in chunks:
+        chunk_copy = chunk.copy()
+        if 'metadata' in chunk_copy and not chunk_copy['metadata']:
+            # Add dummy field to empty metadata to make Parquet happy
+            chunk_copy['metadata'] = {'_dummy': True}
+        processed_chunks.append(chunk_copy)
+    
+    return pd.DataFrame(processed_chunks)
 
 
 def print_dataset_stats(dataset_name: str, corpus: Dict, queries: Dict, qrels: Dict, chunks: List[Dict] = None):

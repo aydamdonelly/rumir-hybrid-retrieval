@@ -1,0 +1,396 @@
+{
+  "evaluation_date": "2025-08-03T11:24:26.200698",
+  "detailed_results": {
+    "msmarco": {
+      "dataset_info": {
+        "dataset": "msmarco",
+        "beir_name": "msmarco",
+        "total_queries": 500,
+        "top_k": 100,
+        "k_values": [
+          10,
+          20,
+          50,
+          100
+        ]
+      },
+      "methods": {
+        "bm25": {
+          "method_name": "BM25",
+          "metrics": {
+            "MRR@10": "0.1753",
+            "MRR@20": "0.1814",
+            "MRR@50": "0.1846",
+            "MRR@100": "0.1856",
+            "NDCG@10": "0.2234",
+            "NDCG@20": "0.2465",
+            "NDCG@50": "0.2673",
+            "NDCG@100": "0.2790",
+            "Precision@10": "0.0398",
+            "Precision@20": "0.0247",
+            "Precision@50": "0.0121",
+            "Precision@100": "0.0068",
+            "Recall@10": "0.3837",
+            "Recall@20": "0.4767",
+            "Recall@50": "0.5790",
+            "Recall@100": "0.6503",
+            "Recall_Doc@10": "0.3837",
+            "Recall_Doc@20": "0.4767",
+            "Recall_Doc@50": "0.5790",
+            "Recall_Doc@100": "0.6503",
+            "Recall_Chunk@10": "0.3837",
+            "Recall_Chunk@20": "0.4767",
+            "Recall_Chunk@50": "0.5790",
+            "Recall_Chunk@100": "0.6503"
+          },
+          "timing": {
+            "total_time": 53.60827350616455,
+            "avg_time_per_query": 0.1072165470123291,
+            "queries_per_second": 9.326918538842772
+          }
+        },
+        "bm25_reranked": {
+          "method_name": "BM25 + CE Reranked",
+          "metrics": {
+            "MRR@10": "0.1753",
+            "MRR@20": "0.1814",
+            "MRR@50": "0.1846",
+            "MRR@100": "0.1856",
+            "NDCG@10": "0.2234",
+            "NDCG@20": "0.2465",
+            "NDCG@50": "0.2673",
+            "NDCG@100": "0.2790",
+            "Precision@10": "0.0398",
+            "Precision@20": "0.0247",
+            "Precision@50": "0.0121",
+            "Precision@100": "0.0068",
+            "Recall@10": "0.3837",
+            "Recall@20": "0.4767",
+            "Recall@50": "0.5790",
+            "Recall@100": "0.6503",
+            "Recall_Doc@10": "0.3837",
+            "Recall_Doc@20": "0.4767",
+            "Recall_Doc@50": "0.5790",
+            "Recall_Doc@100": "0.6503",
+            "Recall_Chunk@10": "0.3837",
+            "Recall_Chunk@20": "0.4767",
+            "Recall_Chunk@50": "0.5790",
+            "Recall_Chunk@100": "0.6503"
+          },
+          "timing": {
+            "total_time": 1875.486086845398,
+            "avg_time_per_query": 3.750972173690796,
+            "queries_per_second": 0.2665975522329836
+          }
+        },
+        "semantic_ivfpq": {
+          "method_name": "Semantic (IVFPQ)",
+          "metrics": {
+            "MRR@10": "0.2182",
+            "MRR@20": "0.2238",
+            "MRR@50": "0.2272",
+            "MRR@100": "0.2284",
+            "NDCG@10": "0.2643",
+            "NDCG@20": "0.2841",
+            "NDCG@50": "0.3060",
+            "NDCG@100": "0.3192",
+            "Precision@10": "0.0446",
+            "Precision@20": "0.0264",
+            "Precision@50": "0.0129",
+            "Precision@100": "0.0073",
+            "Recall@10": "0.4210",
+            "Recall@20": "0.4987",
+            "Recall@50": "0.6060",
+            "Recall@100": "0.6857",
+            "Recall_Doc@10": "0.4210",
+            "Recall_Doc@20": "0.4987",
+            "Recall_Doc@50": "0.6060",
+            "Recall_Doc@100": "0.6857",
+            "Recall_Chunk@10": "0.4210",
+            "Recall_Chunk@20": "0.4987",
+            "Recall_Chunk@50": "0.6060",
+            "Recall_Chunk@100": "0.6857"
+          },
+          "timing": {
+            "total_time": 30.75175952911377,
+            "avg_time_per_query": 0.06150351905822754,
+            "queries_per_second": 16.25923224089446
+          }
+        },
+        "semantic_reranked": {
+          "method_name": "Semantic + CE Reranked",
+          "metrics": {
+            "MRR@10": "0.2182",
+            "MRR@20": "0.2238",
+            "MRR@50": "0.2272",
+            "MRR@100": "0.2284",
+            "NDCG@10": "0.2643",
+            "NDCG@20": "0.2841",
+            "NDCG@50": "0.3060",
+            "NDCG@100": "0.3192",
+            "Precision@10": "0.0446",
+            "Precision@20": "0.0264",
+            "Precision@50": "0.0129",
+            "Precision@100": "0.0073",
+            "Recall@10": "0.4210",
+            "Recall@20": "0.4987",
+            "Recall@50": "0.6060",
+            "Recall@100": "0.6857",
+            "Recall_Doc@10": "0.4210",
+            "Recall_Doc@20": "0.4987",
+            "Recall_Doc@50": "0.6060",
+            "Recall_Doc@100": "0.6857",
+            "Recall_Chunk@10": "0.4210",
+            "Recall_Chunk@20": "0.4987",
+            "Recall_Chunk@50": "0.6060",
+            "Recall_Chunk@100": "0.6857"
+          },
+          "timing": {
+            "total_time": 2170.8536767959595,
+            "avg_time_per_query": 4.341707353591919,
+            "queries_per_second": 0.23032413715601868
+          }
+        },
+        "rrf": {
+          "method_name": "Hybrid (RRF)",
+          "metrics": {
+            "MRR@10": "0.2124",
+            "MRR@20": "0.2198",
+            "MRR@50": "0.2252",
+            "MRR@100": "0.2264",
+            "NDCG@10": "0.2674",
+            "NDCG@20": "0.2939",
+            "NDCG@50": "0.3272",
+            "NDCG@100": "0.3416",
+            "Precision@10": "0.0468",
+            "Precision@20": "0.0290",
+            "Precision@50": "0.0152",
+            "Precision@100": "0.0086",
+            "Recall@10": "0.4503",
+            "Recall@20": "0.5537",
+            "Recall@50": "0.7187",
+            "Recall@100": "0.8047",
+            "Recall_Doc@10": "0.4503",
+            "Recall_Doc@20": "0.5537",
+            "Recall_Doc@50": "0.7187",
+            "Recall_Doc@100": "0.8047",
+            "Recall_Chunk@10": "0.4503",
+            "Recall_Chunk@20": "0.5537",
+            "Recall_Chunk@50": "0.7187",
+            "Recall_Chunk@100": "0.8047"
+          },
+          "timing": {
+            "total_time": 90.80252003669739,
+            "avg_time_per_query": 0.18160504007339479,
+            "queries_per_second": 5.506455104967654
+          }
+        },
+        "semantic_enriched_rrf": {
+          "method_name": "Semantic_Enriched_Rrf",
+          "metrics": {
+            "MRR@10": "0.2238",
+            "MRR@20": "0.2311",
+            "MRR@50": "0.2355",
+            "MRR@100": "0.2365",
+            "NDCG@10": "0.2704",
+            "NDCG@20": "0.2945",
+            "NDCG@50": "0.3213",
+            "NDCG@100": "0.3337",
+            "Precision@10": "0.0444",
+            "Precision@20": "0.0273",
+            "Precision@50": "0.0138",
+            "Precision@100": "0.0077",
+            "Recall@10": "0.4273",
+            "Recall@20": "0.5183",
+            "Recall@50": "0.6497",
+            "Recall@100": "0.7247",
+            "Recall_Doc@10": "0.4273",
+            "Recall_Doc@20": "0.5183",
+            "Recall_Doc@50": "0.6497",
+            "Recall_Doc@100": "0.7247",
+            "Recall_Chunk@10": "0.4273",
+            "Recall_Chunk@20": "0.5183",
+            "Recall_Chunk@50": "0.6497",
+            "Recall_Chunk@100": "0.7247"
+          },
+          "timing": {
+            "total_time": 4433.493660449982,
+            "avg_time_per_query": 8.866987320899963,
+            "queries_per_second": 0.11277787638682493
+          }
+        },
+        "ce_score_fusion": {
+          "method_name": "CE Score Fusion (100/100)",
+          "metrics": {
+            "MRR@10": "0.4031",
+            "MRR@20": "0.4092",
+            "MRR@50": "0.4111",
+            "MRR@100": "0.4114",
+            "NDCG@10": "0.4645",
+            "NDCG@20": "0.4874",
+            "NDCG@50": "0.4999",
+            "NDCG@100": "0.5034",
+            "Precision@10": "0.0704",
+            "Precision@20": "0.0401",
+            "Precision@50": "0.0174",
+            "Precision@100": "0.0090",
+            "Recall@10": "0.6697",
+            "Recall@20": "0.7583",
+            "Recall@50": "0.8197",
+            "Recall@100": "0.8397",
+            "Recall_Doc@10": "0.6697",
+            "Recall_Doc@20": "0.7583",
+            "Recall_Doc@50": "0.8197",
+            "Recall_Doc@100": "0.8397",
+            "Recall_Chunk@10": "0.6697",
+            "Recall_Chunk@20": "0.7583",
+            "Recall_Chunk@50": "0.8197",
+            "Recall_Chunk@100": "0.8397"
+          },
+          "timing": {
+            "total_time": 2174.8692700862885,
+            "avg_time_per_query": 4.349738540172577,
+            "queries_per_second": 0.22989887570583145
+          }
+        },
+        "semantic_enriched_score_fusion": {
+          "method_name": "Semantic_Enriched_Score_Fusion",
+          "metrics": {
+            "MRR@10": "0.3772",
+            "MRR@20": "0.3831",
+            "MRR@50": "0.3847",
+            "MRR@100": "0.3850",
+            "NDCG@10": "0.4320",
+            "NDCG@20": "0.4538",
+            "NDCG@50": "0.4637",
+            "NDCG@100": "0.4666",
+            "Precision@10": "0.0648",
+            "Precision@20": "0.0371",
+            "Precision@50": "0.0160",
+            "Precision@100": "0.0082",
+            "Recall@10": "0.6167",
+            "Recall@20": "0.7013",
+            "Recall@50": "0.7487",
+            "Recall@100": "0.7657",
+            "Recall_Doc@10": "0.6167",
+            "Recall_Doc@20": "0.7013",
+            "Recall_Doc@50": "0.7487",
+            "Recall_Doc@100": "0.7657",
+            "Recall_Chunk@10": "0.6167",
+            "Recall_Chunk@20": "0.7013",
+            "Recall_Chunk@50": "0.7487",
+            "Recall_Chunk@100": "0.7657"
+          },
+          "timing": {
+            "total_time": 3463.514720916748,
+            "avg_time_per_query": 6.927029441833496,
+            "queries_per_second": 0.14436202536701112
+          }
+        },
+        "semantic_enriched_bm25": {
+          "method_name": "Semantic_Enriched_Bm25",
+          "metrics": {
+            "MRR@10": "0.2328",
+            "MRR@20": "0.2373",
+            "MRR@50": "0.2406",
+            "MRR@100": "0.2418",
+            "NDCG@10": "0.2705",
+            "NDCG@20": "0.2865",
+            "NDCG@50": "0.3063",
+            "NDCG@100": "0.3198",
+            "Precision@10": "0.0416",
+            "Precision@20": "0.0240",
+            "Precision@50": "0.0117",
+            "Precision@100": "0.0067",
+            "Recall@10": "0.4023",
+            "Recall@20": "0.4643",
+            "Recall@50": "0.5617",
+            "Recall@100": "0.6457",
+            "Recall_Doc@10": "0.4023",
+            "Recall_Doc@20": "0.4643",
+            "Recall_Doc@50": "0.5617",
+            "Recall_Doc@100": "0.6457",
+            "Recall_Chunk@10": "0.4023",
+            "Recall_Chunk@20": "0.4643",
+            "Recall_Chunk@50": "0.5617",
+            "Recall_Chunk@100": "0.6457"
+          },
+          "timing": {
+            "total_time": 322.2897629737854,
+            "avg_time_per_query": 0.6445795259475708,
+            "queries_per_second": 1.551398950393188
+          }
+        },
+        "concat_enriched": {
+          "method_name": "Concat_Enriched",
+          "metrics": {
+            "MRR@10": "0.1924",
+            "MRR@20": "0.1973",
+            "MRR@50": "0.2009",
+            "MRR@100": "0.2049",
+            "NDCG@10": "0.2324",
+            "NDCG@20": "0.2495",
+            "NDCG@50": "0.2709",
+            "NDCG@100": "0.3096",
+            "Precision@10": "0.0380",
+            "Precision@20": "0.0225",
+            "Precision@50": "0.0112",
+            "Precision@100": "0.0081",
+            "Recall@10": "0.3677",
+            "Recall@20": "0.4337",
+            "Recall@50": "0.5390",
+            "Recall@100": "0.7587",
+            "Recall_Doc@10": "0.3677",
+            "Recall_Doc@20": "0.4337",
+            "Recall_Doc@50": "0.5390",
+            "Recall_Doc@100": "0.7587",
+            "Recall_Chunk@10": "0.3677",
+            "Recall_Chunk@20": "0.4337",
+            "Recall_Chunk@50": "0.5390",
+            "Recall_Chunk@100": "0.7587"
+          },
+          "timing": {
+            "total_time": 397.3529689311981,
+            "avg_time_per_query": 0.7947059378623963,
+            "queries_per_second": 1.2583270771699588
+          }
+        },
+        "semantic_enriched_query_score_fusion": {
+          "method_name": "Semantic_Enriched_Query_Score_Fusion",
+          "metrics": {
+            "MRR@10": "0.3356",
+            "MRR@20": "0.3408",
+            "MRR@50": "0.3445",
+            "MRR@100": "0.3450",
+            "NDCG@10": "0.3903",
+            "NDCG@20": "0.4098",
+            "NDCG@50": "0.4333",
+            "NDCG@100": "0.4395",
+            "Precision@10": "0.0602",
+            "Precision@20": "0.0344",
+            "Precision@50": "0.0162",
+            "Precision@100": "0.0085",
+            "Recall@10": "0.5753",
+            "Recall@20": "0.6500",
+            "Recall@50": "0.7653",
+            "Recall@100": "0.8033",
+            "Recall_Doc@10": "0.5753",
+            "Recall_Doc@20": "0.6500",
+            "Recall_Doc@50": "0.7653",
+            "Recall_Doc@100": "0.8033",
+            "Recall_Chunk@10": "0.5753",
+            "Recall_Chunk@20": "0.6500",
+            "Recall_Chunk@50": "0.7653",
+            "Recall_Chunk@100": "0.8033"
+          },
+          "timing": {
+            "total_time": 2439.0284531116486,
+            "avg_time_per_query": 4.878056906223297,
+            "queries_per_second": 0.20499965851653476
+          }
+        }
+      },
+      "dual_evaluation_enabled": false
+    }
+  }
+}

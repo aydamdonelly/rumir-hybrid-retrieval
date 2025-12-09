@@ -1,8 +1,3 @@
-"""
-Shared Retry Utilities for Robust Database Operations
-Eliminates duplicate retry logic across indexing modules.
-"""
-
 import time
 import logging
 from typing import Any, Callable, Optional, Dict, List, Union

@@ -1,10 +1,12 @@
 """
 Text Chunker (New Implementation)
-Clean, composable text chunker using separate components for token estimation, chunking strategy, and metadata management.
+Clean, composable text processing that now keeps exactly one chunk per document.
+If a document exceeds the embedder's maximum sequence length it is truncated
+instead of being split into overlapping chunks.
 """
 
 import logging
-from typing import Dict, List, Any, Optional
+from typing import Dict, List, Any, Optional, Tuple
 
 from ..config import get_config
 from .token_estimator import TokenEstimator, TokenEstimatorFactory, ChunkingDecisionMaker
@@ -20,7 +22,8 @@ logger = logging.getLogger(__name__)
 class TextChunker:
     """
     Clean, composable text chunker using separate components.
-    Handles splitting documents into overlapping chunks ONLY when they exceed token limits.
+    Chunking is disabled – documents are truncated to the configured token
+    budget and stored as single chunks.
     """
     
     def __init__(self, 
@@ -75,6 +78,9 @@ class TextChunker:
         self.decision_maker = decision_maker or ChunkingDecisionMaker(
             self.token_estimator, **decision_kwargs
         )
+
+        # Store the effective token budget for truncation (defaults to embedder limit)
+        self.max_tokens = getattr(self.decision_maker, "max_sequence_length", 512)
         
         # Statistics tracking
         self.statistics = ChunkMetadataFactory.create_statistics()
@@ -92,85 +98,23 @@ class TextChunker:
         logger.info(f"  Max sequence length: {self.decision_maker.max_sequence_length}")
     
     def chunk_text(self, text: str, doc_id: str = None) -> List[Dict[str, Any]]:
-        """
-        Split text into overlapping chunks only if necessary.
-        
-        Args:
-            text: Text to chunk
-            doc_id: Document ID for tracking
-            
-        Returns:
-            List of chunk dictionaries compatible with existing format
-        """
+        """Return a single truncated chunk for the provided text."""
         if not text or not text.strip():
             logger.warning(f"Empty text for document: {doc_id}")
             return []
-        
-        # Clean text
-        text = text.strip()
-        
-        # Check if chunking is needed
-        if not self.decision_maker.needs_chunking(text):
-            # Return single "chunk" that is the entire document
-            tokens = self.token_estimator.tokenize(text)
-            chunk_info = self.metadata_manager.create_single_chunk(
-                text=text,
-                doc_id=doc_id,
-                num_words=len(tokens)
-            )
-            
-            self.statistics.add_chunk(chunk_info)
-            return [chunk_info.to_dict()]
-        
-        # Text needs chunking
-        logger.debug(f"Chunking document {doc_id} ({self.token_estimator.estimate_tokens(text)} est. tokens)")
-        
-        # Create chunking context
-        context = ChunkingContext(
-            text=text,
+
+        cleaned_text = text.strip()
+        truncated_text, metadata = self._truncate_text(cleaned_text)
+        chunk_info = self.metadata_manager.create_single_chunk(
+            text=truncated_text,
             doc_id=doc_id,
-            strategy=self.chunking_strategy,
-            token_estimator=self.token_estimator
+            num_words=metadata["truncated_num_tokens"],
+            original_text=cleaned_text,
+            additional_metadata=metadata,
         )
-        
-        # Get chunk boundaries
-        chunk_boundaries = context.get_chunks()
-        
-        if not chunk_boundaries:
-            # Fallback to single chunk if no boundaries found
-            tokens = self.token_estimator.tokenize(text)
-            chunk_info = self.metadata_manager.create_single_chunk(
-                text=text,
-                doc_id=doc_id,
-                num_words=len(tokens)
-            )
-            
-            self.statistics.add_chunk(chunk_info)
-            return [chunk_info.to_dict()]
-        
-        # Create chunks with metadata
-        chunks = []
-        total_chunks = len(chunk_boundaries)
-        
-        for chunk_index, (start_idx, end_idx) in enumerate(chunk_boundaries):
-            chunk_text = context.get_chunk_text(start_idx, end_idx)
-            num_words = end_idx - start_idx
-            
-            chunk_info = self.metadata_manager.create_chunk_info(
-                text=chunk_text,
-                doc_id=doc_id,
-                start_word=start_idx,
-                end_word=end_idx,
-                num_words=num_words,
-                is_chunked=True,
-                chunk_index=chunk_index,
-                total_chunks=total_chunks
-            )
-            
-            self.statistics.add_chunk(chunk_info)
-            chunks.append(chunk_info.to_dict())
-        
-        return chunks
+
+        self.statistics.add_chunk(chunk_info)
+        return [chunk_info.to_dict()]
     
     def chunk_corpus(self, corpus: Dict[str, Dict[str, str]]) -> List[Dict[str, Any]]:
         """
@@ -217,7 +161,8 @@ class TextChunker:
         # Log summary
         stats = self.statistics.get_statistics()
         logger.info(f"Processed corpus: {total_docs} documents -> {len(all_chunks)} chunks")
-        logger.info(f"Documents requiring chunking: {stats['chunked_documents']}/{total_docs} ({stats['chunking_rate']:.1f}%)")
+        truncated_docs = sum(1 for chunk in all_chunks if chunk.get("was_truncated"))
+        logger.info(f"Documents truncated to {self.max_tokens} tokens: {truncated_docs}/{total_docs}")
         
         return all_chunks
     
@@ -242,6 +187,26 @@ class TextChunker:
             full_text += text
         
         return full_text.strip()
+
+    def _truncate_text(self, text: str) -> Tuple[str, Dict[str, Any]]:
+        """Truncate text to the configured max token budget."""
+        tokens = text.split()
+        original_count = len(tokens)
+        if original_count <= self.max_tokens:
+            return text, {
+                "was_truncated": False,
+                "original_num_tokens": original_count,
+                "truncated_num_tokens": original_count,
+                "truncation_limit": self.max_tokens,
+            }
+        truncated_tokens = tokens[: self.max_tokens]
+        truncated_text = " ".join(truncated_tokens)
+        return truncated_text, {
+            "was_truncated": True,
+            "original_num_tokens": original_count,
+            "truncated_num_tokens": len(truncated_tokens),
+            "truncation_limit": self.max_tokens,
+        }
     
     def get_chunk_stats(self, chunks: List[Dict[str, Any]] = None) -> Dict[str, Any]:
         """

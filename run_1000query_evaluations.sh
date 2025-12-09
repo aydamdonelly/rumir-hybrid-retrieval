@@ -2,16 +2,13 @@
 
 # === Config ===
 DATASETS=("msmarco" "climate-fever" "fever" "nq" "hotpotqa" "fiqa" "trec-covid")
-RERANKERS=("bge" "minilm")
+RERANKERS=("minilm" "bge")
 RETRIEVERS="bm25 semantic_ivfpq rrf semantic_enriched_rrf ce_score_fusion semantic_enriched_score_fusion"
-MAX_QUERIES=1
+MAX_QUERIES=1000
 TOP_K=100
-K_VALUES="100"
+K_VALUES="10 100"
 TOKENS_TO_ADD=10
 TOKEN_EXTRACTION_DOCS=10
-
-# === Create output folder ===
-mkdir -p 1000query
 
 # === Run all combinations sequentially, in subshells ===
 for reranker in "${RERANKERS[@]}"; do

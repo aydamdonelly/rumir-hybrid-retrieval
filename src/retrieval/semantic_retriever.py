@@ -1,6 +1,6 @@
 """
 Semantic Retriever
-Dense vector search using IBM Granite embeddings and FAISS FlatL2 index.
+Dense vector search using IBM Granite embeddings and an IVFPQ (LanceDB) index.
 """
 
 import logging
@@ -38,15 +38,19 @@ class SemanticRetriever(BaseRetriever):
         """
         super().__init__(dataset_name, **kwargs)
         
-        # Only LanceDB is supported now
-        self.index_type = "LanceDB"
+        requested_index = (index_type or "IVFPQ").upper()
+        if requested_index != "IVFPQ":
+            raise ValueError(
+                f"SemanticRetriever now only supports IVFPQ. Requested: {requested_index}"
+            )
+        self.index_type = "IVFPQ"
         
         # Initialize components
         self.embedder = GraniteEmbedder()
         self.vector_indexer = LanceDBVectorIndexer()
         
         logger.info(f"SemanticRetriever initialized for: {dataset_name}")
-        logger.info(f"Index type: {self.index_type}")
+        logger.info(f"Index type: {self.index_type} (LanceDB IVF-PQ backend)")
         logger.info(f"Embedding model: {self.embedder.model_name}")
         logger.info(f"Embedding dimension: {self.embedder.get_embedding_dim()}")
         
@@ -55,8 +59,8 @@ class SemanticRetriever(BaseRetriever):
         available_tables = self.vector_indexer.list_tables()
         if table_name not in available_tables:
             raise ValueError(
-                f"LanceDB vector table '{table_name}' not found for {dataset_name}. "
-                f"Please run: python scripts/build_indices.py --datasets {dataset_name} --lancedb-semantic"
+                f"IVFPQ/LanceDB vector table '{table_name}' not found for {dataset_name}. "
+                f"Please run: python scripts/build_indices.py --datasets {dataset_name}"
             )
         
         cache_key = f"{dataset_name}_LanceDB"

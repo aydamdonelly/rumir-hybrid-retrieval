@@ -5,29 +5,16 @@ A comprehensive information retrieval research framework implementing multiple r
 ## 🌟 Key Features
 
 ### Intelligent Document Processing
-- **Conditional Chunking**: Documents are only chunked when they exceed 512 tokens (IBM Granite model limit)
-- **Document Preservation**: Most documents remain as single units, preserving their semantic integrity
-- **Token-Aware Processing**: Uses intelligent token estimation to minimize unnecessary chunking
+- **Single-Chunk Storage**: Every document is stored exactly once; longer texts are truncated to the 512-token Granite limit instead of being split.
+- **Document Preservation**: Truncation keeps semantic cohesion without introducing overlapping chunks or duplicated passages.
+- **Token-Aware Processing**: Uses intelligent token estimation to determine when truncation is required and logs the percentage of affected documents.
 
 ### Comprehensive Retrieval Methods
 - **BM25 Enhanced**: LanceDB/Tantivy with stemming and stopword removal
-- **Semantic Search**: IBM Granite embeddings with FAISS indexing
-  - **FlatL2**: Exact search for smaller datasets
-  - **IVFPQ**: Approximate search for large-scale datasets
-- **Hybrid Methods** (use IVFPQ by default for optimal large-scale performance):
-- **Reciprocal Rank Fusion (RRF)**: Classic fusion combining BM25 and semantic search
-  - **Weighted Fusion**: Score combination with configurable weights and normalization
-  - Balanced (0.5/0.5) with robust normalization
-  - BM25-heavy (0.7/0.3) with robust normalization
-  - Semantic-heavy (0.3/0.7) with robust normalization
-  - Multiple normalization methods available: robust min-max, z-score, rank-based, softmax, etc.
-- **Cross-Encoder Methods** (use IVFPQ by default):
-  - **Threshold Replacement**: Cross-encoder guided replacement of weak semantic results with strong BM25 results
-- **Cross-Encoder Reranking**: Any base method can be reranked using cross-encoder scores
-  - **CE Score Fusion**: Takes highest cross-encoder scores from BM25 and semantic results
-    - Balanced (100/100)
-    - BM25-heavy (1000/100) for large-scale BM25 exploration
-    - Semantic-heavy (100/1000) for large-scale semantic exploration
+- **Semantic IVFPQ**: IBM Granite embeddings searched through the LanceDB IVF-PQ backend
+- **Reciprocal Rank Fusion (RRF)**: Classic fusion combining the lexical and semantic stacks
+- **CE Score Fusion**: Cross-encoder scoring over the union of BM25 + semantic (100/100) candidates
+- **Semantic-Enriched Score Fusion**: Semantic retrieval → CE-driven token extraction → BM25 search → CE fusion
 
 ### Advanced Evaluation Metrics
 - **Dual Recall Calculation**: 
@@ -42,10 +29,9 @@ A comprehensive information retrieval research framework implementing multiple r
 - **Complete Qrels**: Ensures ALL relevance judgments are loaded and considered
 
 ### Advanced Indexing for Large-Scale Datasets
-- **FAISS FlatL2**: Exact search index, suitable for smaller datasets
-- **FAISS IVFPQ**: Inverted File with Product Quantization for large-scale approximate search
+- **IVFPQ (LanceDB)**: Inverted File with Product Quantization tuned for millions of passages
   - Configurable nlist, m, and nbits parameters
-  - Efficient memory usage and fast search for millions of documents
+  - Efficient memory usage and fast search for large-scale evaluations
 
 ## 🏗️ Architecture
 
@@ -53,11 +39,11 @@ A comprehensive information retrieval research framework implementing multiple r
 RUMIR System Architecture
 ├── Data Pipeline
 │   ├── BEIR DataLoader → Automatic dataset downloading
-│   ├── TextChunker → 256-word chunks, 50-word overlap
+│   ├── TextChunker → single-chunk documents truncated to 512 tokens
 │   └── GraniteEmbedder → IBM Granite 30M embeddings
 ├── Indexing Layer
 │   ├── BM25Indexer → LanceDB + Tantivy FTS (stemming + stopwords)
-│   └── FAISSIndexer → FlatL2 with GPU acceleration
+│   └── LanceDBVectorIndexer → IVF-PQ semantic index
 ├── Retrieval Layer
 │   ├── BM25Retriever → Enhanced lexical search
 │   ├── SemanticRetriever → Dense embedding search

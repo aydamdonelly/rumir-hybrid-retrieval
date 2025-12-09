@@ -272,188 +272,58 @@ def register_retriever(name: str,
 
 # Register default retrievers
 def register_default_retrievers():
-    """Register the default retrieval methods."""
+    """Register the minimal retrieval stack mandated for this project."""
     from .basic_bm25_retriever import BM25Retriever
     from .semantic_retriever import SemanticRetriever
     from .fusion_retriever import RRFRetriever
-    from .weighted_fusion_retriever import WeightedFusionRetriever
-    from .reranked_retriever import RerankedRetriever, BM25RerankedRetriever
     from .ce_score_fusion_retriever import CEScoreFusionRetriever
-    from .configurable_rrf_ce_retriever import ConfigurableRRFCERetriever
-    from .consensus_retriever import ConsensusRetriever
-    
+    from .dual_retrievers import SemanticEnrichedScoreFusionRetriever
+
     retriever_registry.register(
         name="bm25",
         retriever_class=BM25Retriever,
-        description="BM25 with enhanced analyzer (stemming + stopword removal)",
+        description="BM25 with stemming + stopword removal",
         category="lexical",
-        dependencies=["bm25_index"]
+        dependencies=["bm25_index"],
     )
-    
-    
+
     retriever_registry.register(
         name="semantic_ivfpq",
         retriever_class=lambda dataset_name, **kwargs: SemanticRetriever(
-            dataset_name, index_type="LanceDB", **kwargs
+            dataset_name, index_type="IVFPQ", **kwargs
         ),
-        description="Dense retrieval using IBM Granite embeddings + LanceDB vector index (IVF_PQ)",
+        description="Dense retrieval using IBM Granite embeddings + IVFPQ vector index",
         category="semantic",
-        dependencies=["lancedb_vector", "embeddings"]
+        dependencies=["vector_index", "embeddings"],
     )
-    
-    
+
     retriever_registry.register(
         name="rrf",
         retriever_class=RRFRetriever,
-        description="Reciprocal Rank Fusion combining BM25 and semantic search (k=60, default)",
+        description="Reciprocal Rank Fusion combining BM25 and semantic IVFPQ",
         category="hybrid",
-        dependencies=["bm25_index", "vector_index"]
-    )
-    
-    # RRF variants with different k values (controls overlap reward)
-    retriever_registry.register(
-        name="rrf_k10",
-        retriever_class=lambda dataset_name, **kwargs: RRFRetriever(
-            dataset_name, rrf_alpha=10, **kwargs
-        ),
-        description="RRF with k=10 (high overlap reward, aggressive ranking)",
-        category="hybrid",
-        dependencies=["bm25_index", "vector_index"]
-    )
-    
-    retriever_registry.register(
-        name="rrf_k30",
-        retriever_class=lambda dataset_name, **kwargs: RRFRetriever(
-            dataset_name, rrf_alpha=30, **kwargs
-        ),
-        description="RRF with k=30 (medium-high overlap reward)",
-        category="hybrid",
-        dependencies=["bm25_index", "vector_index"]
-    )
-    
-    retriever_registry.register(
-        name="rrf_k60",
-        retriever_class=lambda dataset_name, **kwargs: RRFRetriever(
-            dataset_name, rrf_alpha=60, **kwargs
-        ),
-        description="RRF with k=60 (default overlap reward)",
-        category="hybrid",
-        dependencies=["bm25_index", "vector_index"]
-    )
-    
-    retriever_registry.register(
-        name="rrf_k120",
-        retriever_class=lambda dataset_name, **kwargs: RRFRetriever(
-            dataset_name, rrf_alpha=120, **kwargs
-        ),
-        description="RRF with k=120 (medium-low overlap reward)",
-        category="hybrid",
-        dependencies=["bm25_index", "vector_index"]
-    )
-    
-    retriever_registry.register(
-        name="rrf_k150",
-        retriever_class=lambda dataset_name, **kwargs: RRFRetriever(
-            dataset_name, rrf_alpha=150, **kwargs
-        ),
-        description="RRF with k=150 (low overlap reward)",
-        category="hybrid",
-        dependencies=["bm25_index", "vector_index"]
-    )
-    
-    retriever_registry.register(
-        name="rrf_k180",
-        retriever_class=lambda dataset_name, **kwargs: RRFRetriever(
-            dataset_name, rrf_alpha=180, **kwargs
-        ),
-        description="RRF with k=180 (very low overlap reward, gentle ranking)",
-        category="hybrid",
-        dependencies=["bm25_index", "vector_index"]
-    )
-    
-    # Cross-Encoder Reranked Methods
-    retriever_registry.register(
-        name="bm25_reranked",
-        retriever_class=lambda dataset_name, **kwargs: BM25RerankedRetriever(
-            base_retriever=BM25Retriever(dataset_name), **kwargs
-        ),
-        description="BM25 results reranked by cross-encoder (retrieves 2*k for reranking)",
-        category="neural",
-        dependencies=["bm25_index"]
+        dependencies=["bm25_index", "vector_index"],
     )
 
-    retriever_registry.register(
-        name="semantic_reranked",
-        retriever_class=lambda dataset_name, **kwargs: RerankedRetriever(
-            base_retriever=SemanticRetriever(dataset_name, index_type="LanceDB"), **kwargs
-        ),
-        description="Semantic results reranked by cross-encoder",
-        category="neural",
-        dependencies=["vector_index"]
-    )
-
-    retriever_registry.register(
-        name="rrf_reranked",
-        retriever_class=lambda dataset_name, **kwargs: RerankedRetriever(
-            base_retriever=RRFRetriever(dataset_name, index_type="LanceDB"), **kwargs
-        ),
-        description="RRF results reranked by cross-encoder",
-        category="neural",
-        dependencies=["bm25_index", "vector_index"]
-    )
-    
-    # Configurable RRF with Cross-Encoder Reranking
-    retriever_registry.register(
-        name="configurable_rrf_ce",
-        retriever_class=lambda dataset_name, **kwargs: ConfigurableRRFCERetriever(
-            dataset_name, 
-            bm25_candidates=kwargs.get("bm25_candidates", 500),
-            semantic_candidates=kwargs.get("semantic_candidates", 500),
-            final_k=kwargs.get("final_k", 100),
-            **{k: v for k, v in kwargs.items() if k not in ["bm25_candidates", "semantic_candidates", "final_k"]}
-        ),
-        description="Configurable RRF (500+500 candidates) + Cross-Encoder reranking (top-100)",
-        category="neural",
-        dependencies=["bm25_index", "vector_index"]
-    )
-    
-    # Register weighted fusion variants with min-max normalization  
-    retriever_registry.register(
-        name="weighted_fusion_balanced",
-        retriever_class=lambda dataset_name, **kwargs: WeightedFusionRetriever(
-            dataset_name, config_name="balanced", **kwargs
-        ),
-        description="Weighted fusion (0.5/0.5) with min-max normalization",
-        category="hybrid",
-        dependencies=["bm25_index", "vector_index"]
-    )
-    
-    
-    # Cross-Encoder Fusion Methods
     retriever_registry.register(
         name="ce_score_fusion",
         retriever_class=lambda dataset_name, **kwargs: CEScoreFusionRetriever(
             dataset_name, bm25_k=100, semantic_k=100, **kwargs
         ),
-        description="Cross-encoder score fusion (highest CE scores from BM25 + semantic, 100/100)",
+        description="Cross-encoder score fusion (BM25 + semantic, 100/100)",
         category="neural",
-        dependencies=[]
+        dependencies=["bm25_index", "vector_index"],
     )
-    
-    
-    
-    # Consensus Retriever - prioritizes overlapping chunks
+
     retriever_registry.register(
-        name="consensus",
-        retriever_class=lambda dataset_name, **kwargs: ConsensusRetriever(
-            dataset_name, **kwargs
-        ),
-        description="Consensus retriever: BM25 + Semantic overlap prioritization with cross-encoder ranking",
+        name="semantic_enriched_score_fusion",
+        retriever_class=SemanticEnrichedScoreFusionRetriever,
+        description="Semantic-enriched score fusion (semantic -> token extraction -> BM25 -> CE fusion)",
         category="hybrid",
-        dependencies=["bm25_index", "vector_index"]
+        dependencies=["bm25_index", "vector_index"],
     )
-    
-    logger.info("Registered default retrievers with cross-encoder, hybrid methods, and consensus retriever")
+
+    logger.info("Registered minimal retrievers: bm25, semantic_ivfpq, rrf, ce_score_fusion, semantic_enriched_score_fusion")
 
 
 # Initialize default retrievers

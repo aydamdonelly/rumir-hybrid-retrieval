@@ -1,0 +1,59 @@
+nohup: ignoring input
+
+--- Starting: msmarco + minilm ---
+Logging to: 1000query/msmarco_minilm.log
+✅ Finished: msmarco + minilm
+
+--- Starting: climate-fever + minilm ---
+Logging to: 1000query/climate-fever_minilm.log
+✅ Finished: climate-fever + minilm
+
+--- Starting: fever + minilm ---
+Logging to: 1000query/fever_minilm.log
+✅ Finished: fever + minilm
+
+--- Starting: nq + minilm ---
+Logging to: 1000query/nq_minilm.log
+✅ Finished: nq + minilm
+
+--- Starting: hotpotqa + minilm ---
+Logging to: 1000query/hotpotqa_minilm.log
+✅ Finished: hotpotqa + minilm
+
+--- Starting: fiqa + minilm ---
+Logging to: 1000query/fiqa_minilm.log
+✅ Finished: fiqa + minilm
+
+--- Starting: trec-covid + minilm ---
+Logging to: 1000query/trec-covid_minilm.log
+✅ Finished: trec-covid + minilm
+
+--- Starting: msmarco + bge ---
+Logging to: 1000query/msmarco_bge.log
+✅ Finished: msmarco + bge
+
+--- Starting: climate-fever + bge ---
+Logging to: 1000query/climate-fever_bge.log
+✅ Finished: climate-fever + bge
+
+--- Starting: fever + bge ---
+Logging to: 1000query/fever_bge.log
+✅ Finished: fever + bge
+
+--- Starting: nq + bge ---
+Logging to: 1000query/nq_bge.log
+✅ Finished: nq + bge
+
+--- Starting: hotpotqa + bge ---
+Logging to: 1000query/hotpotqa_bge.log
+✅ Finished: hotpotqa + bge
+
+--- Starting: fiqa + bge ---
+Logging to: 1000query/fiqa_bge.log
+✅ Finished: fiqa + bge
+
+--- Starting: trec-covid + bge ---
+Logging to: 1000query/trec-covid_bge.log
+✅ Finished: trec-covid + bge
+
+🎉 All evaluations done.

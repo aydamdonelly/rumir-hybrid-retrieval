@@ -37,6 +37,17 @@ from .dual_retrievers import (
     SemanticEnrichedScoreFusionRetriever,
 )
 
+# Entropy-based adaptive parameters (Claim 3)
+from .entropy_utils import (
+    compute_attention_entropy,
+    compute_mass_coverage_n,
+    get_adaptive_params,
+    AdaptiveParameters,
+)
+
+# Adaptive retriever (Patent Claim 3 implementation)
+from .adaptive_retriever import AdaptiveSemanticEnrichedScoreFusionRetriever
+
 __all__ = [
     # Core retrievers
     'BaseRetriever',
@@ -70,4 +81,13 @@ __all__ = [
     'SemanticEnrichedBM25Retriever',
     'SemanticEnrichedRRFRetriever',
     'SemanticEnrichedScoreFusionRetriever',
+    
+    # Entropy-based adaptive parameters (Claim 3)
+    'compute_attention_entropy',
+    'compute_mass_coverage_n',
+    'get_adaptive_params',
+    'AdaptiveParameters',
+    
+    # Adaptive retriever (Patent Claim 3 implementation)
+    'AdaptiveSemanticEnrichedScoreFusionRetriever',
 ] 

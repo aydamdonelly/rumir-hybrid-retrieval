@@ -16,7 +16,7 @@ from src.utils import setup_logging, load_data
 
 
 def load_processed_artifacts(dataset_name: str):
-    """Load chunk metadata and embeddings for a dataset."""
+    """Load chunk/document metadata and embeddings for a dataset."""
     dataset_dir = RESULTS_DIR / dataset_name
     if not dataset_dir.exists():
         raise FileNotFoundError(
@@ -24,18 +24,29 @@ def load_processed_artifacts(dataset_name: str):
             f"Please run: python scripts/prepare_datasets.py --datasets {dataset_name}"
         )
 
+    # Try both naming conventions (documents.pkl is newer, chunks.pkl is legacy)
+    documents_file = dataset_dir / "documents.pkl"
     chunks_file = dataset_dir / "chunks.pkl"
     embeddings_file = dataset_dir / "chunk_embeddings.pkl"
 
-    if not chunks_file.exists():
-        raise FileNotFoundError(f"Chunks file not found: {chunks_file}")
+    # Use documents.pkl if it exists, otherwise fall back to chunks.pkl
+    if documents_file.exists():
+        data_file = documents_file
+    elif chunks_file.exists():
+        data_file = chunks_file
+    else:
+        raise FileNotFoundError(
+            f"Neither documents.pkl nor chunks.pkl found in: {dataset_dir}. "
+            f"Please run: python scripts/prepare_datasets.py --datasets {dataset_name}"
+        )
+    
     if not embeddings_file.exists():
         raise FileNotFoundError(
             f"Embeddings file not found: {embeddings_file}. "
-            f"Please run: python scripts/prepare_datasets.py --datasets {dataset_name}"
+            f"Please run: python scripts/prepare_datasets.py --datasets {dataset_name} --embed"
         )
 
-    chunks = load_data(chunks_file)
+    chunks = load_data(data_file)
     embeddings = load_data(embeddings_file)
 
     return chunks, embeddings

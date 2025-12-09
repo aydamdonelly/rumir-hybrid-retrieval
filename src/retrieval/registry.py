@@ -272,13 +272,18 @@ def register_retriever(name: str,
 
 # Register default retrievers
 def register_default_retrievers():
-    """Register the minimal retrieval stack mandated for this project."""
+    """Register the full retrieval stack for patent evaluation."""
     from .basic_bm25_retriever import BM25Retriever
     from .semantic_retriever import SemanticRetriever
     from .fusion_retriever import RRFRetriever
     from .ce_score_fusion_retriever import CEScoreFusionRetriever
-    from .dual_retrievers import SemanticEnrichedScoreFusionRetriever
+    from .dual_retrievers import SemanticEnrichedScoreFusionRetriever, SemanticEnrichedBM25Retriever
+    from .reranked_retriever import RerankedRetriever
 
+    # ===================
+    # BASELINE RETRIEVERS
+    # ===================
+    
     retriever_registry.register(
         name="bm25",
         retriever_class=BM25Retriever,
@@ -297,6 +302,66 @@ def register_default_retrievers():
         dependencies=["vector_index", "embeddings"],
     )
 
+    # ===================
+    # RERANKED RETRIEVERS
+    # ===================
+    
+    # BM25 + MiniLM reranking
+    def create_bm25_reranked_minilm(dataset_name, **kwargs):
+        base = BM25Retriever(dataset_name, **kwargs)
+        return RerankedRetriever(base_retriever=base, ce_model="minilm", **kwargs)
+    
+    retriever_registry.register(
+        name="bm25_reranked_minilm",
+        retriever_class=create_bm25_reranked_minilm,
+        description="BM25 with MiniLM cross-encoder reranking",
+        category="reranked",
+        dependencies=["bm25_index"],
+    )
+    
+    # BM25 + BGE reranking
+    def create_bm25_reranked_bge(dataset_name, **kwargs):
+        base = BM25Retriever(dataset_name, **kwargs)
+        return RerankedRetriever(base_retriever=base, ce_model="bge", **kwargs)
+    
+    retriever_registry.register(
+        name="bm25_reranked_bge",
+        retriever_class=create_bm25_reranked_bge,
+        description="BM25 with BGE cross-encoder reranking",
+        category="reranked",
+        dependencies=["bm25_index"],
+    )
+    
+    # IVFPQ + MiniLM reranking
+    def create_semantic_ivfpq_reranked_minilm(dataset_name, **kwargs):
+        base = SemanticRetriever(dataset_name, index_type="IVFPQ", **kwargs)
+        return RerankedRetriever(base_retriever=base, ce_model="minilm", **kwargs)
+    
+    retriever_registry.register(
+        name="semantic_ivfpq_reranked_minilm",
+        retriever_class=create_semantic_ivfpq_reranked_minilm,
+        description="IVFPQ semantic with MiniLM cross-encoder reranking",
+        category="reranked",
+        dependencies=["vector_index", "embeddings"],
+    )
+    
+    # IVFPQ + BGE reranking
+    def create_semantic_ivfpq_reranked_bge(dataset_name, **kwargs):
+        base = SemanticRetriever(dataset_name, index_type="IVFPQ", **kwargs)
+        return RerankedRetriever(base_retriever=base, ce_model="bge", **kwargs)
+    
+    retriever_registry.register(
+        name="semantic_ivfpq_reranked_bge",
+        retriever_class=create_semantic_ivfpq_reranked_bge,
+        description="IVFPQ semantic with BGE cross-encoder reranking",
+        category="reranked",
+        dependencies=["vector_index", "embeddings"],
+    )
+
+    # ===================
+    # HYBRID RETRIEVERS
+    # ===================
+    
     retriever_registry.register(
         name="rrf",
         retriever_class=RRFRetriever,
@@ -315,15 +380,42 @@ def register_default_retrievers():
         dependencies=["bm25_index", "vector_index"],
     )
 
+    # ===================
+    # NOVEL PATENT METHODS
+    # ===================
+    
+    # Semantic-enriched BM25 only (expanded query, no fusion)
+    retriever_registry.register(
+        name="semantic_enriched_bm25",
+        retriever_class=SemanticEnrichedBM25Retriever,
+        description="BM25 with CE-extracted token expansion (no fusion, just expanded query)",
+        category="novel",
+        dependencies=["bm25_index", "vector_index"],
+    )
+    
+    # Full semantic-enriched score fusion (the main patent method)
     retriever_registry.register(
         name="semantic_enriched_score_fusion",
         retriever_class=SemanticEnrichedScoreFusionRetriever,
         description="Semantic-enriched score fusion (semantic -> token extraction -> BM25 -> CE fusion)",
-        category="hybrid",
+        category="novel",
+        dependencies=["bm25_index", "vector_index"],
+    )
+    
+    # Adaptive version with entropy-based parameter adjustment (Patent Claim 3)
+    from .adaptive_retriever import AdaptiveSemanticEnrichedScoreFusionRetriever
+    
+    retriever_registry.register(
+        name="semantic_enriched_score_fusion_adaptive",
+        retriever_class=AdaptiveSemanticEnrichedScoreFusionRetriever,
+        description="Semantic-enriched score fusion with entropy-based adaptive parameters (Patent Claim 3)",
+        category="novel_adaptive",
         dependencies=["bm25_index", "vector_index"],
     )
 
-    logger.info("Registered minimal retrievers: bm25, semantic_ivfpq, rrf, ce_score_fusion, semantic_enriched_score_fusion")
+    logger.info("Registered retrievers: bm25, semantic_ivfpq, bm25_reranked_minilm, bm25_reranked_bge, "
+                "semantic_ivfpq_reranked_minilm, semantic_ivfpq_reranked_bge, rrf, ce_score_fusion, "
+                "semantic_enriched_bm25, semantic_enriched_score_fusion, semantic_enriched_score_fusion_adaptive")
 
 
 # Initialize default retrievers

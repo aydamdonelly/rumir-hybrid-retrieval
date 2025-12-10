@@ -33,7 +33,7 @@
 #     - semantic_enriched_score_fusion_adaptive : Patent + entropy params (Claim 3)
 #
 # Estimated time:
-#   - Full evaluation (19 datasets, 1000 queries each): 10-24 hours
+#   - Full evaluation (15 datasets, 1000 queries each): 8-20 hours
 #   - Quick evaluation (2 datasets, 100 queries each): 30-60 minutes
 # =============================================================================
 
@@ -54,6 +54,8 @@ PROJECT_ROOT="$( cd "$SCRIPT_DIR/.." && pwd )"
 echo -e "${BLUE}============================================${NC}"
 echo -e "${BLUE}RUMIR Comprehensive Evaluation Script${NC}"
 echo -e "${BLUE}============================================${NC}"
+echo -e "${YELLOW}Note: 4 datasets excluded due to download issues:${NC}"
+echo -e "${YELLOW}  bioasq, trec-news, robust04, signal1m${NC}"
 echo ""
 
 # Default values
@@ -70,8 +72,8 @@ LIST_ONLY=false
 # All available retrievers
 ALL_RETRIEVERS="bm25 semantic_ivfpq bm25_reranked_minilm bm25_reranked_bge semantic_ivfpq_reranked_minilm semantic_ivfpq_reranked_bge rrf ce_score_fusion semantic_enriched_bm25 semantic_enriched_score_fusion semantic_enriched_score_fusion_adaptive"
 
-# All 19 BEIR datasets
-ALL_DATASETS="fever nq climate-fever trec-covid msmarco hotpotqa fiqa scifact nfcorpus bioasq trec-news robust04 webis-touche2020 arguana quora cqadupstack scidocs signal1m dbpedia-entity"
+# 15 working BEIR datasets (excluding: bioasq, trec-news, robust04, signal1m - download issues)
+ALL_DATASETS="fever nq climate-fever trec-covid msmarco hotpotqa fiqa scifact nfcorpus webis-touche2020 arguana quora cqadupstack scidocs dbpedia-entity"
 
 # Parse arguments
 while [[ $# -gt 0 ]]; do
@@ -222,24 +224,13 @@ echo "  Cross-encoder: $([ "$USE_MINILM" = true ] && echo "MiniLM" || echo "BGE"
 echo "  Token expansion: $TOKENS_TO_ADD tokens from $TOKEN_EXTRACTION_DOCS docs"
 echo ""
 
-# Check if virtual environment exists
-if [ -d "venv" ]; then
-    echo -e "${GREEN}Activating virtual environment...${NC}"
-    source venv/bin/activate
-elif [ -d "rumir_venv" ]; then
-    echo -e "${GREEN}Activating rumir_venv...${NC}"
-    source rumir_venv/bin/activate
-else
-    echo -e "${YELLOW}Warning: No virtual environment found. Using system Python.${NC}"
-fi
-
-# Check Python
-if ! command -v python3 &> /dev/null; then
-    echo -e "${RED}Error: python3 not found${NC}"
+# Check Python 3.10
+if ! command -v python3.10 &> /dev/null; then
+    echo -e "${RED}Error: python3.10 not found${NC}"
     exit 1
 fi
 
-echo -e "${GREEN}Python version: $(python3 --version)${NC}"
+echo -e "${GREEN}Python version: $(python3.10 --version)${NC}"
 echo ""
 
 # Show retrievers to evaluate
@@ -287,7 +278,7 @@ for dataset in $DATASETS; do
     echo ""
     
     # Build the command
-    CMD="python3 scripts/evaluate_retrieval.py \
+    CMD="python3.10 scripts/evaluate_retrieval.py \
         --datasets $dataset \
         --retrievers $RETRIEVERS \
         --max-queries $MAX_QUERIES \

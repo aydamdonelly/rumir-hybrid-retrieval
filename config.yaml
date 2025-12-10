@@ -18,7 +18,7 @@ directories:
 
 # Dataset Configuration
 datasets:
-  # All available BEIR datasets
+  # All available BEIR datasets (15 working, 4 excluded due to download issues)
   available:
     # Out-of-domain (OOD) datasets
     ood:
@@ -33,10 +33,10 @@ datasets:
       scifact: "scifact"
       arguana: "arguana"
       nfcorpus: "nfcorpus"
-      robust04: "robust04"
-      signal1m: "signal1m"
-      trec-news: "trec-news"
-      bioasq: "bioasq"
+      # robust04: "robust04"           # Excluded: download fails
+      # signal1m: "signal1m"           # Excluded: download fails
+      # trec-news: "trec-news"         # Excluded: download fails
+      # bioasq: "bioasq"               # Excluded: download fails
     # In-domain (ID) datasets
     id:
       nq: "nq"

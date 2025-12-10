@@ -30,6 +30,8 @@ PROJECT_ROOT="$( cd "$SCRIPT_DIR/.." && pwd )"
 echo -e "${BLUE}============================================${NC}"
 echo -e "${BLUE}RUMIR Dataset Setup Script${NC}"
 echo -e "${BLUE}============================================${NC}"
+echo -e "${YELLOW}Note: 4 datasets excluded due to download issues:${NC}"
+echo -e "${YELLOW}  bioasq, trec-news, robust04, signal1m${NC}"
 echo ""
 
 # Parse arguments
@@ -63,9 +65,9 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-# All 19 BEIR datasets
+# 15 working BEIR datasets (excluding: bioasq, trec-news, robust04, signal1m - download issues)
 if [ -z "$DATASETS" ]; then
-    DATASETS="fever nq climate-fever trec-covid msmarco hotpotqa fiqa scifact nfcorpus bioasq trec-news robust04 webis-touche2020 arguana quora cqadupstack scidocs signal1m dbpedia-entity"
+    DATASETS="fever nq climate-fever trec-covid msmarco hotpotqa fiqa scifact nfcorpus webis-touche2020 arguana quora cqadupstack scidocs dbpedia-entity"
 fi
 
 # Count datasets
@@ -80,24 +82,13 @@ echo ""
 # Change to project root
 cd "$PROJECT_ROOT"
 
-# Check if virtual environment exists
-if [ -d "venv" ]; then
-    echo -e "${GREEN}Activating virtual environment...${NC}"
-    source venv/bin/activate
-elif [ -d "rumir_venv" ]; then
-    echo -e "${GREEN}Activating rumir_venv...${NC}"
-    source rumir_venv/bin/activate
-else
-    echo -e "${YELLOW}Warning: No virtual environment found. Using system Python.${NC}"
-fi
-
-# Check Python
-if ! command -v python3 &> /dev/null; then
-    echo -e "${RED}Error: python3 not found${NC}"
+# Check Python 3.10
+if ! command -v python3.10 &> /dev/null; then
+    echo -e "${RED}Error: python3.10 not found${NC}"
     exit 1
 fi
 
-echo -e "${GREEN}Python version: $(python3 --version)${NC}"
+echo -e "${GREEN}Python version: $(python3.10 --version)${NC}"
 echo ""
 
 # Process datasets
@@ -115,7 +106,7 @@ START_TIME=$(date +%s)
 echo -e "${YELLOW}Starting dataset preparation...${NC}"
 echo ""
 
-python3 scripts/prepare_datasets.py \
+python3.10 scripts/prepare_datasets.py \
     --datasets $DATASETS \
     $EMBED_FLAG \
     --log-level INFO

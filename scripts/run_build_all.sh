@@ -33,6 +33,8 @@ PROJECT_ROOT="$( cd "$SCRIPT_DIR/.." && pwd )"
 echo -e "${BLUE}============================================${NC}"
 echo -e "${BLUE}RUMIR Index Building Script${NC}"
 echo -e "${BLUE}============================================${NC}"
+echo -e "${YELLOW}Note: 4 datasets excluded due to download issues:${NC}"
+echo -e "${YELLOW}  bioasq, trec-news, robust04, signal1m${NC}"
 echo ""
 
 # Parse arguments
@@ -74,8 +76,8 @@ done
 # Change to project root
 cd "$PROJECT_ROOT"
 
-# All 19 BEIR datasets
-ALL_DATASETS="fever nq climate-fever trec-covid msmarco hotpotqa fiqa scifact nfcorpus bioasq trec-news robust04 webis-touche2020 arguana quora cqadupstack scidocs signal1m dbpedia-entity"
+# 15 working BEIR datasets (excluding: bioasq, trec-news, robust04, signal1m - download issues)
+ALL_DATASETS="fever nq climate-fever trec-covid msmarco hotpotqa fiqa scifact nfcorpus webis-touche2020 arguana quora cqadupstack scidocs dbpedia-entity"
 
 # Find prepared datasets
 RESULTS_DIR="$PROJECT_ROOT/results"
@@ -123,24 +125,13 @@ echo "  Datasets to build: $DATASET_COUNT"
 echo "  Index types: BM25, IVFPQ"
 echo ""
 
-# Check if virtual environment exists
-if [ -d "venv" ]; then
-    echo -e "${GREEN}Activating virtual environment...${NC}"
-    source venv/bin/activate
-elif [ -d "rumir_venv" ]; then
-    echo -e "${GREEN}Activating rumir_venv...${NC}"
-    source rumir_venv/bin/activate
-else
-    echo -e "${YELLOW}Warning: No virtual environment found. Using system Python.${NC}"
-fi
-
-# Check Python
-if ! command -v python3 &> /dev/null; then
-    echo -e "${RED}Error: python3 not found${NC}"
+# Check Python 3.10
+if ! command -v python3.10 &> /dev/null; then
+    echo -e "${RED}Error: python3.10 not found${NC}"
     exit 1
 fi
 
-echo -e "${GREEN}Python version: $(python3 --version)${NC}"
+echo -e "${GREEN}Python version: $(python3.10 --version)${NC}"
 echo ""
 
 # Process datasets
@@ -163,7 +154,7 @@ for dataset in $DATASETS; do
     echo -e "${YELLOW}Building indices for: $dataset${NC}"
     echo -e "${YELLOW}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
     
-    if python3 scripts/build_indices.py --datasets "$dataset" --log-level INFO; then
+    if python3.10 scripts/build_indices.py --datasets "$dataset" --log-level INFO; then
         echo -e "${GREEN}✓ Successfully built indices for $dataset${NC}"
         SUCCESSFUL+=("$dataset")
     else
